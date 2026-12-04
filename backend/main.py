@@ -36,6 +36,8 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_handler)
 # FastAPI does NOT support wildcard origins with allow_credentials=True.
 _ALWAYS_ALLOWED = [
     "http://localhost:5173",
+    "http://localhost:5174",  # Vite fallback port when 5173 is in use
+    "http://localhost:5175",  # one more fallback
     "https://sadaksathi-v1k9-three.vercel.app",
     "https://sadaksathi-zehj.vercel.app",
 ]
