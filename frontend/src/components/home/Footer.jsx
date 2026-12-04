@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { Mountain } from 'lucide-react'
 
 export default function Footer({ lang }) {
@@ -7,7 +6,8 @@ export default function Footer({ lang }) {
   return (
     <footer className="bg-white border-t border-[#E5E3DA] py-10">
       <div className="max-w-6xl mx-auto px-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        {/* Top row: logo + links */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 mb-6">
           {/* Logo + tagline */}
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -47,6 +47,25 @@ export default function Footer({ lang }) {
               GitHub
             </a>
           </div>
+        </div>
+
+        {/* Bottom row: copyright + photo credit */}
+        <div className="pt-5 border-t border-[#E5E3DA] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+          <p className="text-xs text-[#4B5563]">
+            © {new Date().getFullYear()} SadakSathi
+          </p>
+          {/* Hero photo: Boudhanath aerial — credit the photographer */}
+          <p className="text-xs text-[#4B5563]">
+            Hero photo: Boudhanath Stupa, Kathmandu —{' '}
+            <a
+              href="https://unsplash.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-[#15803D] transition-colors"
+            >
+              Unsplash
+            </a>
+          </p>
         </div>
       </div>
     </footer>

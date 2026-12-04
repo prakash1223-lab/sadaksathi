@@ -4,6 +4,51 @@ import { MapPin } from 'lucide-react'
 import { getPhotoUrl } from '../../utils/photo'
 import { timeAgo } from '../../utils/time'
 
+// Human-readable damage labels — same map as Hero.jsx
+const DAMAGE_LABELS = {
+  en: {
+    pothole:        'Pothole',
+    road_crack:     'Road Crack',
+    crack:          'Crack',
+    landslide:      'Landslide',
+    flooding:       'Flooding',
+    road_damage:    'Road Damage',
+    broken_road:    'Broken Road',
+    surface_wear:   'Surface Wear',
+    missing_cover:  'Missing Cover',
+    debris:         'Debris',
+  },
+  ne: {
+    pothole:        'खाल्डो',
+    road_crack:     'सडक दरार',
+    crack:          'दरार',
+    landslide:      'पहिरो',
+    flooding:       'बाढी',
+    road_damage:    'सडक क्षति',
+    broken_road:    'भाँचिएको सडक',
+    surface_wear:   'सतह घिसाइ',
+    missing_cover:  'ढक्कन हराएको',
+    debris:         'मलबे',
+  },
+}
+
+function formatDamageType(raw, lang) {
+  if (!raw) return ''
+  const key = raw.toLowerCase().replace(/\s+/g, '_')
+  const labels = DAMAGE_LABELS[lang] || DAMAGE_LABELS.en
+  if (labels[key]) return labels[key]
+  return raw.replace(/[_-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+}
+
+// Address fallback: address → coords rounded to 3dp
+function formatLocation(report) {
+  if (report.address && report.address.trim()) return report.address.trim()
+  if (report.latitude != null && report.longitude != null) {
+    return `${Number(report.latitude).toFixed(3)}, ${Number(report.longitude).toFixed(3)}`
+  }
+  return '—'
+}
+
 function StatusPill({ status, lang }) {
   const t = (en, ne) => lang === 'ne' ? ne : en
   const map = {
@@ -26,6 +71,7 @@ function ReportCard({ report, mode, lang }) {
   const navigate = useNavigate()
   const t = (en, ne) => lang === 'ne' ? ne : en
   const photo = getPhotoUrl(report.photo_url)
+  const location = formatLocation(report)
 
   return (
     <button
@@ -47,10 +93,13 @@ function ReportCard({ report, mode, lang }) {
       )}
       <div className="p-3">
         <div className="flex items-start justify-between gap-2 mb-1">
-          <p className="text-sm font-bold text-[#14532D] leading-snug">{report.damage_type}</p>
+          <p className="text-sm font-bold text-[#14532D] leading-snug">
+            {formatDamageType(report.damage_type, lang)}
+          </p>
           <StatusPill status={report.status} lang={lang} />
         </div>
-        <p className="text-xs text-[#4B5563] truncate mb-1">{report.address}</p>
+        {/* Location — truncated to 1 line */}
+        <p className="text-xs text-[#4B5563] truncate mb-1">{location}</p>
         {mode === 'fixed' ? (
           <p className="text-xs text-[#15803D] font-medium">
             {report.days_to_fix != null
@@ -78,13 +127,34 @@ function EmptyTab({ lang }) {
 export default function ReportTabs({ stats, lang }) {
   const t = (en, ne) => lang === 'ne' ? ne : en
   const tabs = [
-    { key: 'recent',       label: t('Recent', 'हालसालैका'),      data: stats?.recent ?? [],             mode: 'recent' },
-    { key: 'upvoted',      label: t('Most upvoted', 'सबैभन्दा upvoted'), data: stats?.most_upvoted_open ?? [], mode: 'upvoted' },
-    { key: 'fixed',        label: t('Recently fixed', 'हालसालै समाधान'), data: stats?.recently_fixed ?? [],  mode: 'fixed' },
+    {
+      key: 'recent',
+      label: t('Recent', 'हालसालैका'),
+      subtitle: t('Newest reports across the valley.', 'उपत्यकाका नयाँ रिपोर्टहरू।'),
+      data: stats?.recent ?? [],
+      mode: 'recent',
+    },
+    {
+      key: 'upvoted',
+      label: t('Most upvoted', 'सबैभन्दा upvoted'),
+      subtitle: t(
+        'Open reports with the most upvotes: the roads neighbours want fixed first.',
+        'सबैभन्दा बढी upvote पाएका खुला रिपोर्टहरू।'
+      ),
+      data: stats?.most_upvoted_open ?? [],
+      mode: 'upvoted',
+    },
+    {
+      key: 'fixed',
+      label: t('Recently fixed', 'हालसालै समाधान'),
+      subtitle: t('Closed with an after photo.', 'पछिको फोटोसहित बन्द गरिएका।'),
+      data: stats?.recently_fixed ?? [],
+      mode: 'fixed',
+    },
   ]
 
   const [active, setActive] = useState('recent')
-  const current = tabs.find(t => t.key === active)
+  const current = tabs.find(tab => tab.key === active)
   const list = (current?.data ?? []).slice(0, 3)
 
   return (
@@ -92,8 +162,8 @@ export default function ReportTabs({ stats, lang }) {
       <h2 className="text-xl font-bold text-[#14532D] mb-1 font-['Plus_Jakarta_Sans']">
         {t('Reports', 'रिपोर्टहरू')}
       </h2>
-      <p className="text-sm text-[#4B5563] mb-4">
-        {t('Pinned reports across the valley.', 'उपत्यकाभर पिन गरिएका रिपोर्टहरू।')}
+      <p className="text-sm text-[#4B5563] mb-4 min-h-[2.5rem]">
+        {current?.subtitle}
       </p>
 
       {/* Tabs */}

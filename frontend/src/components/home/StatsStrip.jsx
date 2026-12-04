@@ -61,7 +61,7 @@ export default function StatsStrip({ stats, loading, error, onRetry, lang }) {
     : '—'
 
   return (
-    <div className="-mt-10 relative z-10 mx-4 md:mx-auto max-w-4xl">
+    <div className="-mt-12 relative z-10 mx-4 md:mx-auto max-w-4xl">
       <div className="bg-white border border-[#E5E3DA] rounded-2xl shadow-md px-2 py-4">
         {error ? (
           <div className="text-center py-4">

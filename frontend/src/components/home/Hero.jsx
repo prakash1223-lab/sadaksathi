@@ -1,10 +1,49 @@
 import { useNavigate } from 'react-router-dom'
-import { MapPin, Zap, CheckCircle, ArrowRight } from 'lucide-react'
+import { MapPin, Zap, CheckCircle, ArrowRight, ThumbsUp } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { getPhotoUrl } from '../../utils/photo'
 import { timeAgo } from '../../utils/time'
 
 const t = (lang, en, ne) => lang === 'ne' ? ne : en
+
+// Human-readable damage type labels matching the rest of the app.
+// Raw values from the API are snake_case (e.g. "road_crack"); we
+// capitalise each word and strip underscores, then translate common ones.
+const DAMAGE_LABELS = {
+  en: {
+    pothole:        'Pothole',
+    road_crack:     'Road Crack',
+    crack:          'Crack',
+    landslide:      'Landslide',
+    flooding:       'Flooding',
+    road_damage:    'Road Damage',
+    broken_road:    'Broken Road',
+    surface_wear:   'Surface Wear',
+    missing_cover:  'Missing Cover',
+    debris:         'Debris',
+  },
+  ne: {
+    pothole:        'खाल्डो',
+    road_crack:     'सडक दरार',
+    crack:          'दरार',
+    landslide:      'पहिरो',
+    flooding:       'बाढी',
+    road_damage:    'सडक क्षति',
+    broken_road:    'भाँचिएको सडक',
+    surface_wear:   'सतह घिसाइ',
+    missing_cover:  'ढक्कन हराएको',
+    debris:         'मलबे',
+  },
+}
+
+function formatDamageType(raw, lang) {
+  if (!raw) return ''
+  const key = raw.toLowerCase().replace(/\s+/g, '_')
+  const labels = DAMAGE_LABELS[lang] || DAMAGE_LABELS.en
+  if (labels[key]) return labels[key]
+  // Fallback: capitalise words, replace underscores/hyphens with spaces
+  return raw.replace(/[_-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+}
 
 function StatusPill({ status, lang }) {
   const map = {
@@ -47,7 +86,7 @@ export default function Hero({ stats, lang }) {
 
   return (
     <section className="relative bg-[#F7F6F1] overflow-hidden">
-      <div className="max-w-6xl mx-auto px-4 pt-14 pb-32 md:pb-40 grid md:grid-cols-2 gap-10 md:gap-16 items-center">
+      <div className="max-w-6xl mx-auto px-4 pt-14 pb-24 md:pb-32 grid md:grid-cols-2 gap-10 md:gap-16 items-center">
         {/* Left column */}
         <div>
           {/* Pill */}
@@ -56,24 +95,21 @@ export default function Hero({ stats, lang }) {
             Kathmandu Valley · <span className="font-['Mukta']">काठमाडौं उपत्यका</span>
           </div>
 
-          {/* H1 */}
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-[#14532D] leading-tight mb-3 font-['Plus_Jakarta_Sans']">
+          {/* H1 — no extra spacing before periods */}
+          <h1 className="text-4xl sm:text-5xl font-extrabold text-[#14532D] leading-tight mb-3 font-['Plus_Jakarta_Sans'] tracking-tight">
             Report it.<br />
             Track it.<br />
             See it{' '}
-            <span
-              className="relative"
-              style={{ color: '#15803D' }}
-            >
+            <span className="relative inline-block" style={{ color: '#15803D' }}>
               fixed.
               <span
-                className="absolute left-0 bottom-0 w-full"
+                className="absolute left-0 w-full"
                 style={{
                   height: 3,
                   background: '#E0A100',
                   borderRadius: 2,
-                  display: 'block',
                   bottom: '-2px',
+                  display: 'block',
                 }}
               />
             </span>
@@ -90,7 +126,7 @@ export default function Hero({ stats, lang }) {
           </p>
 
           {/* Buttons */}
-          <div className="flex flex-wrap gap-3 mb-6">
+          <div className="flex flex-wrap gap-3 mb-5">
             <button
               onClick={goReport}
               className="inline-flex items-center gap-2 bg-[#15803D] text-white font-semibold px-5 py-3 rounded-xl text-sm min-h-[44px] hover:bg-[#14532D] transition-colors"
@@ -106,8 +142,8 @@ export default function Hero({ stats, lang }) {
             </button>
           </div>
 
-          {/* Trust row */}
-          <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-[#4B5563]">
+          {/* Trust row — tighter margin so stats strip feels closer */}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#4B5563]">
             {[
               t(lang, 'Free, no ads', 'निःशुल्क, विज्ञापन छैन'),
               t(lang, 'Hidden location data removed from photos', 'फोटोबाट लोकेशन डेटा हटाइन्छ'),
@@ -150,38 +186,46 @@ export default function Hero({ stats, lang }) {
                   <Zap size={12} className="text-[#E0A100]" />
                   <span className="text-xs font-semibold text-[#14532D]">AI suggests:</span>
                 </div>
-                <span className="text-xs text-[#4B5563]">{latest.damage_type}</span>
+                <span className="text-xs text-[#4B5563]">{formatDamageType(latest.damage_type, lang)}</span>
               </div>
             )}
 
-            {/* Floating card: Latest report (bottom left) */}
+            {/* Floating card: Latest report (bottom left) — ~330px wide */}
             {latest && (
-              <div className="absolute -bottom-4 -left-4 bg-white border border-[#E5E3DA] rounded-2xl shadow-lg p-3 max-w-[220px]">
-                <div className="flex gap-2 mb-2">
+              <div
+                className="absolute -bottom-4 -left-4 bg-white border border-[#E5E3DA] rounded-2xl shadow-lg p-3"
+                style={{ width: 330, maxWidth: '92vw' }}
+              >
+                {/* Top row: photo + text + status pill */}
+                <div className="flex items-start gap-2.5 mb-2">
+                  {/* 64px photo */}
                   {getPhotoUrl(latest.photo_url) ? (
                     <img
                       src={getPhotoUrl(latest.photo_url)}
                       alt=""
-                      className="w-10 h-10 rounded-lg object-cover shrink-0"
+                      className="w-16 h-16 rounded-xl object-cover shrink-0"
                     />
                   ) : (
-                    <div className="w-10 h-10 rounded-lg bg-[#D1E8D5] shrink-0" />
+                    <div className="w-16 h-16 rounded-xl bg-[#D1E8D5] shrink-0" />
                   )}
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#14532D] truncate">{latest.damage_type}</p>
-                    <p className="text-xs text-[#4B5563] truncate">{latest.address}</p>
+                  {/* Text block */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-1 mb-0.5">
+                      <p className="text-sm font-bold text-[#14532D] leading-snug truncate">
+                        {formatDamageType(latest.damage_type, lang)}
+                      </p>
+                      <StatusPill status={latest.status} lang={lang} />
+                    </div>
+                    <p className="text-xs text-[#4B5563] truncate mb-1">{latest.address}</p>
+                    <p className="text-xs text-[#4B5563] flex items-center gap-1.5">
+                      {timeAgo(latest.created_at)}
+                      <span className="text-[#E5E3DA]">·</span>
+                      <ThumbsUp size={10} className="shrink-0" />
+                      {latest.upvotes}
+                    </p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs text-[#4B5563]">{timeAgo(latest.created_at)}</span>
-                  <div className="flex items-center gap-1 text-xs text-[#4B5563]">
-                    <CheckCircle size={11} />
-                    {latest.upvotes}
-                  </div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <StatusPill status={latest.status} lang={lang} />
-                </div>
+                {/* 4-segment progress bar */}
                 <ProgressBar status={latest.status} />
               </div>
             )}
@@ -189,7 +233,7 @@ export default function Hero({ stats, lang }) {
         </div>
       </div>
 
-      {/* Mountain ridge SVG */}
+      {/* Mountain ridge SVG — stays at absolute bottom so stats strip overlaps */}
       <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none pointer-events-none" style={{ height: 80 }}>
         <svg viewBox="0 0 1440 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" className="w-full h-full">
           <path d="M0,80 L0,50 L180,20 L360,55 L540,15 L720,45 L900,10 L1080,40 L1260,18 L1440,50 L1440,80 Z" fill="#B9DEC0" />

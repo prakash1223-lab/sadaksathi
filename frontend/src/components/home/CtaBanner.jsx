@@ -10,11 +10,11 @@ export default function CtaBanner({ lang }) {
 
   return (
     <section className="relative overflow-hidden py-16" style={{ background: '#14532D' }}>
-      {/* Mountain ridge SVG decoration */}
-      <div className="absolute right-0 bottom-0 w-96 h-48 opacity-20 pointer-events-none">
-        <svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
-          <path d="M0,200 L0,120 L80,60 L160,100 L240,30 L320,80 L400,40 L400,200 Z" fill="white" />
-          <path d="M0,200 L0,150 L100,90 L200,130 L300,70 L400,100 L400,200 Z" fill="white" opacity="0.5" />
+      {/* Layered mountain ridge — full width at the bottom, slightly lighter green */}
+      <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none pointer-events-none" style={{ height: 72 }}>
+        <svg viewBox="0 0 1440 72" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" className="w-full h-full">
+          <path d="M0,72 L0,44 L160,16 L320,48 L480,12 L640,40 L800,8 L960,36 L1120,14 L1280,42 L1440,20 L1440,72 Z" fill="#1a6b3a" />
+          <path d="M0,72 L0,54 L180,28 L360,58 L540,24 L720,52 L900,20 L1080,48 L1260,26 L1440,50 L1440,72 Z" fill="#1f7f44" />
         </svg>
       </div>
 

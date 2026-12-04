@@ -11,21 +11,31 @@ const STATUS_COLORS = {
   fixed:       '#14532D',
 }
 
+const DOT_COLORS = {
+  pending:     '#B42318',
+  in_progress: '#E0A100',
+  fixed:       '#15803D',
+}
+
 function Legend({ lang }) {
   const t = (en, ne) => lang === 'ne' ? ne : en
   const items = [
-    { label: t('Open', 'खुला'),        bg: '#FDE7E5', text: '#8A1C12' },
-    { label: t('In progress', 'प्रगतिमा'), bg: '#FFF1CC', text: '#7A5200' },
-    { label: t('Fixed', 'समाधान'),     bg: '#E3F1E6', text: '#14532D' },
+    { key: 'pending',     label: t('Open', 'खुला'),           bg: '#FDE7E5', text: '#8A1C12' },
+    { key: 'in_progress', label: t('In progress', 'प्रगतिमा'), bg: '#FFF1CC', text: '#7A5200' },
+    { key: 'fixed',       label: t('Fixed', 'समाधान'),        bg: '#E3F1E6', text: '#14532D' },
   ]
   return (
     <div className="flex gap-2 flex-wrap">
       {items.map(item => (
         <span
-          key={item.label}
-          className="text-xs font-semibold px-2.5 py-1 rounded-full"
+          key={item.key}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full"
           style={{ background: item.bg, color: item.text }}
         >
+          <span
+            className="inline-block rounded-full shrink-0"
+            style={{ width: 10, height: 10, background: DOT_COLORS[item.key] }}
+          />
           {item.label}
         </span>
       ))}
