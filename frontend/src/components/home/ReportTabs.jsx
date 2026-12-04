@@ -67,11 +67,14 @@ function StatusPill({ status, lang }) {
   )
 }
 
-function ReportCard({ report, mode, lang }) {
+function ReportCard({ report, mode, lang, mobilePhoto = false }) {
   const navigate = useNavigate()
   const t = (en, ne) => lang === 'ne' ? ne : en
   const photo = getPhotoUrl(report.photo_url)
   const location = formatLocation(report)
+  // Mobile swipe cards use slightly shorter photo to keep cards compact
+  const photoClass = mobilePhoto ? 'w-full h-[120px] object-cover' : 'w-full h-32 object-cover'
+  const placeholderClass = mobilePhoto ? 'w-full h-[120px]' : 'w-full h-32'
 
   return (
     <button
@@ -83,11 +86,11 @@ function ReportCard({ report, mode, lang }) {
           src={photo}
           alt=""
           loading="lazy"
-          className="w-full h-32 object-cover"
+          className={photoClass}
         />
       )}
       {!photo && (
-        <div className="w-full h-32 bg-[#D1E8D5] flex items-center justify-center">
+        <div className={`${placeholderClass} bg-[#D1E8D5] flex items-center justify-center`}>
           <MapPin size={28} className="text-[#15803D] opacity-40" />
         </div>
       )}
@@ -183,13 +186,36 @@ export default function ReportTabs({ stats, lang }) {
         ))}
       </div>
 
-      {/* Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {/* Cards — horizontal swipe on mobile, 3-col grid on sm+ */}
+      <div className="sm:grid sm:grid-cols-3 sm:gap-3 hidden">
         {list.length === 0 ? (
           <EmptyTab lang={lang} />
         ) : (
           list.map(r => (
             <ReportCard key={r.id} report={r} mode={current.mode} lang={lang} />
+          ))
+        )}
+      </div>
+
+      {/* Mobile swipe row */}
+      <div
+        className="sm:hidden flex gap-3 overflow-x-auto pb-2 scroll-smooth"
+        style={{ scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch' }}
+      >
+        {list.length === 0 ? (
+          <div className="flex flex-col items-center py-10 text-[#4B5563] w-full">
+            <MapPin size={28} className="mb-2 opacity-40" />
+            <p className="text-sm">{lang === 'ne' ? 'अहिलेसम्म कुनै रिपोर्ट छैन।' : 'No reports here yet.'}</p>
+          </div>
+        ) : (
+          list.map(r => (
+            <div
+              key={r.id}
+              className="shrink-0"
+              style={{ width: '75%', scrollSnapAlign: 'start' }}
+            >
+              <ReportCard report={r} mode={current.mode} lang={lang} mobilePhoto />
+            </div>
           ))
         )}
       </div>

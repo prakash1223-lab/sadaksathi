@@ -4,7 +4,7 @@ export default function Footer({ lang }) {
   const t = (en, ne) => lang === 'ne' ? ne : en
 
   return (
-    <footer className="bg-white border-t border-[#E5E3DA] py-10">
+    <footer className="bg-white border-t border-[#E5E3DA] py-10 pb-28 md:pb-10">
       <div className="max-w-6xl mx-auto px-4">
         {/* Top row: logo + links */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 mb-6">

@@ -47,19 +47,15 @@ export default function HowItWorks({ lang }) {
   ]
 
   return (
-    <section id="how" className="py-16 bg-[#F7F6F1]">
+    <section id="how" className="py-8 md:py-16 bg-[#F7F6F1]">
       <div className="max-w-6xl mx-auto px-4">
         <p className="text-xs font-semibold text-[#15803D] uppercase tracking-widest text-center mb-2">
           {t('HOW IT WORKS', 'यसरी काम गर्छ')}
         </p>
-        <h2 className="text-2xl sm:text-3xl font-bold text-[#14532D] text-center mb-10 font-['Plus_Jakarta_Sans']">
-          {t(
-            'From pothole to fixed, and you see every step',
-            'खाल्डोबाट समाधानसम्म, हर कदम तपाईंसँगै'
-          )}
+        <h2 className="text-2xl sm:text-3xl font-bold text-[#14532D] text-center mb-2 font-['Plus_Jakarta_Sans']">
+          {t('From pothole to fixed, and you see every step', 'खाल्डोबाट समाधानसम्म, हर कदम तपाईंसँगै')}
         </h2>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mt-6 md:mt-10">
           {steps.map(({ n, icon: Icon, title, body, dark }) => (
             <div
               key={n}

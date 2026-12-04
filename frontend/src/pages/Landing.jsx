@@ -101,13 +101,13 @@ export default function Landing() {
             <Hero stats={stats} lang={lang} />
             <StatsStrip stats={stats} loading={loading} error={false} onRetry={fetchStats} lang={lang} />
 
-            <div className="pt-16">
+            <div className="pt-8 md:pt-16">
               <HowItWorks lang={lang} />
               <BeforeAfter stats={stats} lang={lang} />
               <MapPreview lang={lang} />
 
               {/* Reports + Contributors */}
-              <section className="py-16 bg-white">
+              <section className="py-8 md:py-16 bg-white">
                 <div className="max-w-6xl mx-auto px-4">
                   <div className="grid md:grid-cols-3 gap-8">
                     <div className="md:col-span-2">

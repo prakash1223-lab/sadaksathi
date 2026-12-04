@@ -9,7 +9,7 @@ export default function CtaBanner({ lang }) {
   const goReport = () => navigate(isLoggedIn ? '/report/new' : '/login')
 
   return (
-    <section className="relative overflow-hidden py-16" style={{ background: '#14532D' }}>
+    <section className="relative overflow-hidden py-8 md:py-16" style={{ background: '#14532D' }}>
       {/* Layered mountain ridge — full width at the bottom, slightly lighter green */}
       <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none pointer-events-none" style={{ height: 72 }}>
         <svg viewBox="0 0 1440 72" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" className="w-full h-full">

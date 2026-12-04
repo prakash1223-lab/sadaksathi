@@ -100,7 +100,7 @@ export default function BeforeAfter({ stats, lang }) {
   if (!ba) return null
 
   return (
-    <section className="py-16 bg-white">
+    <section className="py-8 md:py-16 bg-white">
       <div className="max-w-6xl mx-auto px-4">
         <p className="text-xs font-semibold text-[#15803D] uppercase tracking-widest text-center mb-2">
           {t('PROOF IT WORKS', 'प्रमाण')}
@@ -108,7 +108,7 @@ export default function BeforeAfter({ stats, lang }) {
         <h2 className="text-2xl sm:text-3xl font-bold text-[#14532D] text-center mb-2 font-['Plus_Jakarta_Sans']">
           {t('Before and after, from real reports', 'वास्तविक रिपोर्टबाट पहिले र पछि')}
         </h2>
-        <p className="text-sm text-[#4B5563] text-center mb-10 max-w-lg mx-auto">
+        <p className="text-sm text-[#4B5563] text-center mb-5 md:mb-10 max-w-lg mx-auto">
           {t(
             'Every fixed report keeps its before photo and the after photo from the report. Drag to compare.',
             'हरेक ठिक भएको रिपोर्टमा पहिले र पछिको फोटो राखिन्छ। तुलना गर्न तान्नुहोस्।'

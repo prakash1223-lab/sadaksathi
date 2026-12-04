@@ -55,7 +55,7 @@ export default function MapPreview({ lang }) {
   }, [])
 
   return (
-    <section className="py-16 bg-[#F7F6F1]">
+    <section className="py-8 md:py-16 bg-[#F7F6F1]">
       <div className="max-w-6xl mx-auto px-4">
         <p className="text-xs font-semibold text-[#15803D] uppercase tracking-widest text-center mb-2">
           {t('LIVE MAP', 'प्रत्यक्ष नक्सा')}
