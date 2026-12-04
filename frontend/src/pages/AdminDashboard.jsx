@@ -6,6 +6,7 @@ import 'leaflet.heat'
 import { formatDate } from '../utils/time'
 import { useAuth } from '../context/AuthContext'
 import { getAdminStats, getAdminReports, updateStatus, exportCsv, getHeatmapData } from '../api/admin'
+import { compressPhoto } from '../utils/compressPhoto'
 
 // ── Heat layer component ──────────────────────────────────────────────────────
 function HeatLayer({ points }) {
@@ -52,12 +53,16 @@ function StatCard({ value, label, sub, color = 'text-red-600', icon }) {
 function ConfirmModal({ report, onConfirm, onCancel }) {
   const [afterPhoto, setAfterPhoto] = useState(null)
   const [preview, setPreview] = useState(null)
+  const [compressing, setCompressing] = useState(false)
 
-  const handleFile = (e) => {
+  const handleFile = async (e) => {
     const f = e.target.files?.[0]
     if (!f) return
-    setAfterPhoto(f)
-    setPreview(URL.createObjectURL(f))
+    setCompressing(true)
+    const ready = await compressPhoto(f)
+    setCompressing(false)
+    setAfterPhoto(ready)
+    setPreview(URL.createObjectURL(ready))
   }
 
   return (
@@ -72,7 +77,12 @@ function ConfirmModal({ report, onConfirm, onCancel }) {
         {/* Optional after photo */}
         <div className="mb-5">
           <p className="text-xs font-semibold text-gray-700 mb-2">After photo <span className="font-normal text-gray-400">(optional — show the repair)</span></p>
-          {preview ? (
+          {compressing ? (
+            <div className="flex items-center gap-2 border border-blue-200 bg-blue-50 rounded-xl py-4 px-4">
+              <span className="text-lg animate-pulse">📦</span>
+              <span className="text-xs text-blue-700 font-medium">Compressing photo...</span>
+            </div>
+          ) : preview ? (
             <div className="relative rounded-xl overflow-hidden border border-gray-200 mb-2" style={{height:120}}>
               <img src={preview} alt="after" className="w-full h-full object-cover"/>
               <button onClick={() => { setAfterPhoto(null); setPreview(null) }}
@@ -88,8 +98,8 @@ function ConfirmModal({ report, onConfirm, onCancel }) {
         </div>
 
         <div className="flex gap-3">
-          <button onClick={() => onConfirm(afterPhoto)}
-            className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors">
+          <button onClick={() => onConfirm(afterPhoto)} disabled={compressing}
+            className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors">
             ✅ Yes, Mark Fixed
           </button>
           <button onClick={onCancel}

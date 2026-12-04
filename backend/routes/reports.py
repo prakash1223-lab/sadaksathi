@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
-import io, os, uuid
+import os, uuid
 
 from core.database import get_db
 from core.security import get_current_user, get_current_admin
@@ -11,6 +11,7 @@ from core.config import settings
 from core.notifications import create_notification
 from core.storage import upload_photo, delete_photo
 from core.limiter import ip_limiter, user_limiter
+from core.photo import process_photo
 from models.report import Report, SeverityEnum, StatusEnum
 from models.user import User
 
@@ -50,38 +51,6 @@ class ReportUpdate(BaseModel):
     status: Optional[StatusEnum] = None
     damage_type: Optional[str] = None
     severity: Optional[SeverityEnum] = None
-
-
-# ── Helper: prepare photo bytes ───────────────────────────────────────────────
-
-async def _read_and_resize(photo: UploadFile) -> tuple[bytes, str]:
-    """
-    Read upload into memory, resize to max 800px wide, return (bytes, mime).
-    No local file is written — bytes are passed directly to Supabase and AI.
-    """
-    from PIL import Image as PILImage
-
-    contents = await photo.read()
-    ext = (os.path.splitext(photo.filename)[1] or ".jpg").lower().lstrip(".")
-    mime = {
-        "jpg": "image/jpeg", "jpeg": "image/jpeg",
-        "png": "image/png", "webp": "image/webp",
-        "gif": "image/gif", "heic": "image/heic",
-    }.get(ext, "image/jpeg")
-
-    try:
-        img = PILImage.open(io.BytesIO(contents))
-        if img.mode in ("RGBA", "P"):
-            img = img.convert("RGB")
-        if img.width > 800:
-            ratio = 800 / img.width
-            img = img.resize((800, int(img.height * ratio)), PILImage.LANCZOS)
-        buf = io.BytesIO()
-        img.save(buf, format="JPEG", quality=82)
-        return buf.getvalue(), "image/jpeg"
-    except Exception as e:
-        print(f"[Upload] PIL resize failed (using original): {e}")
-        return contents, mime
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -165,26 +134,13 @@ async def create_report(
                 detail=f"Unsupported file type '{declared_ct}'. Allowed: JPEG, PNG, WEBP.",
             )
 
-        # ── Resize in memory ──────────────────────────────────────────────
-        import io as _io
-        from PIL import Image as PILImage
-        try:
-            img = PILImage.open(_io.BytesIO(raw))
-            if img.mode in ("RGBA", "P"):
-                img = img.convert("RGB")
-            if img.width > 800:
-                ratio = 800 / img.width
-                img = img.resize((800, int(img.height * ratio)), PILImage.LANCZOS)
-            buf = _io.BytesIO()
-            img.save(buf, format="JPEG", quality=82)
-            photo_bytes, content_type = buf.getvalue(), "image/jpeg"
-        except Exception as e:
-            print(f"[Upload] PIL resize failed (using original): {e}")
-            photo_bytes, content_type = raw, declared_ct
+        # ── Process: orient, strip EXIF, resize to ≤1600px, clean JPEG ──
+        # process_photo() raises HTTP 400 if the bytes are not a valid image.
+        photo_bytes = process_photo(raw)
 
         # ── Upload to Supabase (sync) via threadpool ───────────────────────
         try:
-            photo_url = await run_in_threadpool(upload_photo, photo_bytes, content_type)
+            photo_url = await run_in_threadpool(upload_photo, photo_bytes, "image/jpeg")
         except Exception as e:
             print(f"[Storage] Upload failed: {e}")
             raise HTTPException(
@@ -192,7 +148,7 @@ async def create_report(
                 detail="Photo upload failed. Please try again or submit without a photo.",
             )
 
-        # ── Run AI classifier on the same bytes ───────────────────────────
+        # ── Run AI classifier on the same processed bytes ─────────────────
         try:
             os.environ["GEMINI_API_KEY"] = settings.GEMINI_API_KEY
             from ai.classifier import analyze_road_image_bytes

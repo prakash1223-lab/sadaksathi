@@ -4,6 +4,7 @@ import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-lea
 import L from 'leaflet'
 import { createReport, analyzePhoto } from '../api/reports'
 import { useSettings } from '../context/SettingsContext'
+import { compressPhoto } from '../utils/compressPhoto'
 
 /* ─── Custom Map Marker ─── */
 const customMarker = new L.Icon({
@@ -195,6 +196,7 @@ export default function ReportForm() {
   const [photo, setPhoto] = useState(null)
   const [preview, setPreview] = useState(null)
   const photoRef = useRef(null)
+  const [compressing, setCompressing] = useState(false)
   const [aiLoading, setAiL] = useState(false)
   const [aiResult, setAiR] = useState(null)
   const [aiApplied, setAiA] = useState(false)
@@ -239,12 +241,22 @@ export default function ReportForm() {
 
   const handlePhotoChange = async (file) => {
     if (!file) return
-    setPhoto(file); setPreview(URL.createObjectURL(file)); setAiR(null); setAiA(false); setAiP(0)
+    setAiR(null); setAiA(false); setAiP(0)
+
+    // Compress first; show "Compressing..." while the web worker runs
+    setCompressing(true)
+    const ready = await compressPhoto(file)
+    setCompressing(false)
+
+    // Use the compressed file + its object URL for the preview
+    setPhoto(ready)
+    setPreview(URL.createObjectURL(ready))
+
     if (rep.auto_ai === false) return
     setAiL(true)
     const tick = setInterval(() => setAiP(p => Math.min(p + 10, 85)), 180)
     try {
-      const r = await analyzePhoto(file)
+      const r = await analyzePhoto(ready)
       setAiR(r.data); setAiP(100)
       if (r.data.is_road_image === false) showToast('Please upload a road photo', 'warning')
     } catch {
@@ -266,7 +278,7 @@ export default function ReportForm() {
     else if (file) showToast('Please drop an image file', 'warning')
   }
 
-  const removePhoto = () => { setPhoto(null); setPreview(null); setAiR(null); setAiA(false); setAiL(false); setAiP(0); if (photoRef.current) photoRef.current.value = '' }
+  const removePhoto = () => { setPhoto(null); setPreview(null); setAiR(null); setAiA(false); setAiL(false); setAiP(0); setCompressing(false); if (photoRef.current) photoRef.current.value = '' }
 
   const applyAI = () => {
     if (!aiResult) return
@@ -500,6 +512,19 @@ export default function ReportForm() {
               <button className="absolute top-4 right-4 text-white/80 hover:text-white p-2" onClick={() => setImageZoom(false)}>
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
+            </div>
+          )}
+
+          {/* Compressing indicator */}
+          {compressing && (
+            <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 border border-blue-200 rounded-2xl p-5 animate-[fadeIn_0.3s_ease-out]">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-200 flex items-center justify-center text-lg animate-pulse">📦</div>
+                <div>
+                  <p className="text-sm font-bold text-blue-900">Compressing photo...</p>
+                  <p className="text-[11px] text-blue-600">Optimizing for faster upload</p>
+                </div>
+              </div>
             </div>
           )}
 

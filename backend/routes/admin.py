@@ -10,6 +10,8 @@ import csv, io, os, uuid, tempfile
 from core.database import get_db
 from core.security import get_current_admin
 from core.notifications import create_notification
+from core.photo import process_photo
+from core.storage import upload_photo
 from models.report import Report, SeverityEnum, StatusEnum
 from models.user import User
 
@@ -177,30 +179,17 @@ def update_report_status(
     # Save after/fixed photo if provided
     if after_photo and after_photo.filename:
         try:
-            import io as _io
-            from PIL import Image as PILImage
             from fastapi.concurrency import run_in_threadpool
-            from core.storage import upload_photo
 
             contents = after_photo.file.read()
-            # Resize to max 800px
-            try:
-                img = PILImage.open(_io.BytesIO(contents))
-                if img.mode in ("RGBA", "P"):
-                    img = img.convert("RGB")
-                if img.width > 800:
-                    ratio = 800 / img.width
-                    img = img.resize((800, int(img.height * ratio)), PILImage.LANCZOS)
-                buf = _io.BytesIO()
-                img.save(buf, format="JPEG", quality=82)
-                contents = buf.getvalue()
-            except Exception as e:
-                print(f"[AfterPhoto] PIL error: {e}")
+            # process_photo: orient, strip EXIF, resize ≤1600px, clean JPEG
+            # Raises HTTP 400 if the file is not a valid image.
+            photo_bytes = process_photo(contents)
 
             import asyncio
             loop = asyncio.get_event_loop()
             report.after_photo_url = loop.run_until_complete(
-                run_in_threadpool(upload_photo, contents, "image/jpeg")
+                run_in_threadpool(upload_photo, photo_bytes, "image/jpeg")
             )
         except Exception as e:
             print(f"[AfterPhoto] Upload error (non-fatal): {e}")

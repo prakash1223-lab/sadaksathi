@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "axios": "^1.7.2",
+    "browser-image-compression": "^2.0.2",
     "framer-motion": "^12.42.0",
     "leaflet": "^1.9.4",
     "leaflet.heat": "^0.2.0",
