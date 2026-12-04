@@ -1,0 +1,201 @@
+import { useNavigate } from 'react-router-dom'
+import { MapPin, Zap, CheckCircle, ArrowRight } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
+import { getPhotoUrl } from '../../utils/photo'
+import { timeAgo } from '../../utils/time'
+
+const t = (lang, en, ne) => lang === 'ne' ? ne : en
+
+function StatusPill({ status, lang }) {
+  const map = {
+    pending:     { bg: '#FDE7E5', text: '#8A1C12', en: 'Open',        ne: 'खुला' },
+    in_progress: { bg: '#FFF1CC', text: '#7A5200', en: 'In progress', ne: 'प्रगतिमा' },
+    fixed:       { bg: '#E3F1E6', text: '#14532D', en: 'Fixed',       ne: 'समाधान' },
+  }
+  const s = map[status] || map.pending
+  return (
+    <span
+      className="text-xs font-semibold px-2 py-0.5 rounded-full"
+      style={{ background: s.bg, color: s.text }}
+    >
+      {t(lang, s.en, s.ne)}
+    </span>
+  )
+}
+
+function ProgressBar({ status }) {
+  const filled = status === 'pending' ? 1 : status === 'in_progress' ? 2 : 4
+  return (
+    <div className="flex gap-1 mt-1">
+      {[0, 1, 2, 3].map(i => (
+        <div
+          key={i}
+          className="h-1 flex-1 rounded-full"
+          style={{ background: i < filled ? '#15803D' : '#E5E3DA' }}
+        />
+      ))}
+    </div>
+  )
+}
+
+export default function Hero({ stats, lang }) {
+  const { isLoggedIn } = useAuth()
+  const navigate = useNavigate()
+  const latest = stats?.latest_report ?? null
+
+  const goReport = () => navigate(isLoggedIn ? '/report/new' : '/login')
+
+  return (
+    <section className="relative bg-[#F7F6F1] overflow-hidden">
+      <div className="max-w-6xl mx-auto px-4 pt-14 pb-32 md:pb-40 grid md:grid-cols-2 gap-10 md:gap-16 items-center">
+        {/* Left column */}
+        <div>
+          {/* Pill */}
+          <div className="inline-flex items-center gap-1.5 bg-white border border-[#E5E3DA] rounded-full px-3 py-1.5 text-xs font-medium text-[#4B5563] mb-6">
+            <MapPin size={12} className="text-[#15803D]" />
+            Kathmandu Valley · <span className="font-['Mukta']">काठमाडौं उपत्यका</span>
+          </div>
+
+          {/* H1 */}
+          <h1 className="text-4xl sm:text-5xl font-extrabold text-[#14532D] leading-tight mb-3 font-['Plus_Jakarta_Sans']">
+            Report it.<br />
+            Track it.<br />
+            See it{' '}
+            <span
+              className="relative"
+              style={{ color: '#15803D' }}
+            >
+              fixed.
+              <span
+                className="absolute left-0 bottom-0 w-full"
+                style={{
+                  height: 3,
+                  background: '#E0A100',
+                  borderRadius: 2,
+                  display: 'block',
+                  bottom: '-2px',
+                }}
+              />
+            </span>
+          </h1>
+
+          {/* Nepali subtitle */}
+          <p className="font-['Mukta'] text-base text-[#4B5563] mb-3">
+            सडकको समस्या रिपोर्ट गर्नुहोस्, समाधान हेर्नुहोस्।
+          </p>
+
+          {/* Description */}
+          <p className="text-[#4B5563] text-sm leading-relaxed mb-7 max-w-md">
+            Snap a photo of a pothole or broken road. AI identifies the damage, GPS pins the spot, and you follow it until it&apos;s fixed.
+          </p>
+
+          {/* Buttons */}
+          <div className="flex flex-wrap gap-3 mb-6">
+            <button
+              onClick={goReport}
+              className="inline-flex items-center gap-2 bg-[#15803D] text-white font-semibold px-5 py-3 rounded-xl text-sm min-h-[44px] hover:bg-[#14532D] transition-colors"
+            >
+              {t(lang, 'Report an issue', 'रिपोर्ट गर्नुहोस्')}
+              <ArrowRight size={15} />
+            </button>
+            <button
+              onClick={() => navigate('/map')}
+              className="inline-flex items-center gap-2 border border-[#15803D] text-[#15803D] font-semibold px-5 py-3 rounded-xl text-sm min-h-[44px] hover:bg-[#15803D]/5 transition-colors"
+            >
+              {t(lang, 'Explore the map', 'नक्सा हेर्नुहोस्')}
+            </button>
+          </div>
+
+          {/* Trust row */}
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-[#4B5563]">
+            {[
+              t(lang, 'Free, no ads', 'निःशुल्क, विज्ञापन छैन'),
+              t(lang, 'Hidden location data removed from photos', 'फोटोबाट लोकेशन डेटा हटाइन्छ'),
+              'नेपाली र English',
+            ].map(item => (
+              <span key={item} className="flex items-center gap-1">
+                <CheckCircle size={12} className="text-[#15803D] shrink-0" />
+                {item}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* Right column */}
+        <div className="relative flex items-center justify-center">
+          <div className="relative w-full max-w-sm mx-auto">
+            {/* Hero image */}
+            <img
+              src="/hero-kathmandu.webp"
+              alt="Kathmandu road"
+              loading="lazy"
+              className="w-full h-72 md:h-80 object-cover rounded-3xl"
+              onError={e => {
+                e.currentTarget.style.display = 'none'
+                e.currentTarget.nextSibling.style.display = 'flex'
+              }}
+            />
+            {/* Fallback placeholder */}
+            <div
+              className="w-full h-72 md:h-80 rounded-3xl hidden items-center justify-center"
+              style={{ background: '#D1E8D5', display: 'none' }}
+            >
+              <MapPin size={48} className="text-[#15803D] opacity-40" />
+            </div>
+
+            {/* Floating card: AI suggestion (top right) */}
+            {latest && (
+              <div className="absolute -top-4 -right-4 bg-white border border-[#E5E3DA] rounded-2xl shadow-lg px-3 py-2.5 max-w-[160px]">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Zap size={12} className="text-[#E0A100]" />
+                  <span className="text-xs font-semibold text-[#14532D]">AI suggests:</span>
+                </div>
+                <span className="text-xs text-[#4B5563]">{latest.damage_type}</span>
+              </div>
+            )}
+
+            {/* Floating card: Latest report (bottom left) */}
+            {latest && (
+              <div className="absolute -bottom-4 -left-4 bg-white border border-[#E5E3DA] rounded-2xl shadow-lg p-3 max-w-[220px]">
+                <div className="flex gap-2 mb-2">
+                  {getPhotoUrl(latest.photo_url) ? (
+                    <img
+                      src={getPhotoUrl(latest.photo_url)}
+                      alt=""
+                      className="w-10 h-10 rounded-lg object-cover shrink-0"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-lg bg-[#D1E8D5] shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#14532D] truncate">{latest.damage_type}</p>
+                    <p className="text-xs text-[#4B5563] truncate">{latest.address}</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs text-[#4B5563]">{timeAgo(latest.created_at)}</span>
+                  <div className="flex items-center gap-1 text-xs text-[#4B5563]">
+                    <CheckCircle size={11} />
+                    {latest.upvotes}
+                  </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <StatusPill status={latest.status} lang={lang} />
+                </div>
+                <ProgressBar status={latest.status} />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Mountain ridge SVG */}
+      <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none pointer-events-none" style={{ height: 80 }}>
+        <svg viewBox="0 0 1440 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" className="w-full h-full">
+          <path d="M0,80 L0,50 L180,20 L360,55 L540,15 L720,45 L900,10 L1080,40 L1260,18 L1440,50 L1440,80 Z" fill="#B9DEC0" />
+          <path d="M0,80 L0,60 L200,35 L400,65 L600,30 L800,60 L1000,25 L1200,55 L1440,35 L1440,80 Z" fill="#D1E8D5" />
+        </svg>
+      </div>
+    </section>
+  )
+}

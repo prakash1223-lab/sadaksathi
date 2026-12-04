@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import Navbar from './components/Navbar'
+import BottomNav from './components/home/BottomNav'
 import Landing from './pages/Landing'
 import MapView from './pages/MapView'
 import ReportForm from './pages/ReportForm'
@@ -88,6 +89,7 @@ export default function App() {
     <div className="min-h-screen bg-gray-50">
       <GlobalToast />
       {!isStandalone && <Navbar />}
+      <BottomNav />
       <Routes>
         {/* Public */}
         <Route path="/"            element={<Landing />} />
