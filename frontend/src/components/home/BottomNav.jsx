@@ -45,7 +45,7 @@ export default function BottomNav() {
           <Plus size={24} />
         </button>
 
-        <Link to="/" className={itemClass('/alerts')}>
+        <Link to="/alerts" className={itemClass('/alerts')}>
           <Bell size={20} />
           <span className="text-[10px]">Alerts</span>
         </Link>

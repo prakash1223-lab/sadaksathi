@@ -1,0 +1,14 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "B1",
+      "file": "frontend/src/components/home/BottomNav.jsx",
+      "line": 48,
+      "description": "Alerts bottom-nav link has `to=\"/\"` instead of `to=\"/alerts\"`. Tapping Alerts navigates to the home page. The active-state check passes `/alerts` to itemClass but that path is never reached via this link, so the Alerts item can never appear active either.",
+      "consequence": "The Alerts tab silently navigates users to home on every tap, making the control non-functional.",
+      "correction": "Change `to=\"/\"` to `to=\"/alerts\"` (or `to=\"#\"` if the route does not exist yet)."
+    }
+  ],
+  "reviewDoc": "c:/Users/acer/OneDrive/Desktop/kiro/road/sadaksathi/.agents/tasks/landing-rebuild/review.md"
+}
