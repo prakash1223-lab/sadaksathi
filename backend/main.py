@@ -21,6 +21,7 @@ app = FastAPI(
 _ALWAYS_ALLOWED = [
     "http://localhost:5173",
     "https://sadaksathi-v1k9-three.vercel.app",
+    "https://sadaksathi-zehj.vercel.app",
 ]
 _extra = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 _origins = list(dict.fromkeys(_ALWAYS_ALLOWED + _extra))  # deduplicate, preserve order
