@@ -52,7 +52,10 @@ export default function Landing() {
   return (
     <div
       className="min-h-screen bg-[#F7F6F1] font-['Plus_Jakarta_Sans']"
-      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+      style={{
+        fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+        overflowX: 'clip', // safety net: kills any horizontal overflow without breaking sticky/fixed
+      }}
     >
       <Header onLangChange={setLang} />
 
@@ -107,13 +110,13 @@ export default function Landing() {
               <MapPreview lang={lang} />
 
               {/* Reports + Contributors */}
-              <section className="py-8 md:py-16 bg-white">
+              <section className="py-8 md:py-16 bg-white overflow-hidden">
                 <div className="max-w-6xl mx-auto px-4">
                   <div className="grid md:grid-cols-3 gap-8">
-                    <div className="md:col-span-2">
+                    <div className="md:col-span-2 min-w-0">
                       <ReportTabs stats={stats} lang={lang} />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <TopContributors stats={stats} lang={lang} />
                     </div>
                   </div>

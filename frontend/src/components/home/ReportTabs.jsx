@@ -40,12 +40,12 @@ function formatDamageType(raw, lang) {
   return raw.replace(/[_-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 
-// Address fallback: area_name > address > "Kathmandu Valley"
-// Never show raw coordinates on the home page.
-function formatLocation(report) {
+// Address fallback: area_name_ne (Nepali) > area_name > address > "Kathmandu Valley"
+function formatLocation(report, lang) {
+  if (lang === 'ne' && report.area_name_ne && report.area_name_ne.trim()) return report.area_name_ne.trim()
   if (report.area_name && report.area_name.trim()) return report.area_name.trim()
   if (report.address && report.address.trim()) return report.address.trim()
-  return 'Kathmandu Valley'
+  return lang === 'ne' ? 'काठमाडौं उपत्यका' : 'Kathmandu Valley'
 }
 
 function StatusPill({ status, lang }) {
@@ -70,7 +70,7 @@ function ReportCard({ report, mode, lang, mobilePhoto = false }) {
   const navigate = useNavigate()
   const t = (en, ne) => lang === 'ne' ? ne : en
   const photo = getPhotoUrl(report.photo_url)
-  const location = formatLocation(report)
+  const location = formatLocation(report, lang)
   // Mobile swipe cards use slightly shorter photo to keep cards compact
   const photoClass = mobilePhoto ? 'w-full h-[120px] object-cover' : 'w-full h-32 object-cover'
   const placeholderClass = mobilePhoto ? 'w-full h-[120px]' : 'w-full h-32'
@@ -196,27 +196,33 @@ export default function ReportTabs({ stats, lang }) {
         )}
       </div>
 
-      {/* Mobile swipe row */}
-      <div
-        className="sm:hidden flex gap-3 overflow-x-auto pb-2 scroll-smooth"
-        style={{ scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch' }}
-      >
-        {list.length === 0 ? (
-          <div className="flex flex-col items-center py-10 text-[#4B5563] w-full">
-            <MapPin size={28} className="mb-2 opacity-40" />
-            <p className="text-sm">{lang === 'ne' ? 'अहिलेसम्म कुनै रिपोर्ट छैन।' : 'No reports here yet.'}</p>
-          </div>
-        ) : (
-          list.map(r => (
-            <div
-              key={r.id}
-              className="shrink-0"
-              style={{ width: '75%', scrollSnapAlign: 'start' }}
-            >
-              <ReportCard report={r} mode={current.mode} lang={lang} mobilePhoto />
+      {/* Mobile swipe row — must stay inside its container.
+          -mx-4 / px-4 pulls the scroll area edge-to-edge while
+          the first card still aligns with the page gutter. */}
+      <div className="sm:hidden -mx-4">
+        <div
+          className="flex gap-3 overflow-x-auto px-4 pb-2"
+          style={{ scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch' }}
+        >
+          {list.length === 0 ? (
+            <div className="flex flex-col items-center py-10 text-[#4B5563] w-full">
+              <MapPin size={28} className="mb-2 opacity-40" />
+              <p className="text-sm">{lang === 'ne' ? 'अहिलेसम्म कुनै रिपोर्ट छैन।' : 'No reports here yet.'}</p>
             </div>
-          ))
-        )}
+          ) : (
+            list.map(r => (
+              <div
+                key={r.id}
+                className="shrink-0"
+                style={{ width: '75vw', maxWidth: 280, scrollSnapAlign: 'start' }}
+              >
+                <ReportCard report={r} mode={current.mode} lang={lang} mobilePhoto />
+              </div>
+            ))
+          )}
+          {/* Trailing spacer so last card doesn't touch the edge */}
+          <div className="shrink-0 w-4" aria-hidden="true" />
+        </div>
       </div>
     </div>
   )

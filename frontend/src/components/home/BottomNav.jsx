@@ -32,7 +32,7 @@ export default function BottomNav() {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-[#E5E3DA] md:hidden">
-      <div className="flex items-end justify-around px-2 pb-safe">
+      <div className="w-full flex items-end justify-around px-2 pb-safe overflow-hidden">
         {/* Home — public */}
         <Link to="/" className={itemClass('/')}>
           <Home size={20} />

@@ -6,12 +6,13 @@ import { timeAgo } from '../../utils/time'
 
 const t = (lang, en, ne) => lang === 'ne' ? ne : en
 
-// Best available location string: area_name > address > "Kathmandu Valley"
-function formatLocation(report) {
-  if (!report) return 'Kathmandu Valley'
+// Best available location string: area_name_ne (when Nepali) > area_name > address > "Kathmandu Valley"
+function formatLocation(report, lang) {
+  if (!report) return lang === 'ne' ? 'काठमाडौं उपत्यका' : 'Kathmandu Valley'
+  if (lang === 'ne' && report.area_name_ne && report.area_name_ne.trim()) return report.area_name_ne.trim()
   if (report.area_name && report.area_name.trim()) return report.area_name.trim()
   if (report.address && report.address.trim()) return report.address.trim()
-  return 'Kathmandu Valley'
+  return lang === 'ne' ? 'काठमाडौं उपत्यका' : 'Kathmandu Valley'
 }
 
 // Human-readable damage type labels matching the rest of the app.
@@ -94,7 +95,7 @@ export default function Hero({ stats, lang }) {
 
   return (
     <section className="relative bg-[#F7F6F1] overflow-hidden">
-      <div className="max-w-6xl mx-auto px-4 pt-14 pb-24 md:pb-32 grid md:grid-cols-2 gap-10 md:gap-16 items-center">
+      <div className="max-w-6xl mx-auto px-4 pt-14 pb-16 md:pb-32 grid md:grid-cols-2 gap-10 md:gap-16 items-center">
         {/* Left column */}
         <div>
           {/* Pill */}
@@ -187,9 +188,11 @@ export default function Hero({ stats, lang }) {
               <MapPin size={48} className="text-[#15803D] opacity-40" />
             </div>
 
-            {/* Floating card: AI suggestion (top right) */}
+            {/* Floating card: AI suggestion (top right)
+                On mobile: positioned inside the photo (right-2 top-2).
+                On md+: overhangs outside (-top-4 -right-4). */}
             {latest && (
-              <div className="absolute -top-4 -right-4 bg-white border border-[#E5E3DA] rounded-2xl shadow-lg px-3 py-2.5 max-w-[160px]">
+              <div className="absolute top-2 right-2 md:-top-4 md:-right-4 bg-white border border-[#E5E3DA] rounded-2xl shadow-lg px-3 py-2.5 max-w-[150px]">
                 <div className="flex items-center gap-1.5 mb-1">
                   <Zap size={12} className="text-[#E0A100]" />
                   <span className="text-xs font-semibold text-[#14532D]">AI suggests:</span>
@@ -198,11 +201,13 @@ export default function Hero({ stats, lang }) {
               </div>
             )}
 
-            {/* Floating card: Latest report (bottom left) — ~330px wide */}
+            {/* Floating card: Latest report (bottom left)
+                On mobile: inside the photo (left-2 bottom-2), full width of photo minus margins.
+                On md+: overhangs outside with fixed 330px width. */}
             {latest && (
               <div
-                className="absolute -bottom-4 -left-4 bg-white border border-[#E5E3DA] rounded-2xl shadow-lg p-3"
-                style={{ width: 330, maxWidth: '92vw' }}
+                className="absolute bottom-2 left-2 right-2 md:bottom-auto md:-bottom-4 md:-left-4 md:right-auto bg-white border border-[#E5E3DA] rounded-2xl shadow-lg p-3"
+                style={{ maxWidth: 330 }}
               >
                 {/* Top row: photo + text + status pill */}
                 <div className="flex items-start gap-2.5 mb-2">
@@ -224,7 +229,7 @@ export default function Hero({ stats, lang }) {
                       </p>
                       <StatusPill status={latest.status} lang={lang} />
                     </div>
-                    <p className="text-xs text-[#4B5563] truncate mb-1">{formatLocation(latest)}</p>
+                    <p className="text-xs text-[#4B5563] truncate mb-1">{formatLocation(latest, lang)}</p>
                     <p className="text-xs text-[#4B5563] flex items-center gap-1.5">
                       {timeAgo(latest.created_at)}
                       <span className="text-[#E5E3DA]">·</span>

@@ -43,10 +43,10 @@ export default function TopContributors({ stats, lang }) {
             </div>
 
             {/* Name + badge */}
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 overflow-hidden">
               <p className="text-sm font-semibold text-[#14532D] truncate">{c.name}</p>
               {c.top_badge && (
-                <span className="text-xs text-[#4B5563] bg-[#E3F1E6] px-2 py-0.5 rounded-full">
+                <span className="text-xs text-[#4B5563] bg-[#E3F1E6] px-2 py-0.5 rounded-full inline-block max-w-full truncate">
                   {c.top_badge}
                 </span>
               )}

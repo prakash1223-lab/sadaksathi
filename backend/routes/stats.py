@@ -76,16 +76,17 @@ def _badge(reports_count: int, fixed_count: int) -> str:
 def _report_dict(r: Report, extra: Optional[dict] = None) -> dict:
     """Serialise a Report row to the compact home-page shape."""
     d = {
-        "id":          r.id,
-        "damage_type": r.damage_type,
-        "address":     r.address,
-        "area_name":   r.area_name,
-        "latitude":    r.latitude,
-        "longitude":   r.longitude,
-        "photo_url":   r.photo_url,
-        "status":      r.status,
-        "upvotes":     r.upvotes,
-        "created_at":  r.created_at.isoformat() if r.created_at else None,
+        "id":           r.id,
+        "damage_type":  r.damage_type,
+        "address":      r.address,
+        "area_name":    r.area_name,
+        "area_name_ne": r.area_name_ne,
+        "latitude":     r.latitude,
+        "longitude":    r.longitude,
+        "photo_url":    r.photo_url,
+        "status":       r.status,
+        "upvotes":      r.upvotes,
+        "created_at":   r.created_at.isoformat() if r.created_at else None,
     }
     if extra:
         d.update(extra)
@@ -224,6 +225,7 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
             "id":             ba_row.id,
             "address":        ba_row.address,
             "area_name":      ba_row.area_name,
+            "area_name_ne":   ba_row.area_name_ne,
             "latitude":       ba_row.latitude,
             "longitude":      ba_row.longitude,
             "photo_url":      ba_row.photo_url,

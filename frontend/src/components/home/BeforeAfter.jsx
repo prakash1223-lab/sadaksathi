@@ -124,7 +124,7 @@ export default function BeforeAfter({ stats, lang }) {
                 <div>
                   <p className="text-xs text-[#4B5563]">{t('Location', 'स्थान')}</p>
                   <p className="text-sm font-semibold text-[#14532D]">
-                    {ba.area_name || ba.address || 'Kathmandu Valley'}
+                    {(lang === 'ne' ? ba.area_name_ne : null) || ba.area_name || ba.address || 'Kathmandu Valley'}
                   </p>
                 </div>
               </div>

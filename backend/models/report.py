@@ -23,7 +23,8 @@ class Report(Base):
     latitude = Column(Float, nullable=False)
     longitude = Column(Float, nullable=False)
     address = Column(String, nullable=True)        # user-supplied free text
-    area_name = Column(String(255), nullable=True) # reverse-geocoded short name, e.g. "Chabahil, Kathmandu"
+    area_name = Column(String(255), nullable=True) # reverse-geocoded short name EN, e.g. "Chabahil, Kathmandu"
+    area_name_ne = Column(String(255), nullable=True) # reverse-geocoded short name NE, e.g. "चाबहिल, काठमाडौँ"
     # Use String instead of Enum so it works on both SQLite and PostgreSQL
     severity = Column(String(20), nullable=False, default="medium")
     status   = Column(String(20), nullable=False, default="pending")
