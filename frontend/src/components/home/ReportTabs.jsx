@@ -40,13 +40,12 @@ function formatDamageType(raw, lang) {
   return raw.replace(/[_-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 
-// Address fallback: address → coords rounded to 3dp
+// Address fallback: area_name > address > "Kathmandu Valley"
+// Never show raw coordinates on the home page.
 function formatLocation(report) {
+  if (report.area_name && report.area_name.trim()) return report.area_name.trim()
   if (report.address && report.address.trim()) return report.address.trim()
-  if (report.latitude != null && report.longitude != null) {
-    return `${Number(report.latitude).toFixed(3)}, ${Number(report.longitude).toFixed(3)}`
-  }
-  return '—'
+  return 'Kathmandu Valley'
 }
 
 function StatusPill({ status, lang }) {

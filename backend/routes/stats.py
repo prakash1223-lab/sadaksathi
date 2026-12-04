@@ -79,6 +79,7 @@ def _report_dict(r: Report, extra: Optional[dict] = None) -> dict:
         "id":          r.id,
         "damage_type": r.damage_type,
         "address":     r.address,
+        "area_name":   r.area_name,
         "latitude":    r.latitude,
         "longitude":   r.longitude,
         "photo_url":   r.photo_url,
@@ -222,6 +223,7 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
         before_after = {
             "id":             ba_row.id,
             "address":        ba_row.address,
+            "area_name":      ba_row.area_name,
             "latitude":       ba_row.latitude,
             "longitude":      ba_row.longitude,
             "photo_url":      ba_row.photo_url,

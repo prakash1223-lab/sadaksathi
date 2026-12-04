@@ -123,7 +123,9 @@ export default function BeforeAfter({ stats, lang }) {
                 <MapPin size={16} className="text-[#15803D] shrink-0" />
                 <div>
                   <p className="text-xs text-[#4B5563]">{t('Location', 'स्थान')}</p>
-                  <p className="text-sm font-semibold text-[#14532D]">{ba.address}</p>
+                  <p className="text-sm font-semibold text-[#14532D]">
+                    {ba.area_name || ba.address || 'Kathmandu Valley'}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-3 p-4 bg-[#F7F6F1] rounded-xl border border-[#E5E3DA]">

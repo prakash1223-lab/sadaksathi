@@ -6,6 +6,14 @@ import { timeAgo } from '../../utils/time'
 
 const t = (lang, en, ne) => lang === 'ne' ? ne : en
 
+// Best available location string: area_name > address > "Kathmandu Valley"
+function formatLocation(report) {
+  if (!report) return 'Kathmandu Valley'
+  if (report.area_name && report.area_name.trim()) return report.area_name.trim()
+  if (report.address && report.address.trim()) return report.address.trim()
+  return 'Kathmandu Valley'
+}
+
 // Human-readable damage type labels matching the rest of the app.
 // Raw values from the API are snake_case (e.g. "road_crack"); we
 // capitalise each word and strip underscores, then translate common ones.
@@ -216,7 +224,7 @@ export default function Hero({ stats, lang }) {
                       </p>
                       <StatusPill status={latest.status} lang={lang} />
                     </div>
-                    <p className="text-xs text-[#4B5563] truncate mb-1">{latest.address}</p>
+                    <p className="text-xs text-[#4B5563] truncate mb-1">{formatLocation(latest)}</p>
                     <p className="text-xs text-[#4B5563] flex items-center gap-1.5">
                       {timeAgo(latest.created_at)}
                       <span className="text-[#E5E3DA]">·</span>

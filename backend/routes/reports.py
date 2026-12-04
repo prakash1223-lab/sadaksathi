@@ -34,6 +34,7 @@ class ReportOut(BaseModel):
     latitude: float
     longitude: float
     address: Optional[str]
+    area_name: Optional[str]
     severity: SeverityEnum
     status: StatusEnum
     damage_type: Optional[str]
@@ -178,6 +179,18 @@ async def create_report(
     db.add(report)
     db.commit()
     db.refresh(report)
+
+    # ── Reverse geocode (non-blocking: failure never prevents save) ───────
+    try:
+        from core.geocode import reverse_geocode
+        area = await run_in_threadpool(reverse_geocode, latitude, longitude)
+        if area:
+            report.area_name = area
+            db.commit()
+            db.refresh(report)
+    except Exception as geo_err:
+        print(f"[Geocode] Post-save geocode failed (non-fatal): {geo_err}")
+
     return report
 
 

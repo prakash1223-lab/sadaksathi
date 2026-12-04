@@ -92,8 +92,8 @@ async def startup():
             migrations = [
                 # Feature: before/after photo on fixed reports
                 "ALTER TABLE reports ADD COLUMN IF NOT EXISTS after_photo_url TEXT",
-                # Feature: comments table (already created via create_all but just in case)
-                # Feature: reviews table (already created via create_all but just in case)
+                # Feature: reverse-geocoded short area name
+                "ALTER TABLE reports ADD COLUMN IF NOT EXISTS area_name VARCHAR(255)",
             ]
             for sql in migrations:
                 try:
