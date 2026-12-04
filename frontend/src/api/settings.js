@@ -11,6 +11,6 @@ export const updatePrivacy       = (data)     => api.patch('/settings/privacy', 
 export const updateAccount       = (data)     => api.patch('/settings/account', data)
 export const getContributions    = ()         => api.get('/settings/contributions')
 export const exportReports       = (format)   => api.get(`/settings/export?format=${format}`, { responseType: 'blob' })
-export const deleteAccount       = (password) => api.delete('/settings/account', { data: { password } })
+export const deleteAccount       = (payload)   => api.delete('/users/account', { data: payload })
 export const getSosContacts      = ()         => api.get('/settings/sos-contacts')
 export const addSosContact       = (data)     => api.post('/settings/sos-contacts', data)

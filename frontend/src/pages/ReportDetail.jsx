@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext'
 import { API_BASE } from '../api/client'
 import api from '../api/client'
 import { timeAgo, formatDateTime } from '../utils/time'
+import { getPhotoUrl } from '../utils/photo'
 
 delete L.Icon.Default.prototype._getIconUrl
 L.Icon.Default.mergeOptions({
@@ -65,8 +66,7 @@ function BeforeAfterSlider({ before, after, sev }) {
   const [dragging, setDragging] = useState(false)
   const containerRef = useRef(null)
 
-  const toUrl = src =>
-    src.startsWith('data:') || src.startsWith('http') ? src : `${API_BASE}${src}`
+  const toUrl = src => getPhotoUrl(src)
 
   const move = (clientX) => {
     if (!containerRef.current) return
@@ -303,12 +303,7 @@ export default function ReportDetail() {
             ) : (
               <div className="relative rounded-2xl overflow-hidden shadow-md" style={{height:260}}>
                 <img
-                  src={
-                    (report.photo_url || report.after_photo_url).startsWith('data:') ||
-                    (report.photo_url || report.after_photo_url).startsWith('http')
-                      ? (report.photo_url || report.after_photo_url)
-                      : `${API_BASE}${report.photo_url || report.after_photo_url}`
-                  }
+                  src={getPhotoUrl(report.photo_url || report.after_photo_url)}
                   alt={report.title}
                   className="w-full h-full object-cover"
                   onError={e => { e.target.style.display='none'; e.target.nextSibling.style.display='flex' }}

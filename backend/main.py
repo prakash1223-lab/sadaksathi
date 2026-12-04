@@ -16,19 +16,18 @@ app = FastAPI(
     version="1.0.0",
 )
 
+# Build CORS origins: fixed entries + anything in ALLOWED_ORIGINS env var.
+# FastAPI does NOT support wildcard origins with allow_credentials=True.
+_ALWAYS_ALLOWED = [
+    "http://localhost:5173",
+    "https://sadaksathi-v1k9-three.vercel.app",
+]
+_extra = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+_origins = list(dict.fromkeys(_ALWAYS_ALLOWED + _extra))  # deduplicate, preserve order
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://localhost:3000",
-        "http://localhost:3001",
-        "http://localhost:3002",
-        "https://sadaksathi.vercel.app",
-        "https://*.vercel.app",
-        "https://sadaksathi-production.up.railway.app",
-        "https://sadaksathi-production-8abd.up.railway.app",
-        "https://sadaksathi-v1k9-three.vercel.app",
-    ],
+    allow_origins=_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -113,11 +112,7 @@ def root():
 
 @app.get("/health", tags=["health"])
 def health():
-    return {
-        "status": "healthy",
-        "app": "SadakSathi API",
-        "version": "1.0.0",
-    }
+    return {"status": "ok"}
 
 
 @app.post("/api/setup-admin", tags=["setup"])

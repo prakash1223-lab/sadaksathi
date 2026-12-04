@@ -272,3 +272,67 @@ def change_password(
     current_user.hashed_password = hash_password(req.new_password)
     db.commit()
     return {"message": "Password updated successfully"}
+
+
+class DeleteAccountRequest(BaseModel):
+    password: Optional[str] = None
+    confirm: Optional[str] = None
+
+
+@router.delete("/account", status_code=200)
+def delete_account(
+    req: DeleteAccountRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Permanently delete the current user's account and all their data.
+    
+    - Password-based accounts: require password verification.
+    - Passwordless accounts (OAuth, etc.): require confirm="DELETE".
+    """
+    # Determine if this is a password-based or passwordless account
+    has_password = current_user.hashed_password and len(current_user.hashed_password.strip()) > 0
+
+    if has_password:
+        # Password-based account: require password
+        if not req.password:
+            raise HTTPException(status_code=400, detail="Password required")
+        if not verify_password(req.password, current_user.hashed_password):
+            raise HTTPException(status_code=400, detail="Incorrect password")
+    else:
+        # Passwordless account: require confirm="DELETE"
+        if req.confirm != "DELETE":
+            raise HTTPException(status_code=400, detail='Type "DELETE" to confirm')
+
+    from models.report import Report
+    from models.upvote import Upvote
+    from models.notification import Notification
+    from core.storage import delete_photo
+
+    try:
+        from models.comment import Comment
+        db.query(Comment).filter(Comment.user_id == current_user.id).delete()
+    except Exception:
+        pass  # table may not exist in older DBs
+
+    # Collect all photo URLs before deleting rows
+    reports = db.query(Report).filter(Report.reporter_id == current_user.id).all()
+    photo_urls = []
+    for r in reports:
+        photo_urls.append(r.photo_url)
+        photo_urls.append(r.after_photo_url)
+        db.query(Upvote).filter(Upvote.report_id == r.id).delete()
+        db.query(Notification).filter(Notification.report_id == r.id).delete()
+        db.delete(r)
+
+    db.query(Upvote).filter(Upvote.user_id == current_user.id).delete()
+    db.query(Notification).filter(Notification.user_id == current_user.id).delete()
+    db.delete(current_user)
+    db.commit()
+
+    # Delete stored photos after the transaction (errors are logged, never raised)
+    for url in photo_urls:
+        delete_photo(url)
+
+    return {"message": "Account deleted successfully"}

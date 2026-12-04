@@ -4,10 +4,15 @@ from pydantic_settings import BaseSettings
 _BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _ENV_FILE    = os.path.join(_BACKEND_DIR, ".env")
 
-# Use /tmp on Railway (read-only filesystem), local path otherwise
-_IS_RAILWAY = os.environ.get("RAILWAY_ENVIRONMENT") is not None
-_DEFAULT_DB  = "sqlite:///./sadaksathi.db" if _IS_RAILWAY else f"sqlite:///{os.path.join(_BACKEND_DIR, 'sadaksathi.db')}"
-_DEFAULT_UPLOAD = "/tmp/uploads" if _IS_RAILWAY else os.path.join(_BACKEND_DIR, "uploads")
+# Render sets RENDER=true; Railway sets RAILWAY_ENVIRONMENT.
+# On either platform the filesystem is ephemeral, so use /tmp for uploads
+# and expect DATABASE_URL to be provided via env var.
+_IS_CLOUD = (
+    os.environ.get("RENDER") is not None
+    or os.environ.get("RAILWAY_ENVIRONMENT") is not None
+)
+_DEFAULT_DB     = "sqlite:///./sadaksathi.db" if _IS_CLOUD else f"sqlite:///{os.path.join(_BACKEND_DIR, 'sadaksathi.db')}"
+_DEFAULT_UPLOAD = "/tmp/uploads" if _IS_CLOUD else os.path.join(_BACKEND_DIR, "uploads")
 
 
 class Settings(BaseSettings):
@@ -18,6 +23,8 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = _DEFAULT_UPLOAD
     ANTHROPIC_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
+    SUPABASE_URL: str = ""
+    SUPABASE_SERVICE_KEY: str = ""
 
     model_config = {"env_file": _ENV_FILE, "env_file_encoding": "utf-8", "extra": "ignore"}
 

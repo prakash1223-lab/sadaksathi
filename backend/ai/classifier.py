@@ -57,14 +57,30 @@ def _fallback_analysis(image_path: str) -> dict:
     Always marks is_road_image=True so the form can continue.
     """
     try:
-        img = PIL.Image.open(image_path).convert("RGB")
+        with open(image_path, "rb") as f:
+            return _fallback_analysis_bytes(f.read())
+    except Exception:
+        return {
+            "is_road_image": True,
+            "damage_type": "crack",
+            "damage_type_nepali": "चर्को",
+            "confidence": 0.40,
+            "severity_suggestion": "medium",
+            "description": "Image received. Please select severity manually.",
+            "description_nepali": "फोटो प्राप्त भयो। कृपया गम्भीरता छान्नुहोस्।",
+            "_fallback": True,
+        }
+
+
+def _fallback_analysis_bytes(image_bytes: bytes) -> dict:
+    """Fallback analysis operating on raw image bytes."""
+    import io
+    try:
+        img = PIL.Image.open(io.BytesIO(image_bytes)).convert("RGB")
         img_small = img.resize((64, 64))
         pixels = list(img_small.getdata())
 
-        # Average brightness
         brightness = sum(r + g + b for r, g, b in pixels) / (len(pixels) * 3 * 255)
-
-        # Dark patches suggest potholes/damage
         dark_pixels = sum(1 for r, g, b in pixels if (r + g + b) / 3 < 80)
         dark_ratio = dark_pixels / len(pixels)
 
@@ -126,22 +142,30 @@ def safe_json_parse(text: str):
 
 
 def analyze_road_image(image_path: str) -> dict:
+    """Analyse a road image given its local file path."""
     if not os.path.exists(image_path):
         raise FileNotFoundError("Image not found")
+    with open(image_path, "rb") as f:
+        return analyze_road_image_bytes(f.read())
+
+
+def analyze_road_image_bytes(image_bytes: bytes) -> dict:
+    """Analyse a road image given raw bytes (no filesystem dependency)."""
+    import io
 
     api_key = os.environ.get("GEMINI_API_KEY", "")
 
     # Use fallback if key is missing or clearly invalid
     if not _is_valid_gemini_key(api_key):
         print("[AI] GEMINI_API_KEY not valid — using fallback analysis")
-        return _fallback_analysis(image_path)
+        return _fallback_analysis_bytes(image_bytes)
 
     try:
         from google import genai
         import PIL.Image as _PIL
 
         client = genai.Client(api_key=api_key)
-        image = _PIL.open(image_path).convert("RGB")
+        image = _PIL.open(io.BytesIO(image_bytes)).convert("RGB")
 
         response = client.models.generate_content(
             model="gemini-2.5-flash",
@@ -162,4 +186,4 @@ def analyze_road_image(image_path: str) -> dict:
 
     except Exception as e:
         print(f"[AI] Gemini failed: {e} — using fallback")
-        return _fallback_analysis(image_path)
+        return _fallback_analysis_bytes(image_bytes)

@@ -267,12 +267,14 @@ export default function Settings() {
   }
 
   // ── Delete account ──────────────────────────────────────────────────
+  const hasPassword = user?.has_password !== false
   const doDelete = async () => {
     setDelErr(''); setDelL(true)
-    try { await deleteAccount(delPass); logout(); navigate('/') }
+    const payload = hasPassword ? { password: delPass } : { confirm: delPass }
+    try { await deleteAccount(payload); logout(); navigate('/') }
     catch (e) {
       const msg = e.response?.data?.detail || ''
-      setDelErr(!e.response ? 'Connection error, try again' : msg.toLowerCase().includes('incorrect') || msg.toLowerCase().includes('password') ? 'Incorrect password' : msg || 'Failed')
+      setDelErr(!e.response ? 'Connection error, try again' : msg || 'Failed')
     } finally { setDelL(false) }
   }
 
@@ -305,19 +307,34 @@ export default function Settings() {
               This will permanently delete your account, all reports, and remove you from the leaderboard. 
               <span className="text-red-600 font-semibold"> This action cannot be undone.</span>
             </p>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Confirm with password</label>
-            <input 
-              type="password" 
-              value={delPass} 
-              onChange={e => { setDelPass(e.target.value); setDelErr('') }}
-              placeholder="Enter your current password"
-              className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent mb-3 transition-all"
-            />
+            {hasPassword ? (
+              <>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Confirm with password</label>
+                <input
+                  type="password"
+                  value={delPass}
+                  onChange={e => { setDelPass(e.target.value); setDelErr('') }}
+                  placeholder="Enter your current password"
+                  className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent mb-3 transition-all"
+                />
+              </>
+            ) : (
+              <>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Type DELETE to confirm</label>
+                <input
+                  type="text"
+                  value={delPass}
+                  onChange={e => { setDelPass(e.target.value); setDelErr('') }}
+                  placeholder="DELETE"
+                  className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent mb-3 transition-all"
+                />
+              </>
+            )}
             {delErr && <p className="text-sm text-red-600 font-medium mb-4 bg-red-50 rounded-lg px-3 py-2">{delErr}</p>}
             <div className="flex gap-3 mt-6">
               <button 
                 onClick={doDelete} 
-                disabled={delLoading || !delPass}
+                disabled={delLoading || (hasPassword ? !delPass : delPass !== 'DELETE')}
                 className="flex-1 flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-lg shadow-red-200 disabled:opacity-50 disabled:shadow-none"
               >
                 {delLoading ? <><Spin /> Deleting…</> : 'Delete forever'}

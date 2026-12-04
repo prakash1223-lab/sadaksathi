@@ -1,6 +1,6 @@
 """
 Complete settings router for SadakSathi.
-Endpoints: GET/PATCH all settings groups, export CSV/PDF, SOS contacts, delete account.
+Endpoints: GET/PATCH all settings groups, export CSV/PDF, SOS contacts.
 """
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
@@ -62,9 +62,6 @@ class AccountIn(BaseModel):
 class ChangePasswordReq(BaseModel):
     current_password: str
     new_password: str
-
-class DeleteAccountReq(BaseModel):
-    password: str
 
 class UpdateProfileReq(BaseModel):
     name:  Optional[str] = None
@@ -422,16 +419,3 @@ def delete_sos_contact(contact_id: int, u: User = Depends(get_current_user), db:
     db.delete(c); db.commit()
 
 
-# ══════════════════════════════════════════════════════════
-# DELETE ACCOUNT
-# ══════════════════════════════════════════════════════════
-
-@router.delete("/account")
-def delete_account(req: DeleteAccountReq, u: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if not verify_password(req.password, u.hashed_password):
-        raise HTTPException(400, "Incorrect password")
-    db.query(CustomSosContact).filter(CustomSosContact.user_id == u.id).delete()
-    db.query(Notification).filter(Notification.user_id == u.id).delete()
-    db.query(Report).filter(Report.reporter_id == u.id).delete()
-    db.delete(u); db.commit()
-    return {"message": "Account deleted successfully"}

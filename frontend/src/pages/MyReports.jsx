@@ -5,6 +5,7 @@ import { getProfile } from '../api/auth'
 import api from '../api/client'
 import { timeAgo, formatDate } from '../utils/time'
 import { API_BASE } from '../api/client'
+import { getPhotoUrl } from '../utils/photo'
 
 function avatarCol(n = '') {
   const c = ['#ef4444','#f97316','#f59e0b','#16a34a','#0284c7','#6366f1','#9333ea','#ec4899']
@@ -192,7 +193,7 @@ export default function MyReports() {
                       <div className="w-14 h-14 rounded-xl bg-gray-100 shrink-0 overflow-hidden flex items-center justify-center">
                         {r.photo_url ? (
                           <img
-                            src={r.photo_url.startsWith('data:') || r.photo_url.startsWith('http') ? r.photo_url : `${API_BASE}${r.photo_url}`}
+                            src={getPhotoUrl(r.photo_url)}
                             alt={r.title}
                             className="w-full h-full object-cover"
                             onError={e => { e.target.style.display='none' }}

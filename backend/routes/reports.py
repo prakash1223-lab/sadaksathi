@@ -3,12 +3,13 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
-import aiofiles, os, uuid
+import io, os, uuid
 
 from core.database import get_db
 from core.security import get_current_user, get_current_admin
 from core.config import settings
 from core.notifications import create_notification
+from core.storage import upload_photo, delete_photo
 from models.report import Report, SeverityEnum, StatusEnum
 from models.user import User
 
@@ -50,18 +51,13 @@ class ReportUpdate(BaseModel):
     severity: Optional[SeverityEnum] = None
 
 
-# ── Helper: save upload ───────────────────────────────────────────────────────
+# ── Helper: prepare photo bytes ───────────────────────────────────────────────
 
-async def _save_upload(photo: UploadFile) -> tuple[str, str]:
+async def _read_and_resize(photo: UploadFile) -> tuple[bytes, str]:
     """
-    Save uploaded photo.
-    - Reads the file into memory.
-    - Writes a temp copy to UPLOAD_DIR so the AI classifier can read it.
-    - Returns (data_url, tmp_path).
-      The data_url is a base64-encoded inline URL that works on any host
-      without a filesystem dependency, so images survive Railway redeploys.
+    Read upload into memory, resize to max 800px wide, return (bytes, mime).
+    No local file is written — bytes are passed directly to Supabase and AI.
     """
-    import base64, tempfile, io
     from PIL import Image as PILImage
 
     contents = await photo.read()
@@ -72,7 +68,6 @@ async def _save_upload(photo: UploadFile) -> tuple[str, str]:
         "gif": "image/gif", "heic": "image/heic",
     }.get(ext, "image/jpeg")
 
-    # Resize large images before storing to keep DB rows small (max 800px wide)
     try:
         img = PILImage.open(io.BytesIO(contents))
         if img.mode in ("RGBA", "P"):
@@ -82,27 +77,10 @@ async def _save_upload(photo: UploadFile) -> tuple[str, str]:
             img = img.resize((800, int(img.height * ratio)), PILImage.LANCZOS)
         buf = io.BytesIO()
         img.save(buf, format="JPEG", quality=82)
-        contents = buf.getvalue()
-        mime = "image/jpeg"
-        ext = "jpg"
+        return buf.getvalue(), "image/jpeg"
     except Exception as e:
         print(f"[Upload] PIL resize failed (using original): {e}")
-
-    # Write tmp file for AI classifier
-    filename = f"{uuid.uuid4()}.{ext}"
-    tmp_path = os.path.join(tempfile.gettempdir(), filename)
-    with open(tmp_path, "wb") as f:
-        f.write(contents)
-
-    # Also write to UPLOAD_DIR as fallback (local dev)
-    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-    local_path = os.path.join(settings.UPLOAD_DIR, filename)
-    with open(local_path, "wb") as f:
-        f.write(contents)
-
-    b64 = base64.b64encode(contents).decode("utf-8")
-    data_url = f"data:{mime};base64,{b64}"
-    return data_url, tmp_path
+        return contents, mime
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -153,24 +131,67 @@ async def create_report(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    photo_url    = None
-    ai_damage    = None
+    from fastapi.concurrency import run_in_threadpool
+
+    photo_url     = None
+    ai_damage     = None
     ai_confidence = None
     final_severity = severity
 
     if photo and photo.filename:
-        photo_url, local_path = await _save_upload(photo)
+        # ── Validate content type and size before doing any work ──────────
+        ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
+        MAX_BYTES = 5 * 1024 * 1024  # 5 MB
 
-        # Run AI classifier on the saved image
+        raw = await photo.read()
+        if len(raw) > MAX_BYTES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Photo too large. Maximum size is 5 MB (got {len(raw) // 1024} KB).",
+            )
+        # Detect MIME from content-type header; fall back to extension
+        declared_ct = (photo.content_type or "").lower().split(";")[0].strip()
+        if declared_ct not in ALLOWED_TYPES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported file type '{declared_ct}'. Allowed: JPEG, PNG, WEBP.",
+            )
+
+        # ── Resize in memory ──────────────────────────────────────────────
+        import io as _io
+        from PIL import Image as PILImage
+        try:
+            img = PILImage.open(_io.BytesIO(raw))
+            if img.mode in ("RGBA", "P"):
+                img = img.convert("RGB")
+            if img.width > 800:
+                ratio = 800 / img.width
+                img = img.resize((800, int(img.height * ratio)), PILImage.LANCZOS)
+            buf = _io.BytesIO()
+            img.save(buf, format="JPEG", quality=82)
+            photo_bytes, content_type = buf.getvalue(), "image/jpeg"
+        except Exception as e:
+            print(f"[Upload] PIL resize failed (using original): {e}")
+            photo_bytes, content_type = raw, declared_ct
+
+        # ── Upload to Supabase (sync) via threadpool ───────────────────────
+        try:
+            photo_url = await run_in_threadpool(upload_photo, photo_bytes, content_type)
+        except Exception as e:
+            print(f"[Storage] Upload failed: {e}")
+            raise HTTPException(
+                status_code=502,
+                detail="Photo upload failed. Please try again or submit without a photo.",
+            )
+
+        # ── Run AI classifier on the same bytes ───────────────────────────
         try:
             os.environ["GEMINI_API_KEY"] = settings.GEMINI_API_KEY
-            from ai.classifier import analyze_road_image
-            result = analyze_road_image(local_path)
+            from ai.classifier import analyze_road_image_bytes
+            result = analyze_road_image_bytes(photo_bytes)
             ai_damage     = result["damage_type"]
             ai_confidence = result["confidence"]
 
-            # Use AI severity suggestion only if user left it at default 'medium'
-            # and AI is reasonably confident
             if severity == SeverityEnum.medium and ai_confidence >= 0.5:
                 suggested = result["severity_suggestion"]
                 if suggested in SeverityEnum.__members__:
@@ -262,6 +283,10 @@ def delete_report(
     if report.status == "fixed" and not current_user.is_admin:
         raise HTTPException(status_code=400, detail="Fixed reports cannot be deleted")
 
+    # Stash photo URLs before deleting the row
+    photo_url       = report.photo_url
+    after_photo_url = report.after_photo_url
+
     # Manually remove related rows that don't cascade via SQLAlchemy
     db.query(Upvote).filter(Upvote.report_id == report_id).delete()
     db.query(Comment).filter(Comment.report_id == report_id).delete()
@@ -269,4 +294,9 @@ def delete_report(
 
     db.delete(report)
     db.commit()
+
+    # Delete stored photos (errors logged, never raised)
+    delete_photo(photo_url)
+    delete_photo(after_photo_url)
+
     return {"message": "Report deleted successfully"}

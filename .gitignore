@@ -1,23 +1,15 @@
-# Dependencies
-frontend/node_modules/
-backend/venv/
-
-# Environment files (contain secrets)
+# ── Secrets (never commit) ────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
 backend/.env
-frontend/.env.local
-# Note: .env.production is committed (contains only public Railway URL)
+frontend/.env
+# Allow example files
+!.env.example
+!backend/.env.example
 
-# Build output
-frontend/dist/
-
-# Database
-backend/sadaksathi.db
-backend/*.db
-
-# Uploads (user photos)
-backend/uploads/
-
-# Python
+# ── Python ───────────────────────────────────────────────────────────────────
+backend/venv/
 __pycache__/
 *.pyc
 *.pyo
@@ -26,14 +18,27 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 
-# OS
+# ── Database ─────────────────────────────────────────────────────────────────
+*.db
+backend/sadaksathi.db
+
+# ── Uploads (user photos, local dev only) ────────────────────────────────────
+backend/uploads/
+
+# ── Frontend ─────────────────────────────────────────────────────────────────
+frontend/node_modules/
+node_modules/
+frontend/dist/
+dist/
+
+# ── OS ───────────────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
 
-# Logs
+# ── Logs ─────────────────────────────────────────────────────────────────────
 *.log
 npm-debug.log*
 
-# IDE
+# ── IDE ──────────────────────────────────────────────────────────────────────
 .vscode/
 .idea/

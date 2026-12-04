@@ -6,23 +6,23 @@ from .config import settings
 
 DATABASE_URL = settings.DATABASE_URL
 
-# Railway/Heroku return postgres:// but SQLAlchemy needs postgresql://
+# Render/Heroku return postgres:// but SQLAlchemy needs postgresql://
 if DATABASE_URL and DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
-connect_args = {}
 if "sqlite" in DATABASE_URL:
-    connect_args = {"check_same_thread": False}
-    engine = create_engine(DATABASE_URL, connect_args=connect_args)
+    engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 else:
-    # PostgreSQL — add connection pool settings for Railway
+    # PostgreSQL — pool settings for Render + Supabase SESSION pooler (port 5432).
+    # SESSION mode keeps a real connection open, so named cursors and prepared
+    # statements work. Keep the pool small to stay within Supabase's connection limit.
+    # Do NOT add sslmode here; the Supabase pooler URL already carries it.
     engine = create_engine(
         DATABASE_URL,
-        pool_pre_ping=True,       # test connection before using from pool
-        pool_recycle=300,         # recycle connections every 5 min
-        pool_size=5,
-        max_overflow=10,
-        connect_args={"connect_timeout": 10},
+        pool_pre_ping=True,
+        pool_recycle=300,
+        pool_size=3,
+        max_overflow=2,
     )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

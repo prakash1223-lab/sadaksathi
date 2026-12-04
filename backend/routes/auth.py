@@ -54,9 +54,21 @@ class UserOut(BaseModel):
     phone: str
     email: Optional[str]
     is_admin: bool
+    has_password: bool = True
 
     class Config:
         from_attributes = True
+
+    @classmethod
+    def from_user(cls, user):
+        return cls(
+            id=user.id,
+            name=user.name,
+            phone=user.phone,
+            email=user.email,
+            is_admin=user.is_admin,
+            has_password=bool(user.hashed_password and user.hashed_password.strip()),
+        )
 
 
 class TokenResponse(BaseModel):
@@ -82,7 +94,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
     token = create_access_token({"sub": str(user.id)})
-    return {"access_token": token, "user": user}
+    return {"access_token": token, "user": UserOut.from_user(user)}
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -94,9 +106,9 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
             detail="Invalid phone number or password",
         )
     token = create_access_token({"sub": str(user.id)})
-    return {"access_token": token, "user": user}
+    return {"access_token": token, "user": UserOut.from_user(user)}
 
 
 @router.get("/me", response_model=UserOut)
 def me(current_user: User = Depends(get_current_user)):
-    return current_user
+    return UserOut.from_user(current_user)

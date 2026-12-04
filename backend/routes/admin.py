@@ -177,10 +177,12 @@ def update_report_status(
     # Save after/fixed photo if provided
     if after_photo and after_photo.filename:
         try:
-            import base64, io as _io
+            import io as _io
             from PIL import Image as PILImage
+            from fastapi.concurrency import run_in_threadpool
+            from core.storage import upload_photo
+
             contents = after_photo.file.read()
-            ext = (os.path.splitext(after_photo.filename)[1] or ".jpg").lower().lstrip(".")
             # Resize to max 800px
             try:
                 img = PILImage.open(_io.BytesIO(contents))
@@ -192,13 +194,16 @@ def update_report_status(
                 buf = _io.BytesIO()
                 img.save(buf, format="JPEG", quality=82)
                 contents = buf.getvalue()
-                ext = "jpg"
             except Exception as e:
                 print(f"[AfterPhoto] PIL error: {e}")
-            b64 = base64.b64encode(contents).decode("utf-8")
-            report.after_photo_url = f"data:image/jpeg;base64,{b64}"
+
+            import asyncio
+            loop = asyncio.get_event_loop()
+            report.after_photo_url = loop.run_until_complete(
+                run_in_threadpool(upload_photo, contents, "image/jpeg")
+            )
         except Exception as e:
-            print(f"[AfterPhoto] Save error (non-fatal): {e}")
+            print(f"[AfterPhoto] Upload error (non-fatal): {e}")
 
     # Create notification for reporter
     loc = report.address or f"{report.latitude:.4f}, {report.longitude:.4f}"
