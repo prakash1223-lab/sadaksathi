@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional, List
@@ -10,6 +10,7 @@ from core.security import get_current_user, get_current_admin
 from core.config import settings
 from core.notifications import create_notification
 from core.storage import upload_photo, delete_photo
+from core.limiter import ip_limiter, user_limiter
 from models.report import Report, SeverityEnum, StatusEnum
 from models.user import User
 
@@ -86,7 +87,9 @@ async def _read_and_resize(photo: UploadFile) -> tuple[bytes, str]:
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
 @router.get("", response_model=List[ReportOut])
+@ip_limiter.limit("120/minute")
 def list_reports(
+    request: Request,
     status: Optional[StatusEnum] = None,
     severity: Optional[SeverityEnum] = None,
     skip: int = Query(0, ge=0),
@@ -105,14 +108,16 @@ class HeatmapPoint(BaseModel):
     intensity: float
 
 @router.get("/heatmap", response_model=List[HeatmapPoint])
-def get_heatmap(db: Session = Depends(get_db)):
+@ip_limiter.limit("120/minute")
+def get_heatmap(request: Request, db: Session = Depends(get_db)):
     intensity_map = {SeverityEnum.low: 0.3, SeverityEnum.medium: 0.6, SeverityEnum.high: 1.0}
     reports = db.query(Report.latitude, Report.longitude, Report.severity).all()
     return [{"lat": r.latitude, "lng": r.longitude, "intensity": intensity_map[r.severity]} for r in reports]
 
 
 @router.get("/{report_id}", response_model=ReportOut)
-def get_report(report_id: int, db: Session = Depends(get_db)):
+@ip_limiter.limit("120/minute")
+def get_report(request: Request, report_id: int, db: Session = Depends(get_db)):
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
@@ -120,7 +125,10 @@ def get_report(report_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=ReportOut, status_code=201)
+@user_limiter.limit("3/minute")
+@user_limiter.limit("15/day")
 async def create_report(
+    request: Request,
     title: str = Form(...),
     latitude: float = Form(...),
     longitude: float = Form(...),
@@ -218,7 +226,9 @@ async def create_report(
 
 
 @router.post("/{report_id}/upvote", response_model=ReportOut)
+@user_limiter.limit("60/minute")
 def upvote_report(
+    request: Request,
     report_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),

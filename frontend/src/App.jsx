@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { useState, useEffect } from 'react'
 import Navbar from './components/Navbar'
 import Landing from './pages/Landing'
 import MapView from './pages/MapView'
@@ -12,6 +13,48 @@ import MyReports from './pages/MyReports'
 import Leaderboard from './pages/Leaderboard'
 import Settings from './pages/Settings'
 import { useAuth } from './context/AuthContext'
+
+// ── Global toast ─────────────────────────────────────────────────────────────
+// Receives 'global-toast' events fired by the axios interceptor in client.js.
+// Reuses the same visual style as the ToastList in Settings.jsx.
+function GlobalToast() {
+  const [toasts, setToasts] = useState([])
+
+  useEffect(() => {
+    const handler = (e) => {
+      const { message, type = 'error' } = e.detail
+      const id = Date.now()
+      setToasts((prev) => [...prev, { id, message, type }])
+      setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 5000)
+    }
+    window.addEventListener('global-toast', handler)
+    return () => window.removeEventListener('global-toast', handler)
+  }, [])
+
+  if (!toasts.length) return null
+
+  return (
+    <div className="fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 pointer-events-none w-full max-w-sm">
+      {toasts.map((t) => (
+        <div
+          key={t.id}
+          className={`pointer-events-auto px-4 py-3.5 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-3 min-w-[260px] border backdrop-blur-sm transition-all
+            ${t.type === 'error'
+              ? 'bg-red-600/95 border-red-500 text-white'
+              : t.type === 'warn'
+              ? 'bg-amber-500/95 border-amber-400 text-white'
+              : 'bg-emerald-600/95 border-emerald-500 text-white'}`}
+          style={{ animation: 'toastSlide .35s cubic-bezier(0.16, 1, 0.3, 1)' }}
+        >
+          <span className="text-base leading-none">
+            {t.type === 'error' ? '✕' : t.type === 'warn' ? '!' : '✓'}
+          </span>
+          <span className="leading-tight">{t.message}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
 
 function ProtectedRoute({ children }) {
   const { isLoggedIn, loading } = useAuth()
@@ -43,6 +86,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <GlobalToast />
       {!isStandalone && <Navbar />}
       <Routes>
         {/* Public */}

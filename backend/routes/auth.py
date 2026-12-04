@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional
@@ -6,6 +6,7 @@ import re
 
 from core.database import get_db
 from core.security import hash_password, verify_password, create_access_token, get_current_user
+from core.limiter import ip_limiter, check_login_attempts, record_failed_login, clear_failed_logins
 from models.user import User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -78,7 +79,8 @@ class TokenResponse(BaseModel):
 
 
 @router.post("/register", response_model=TokenResponse, status_code=201)
-def register(req: RegisterRequest, db: Session = Depends(get_db)):
+@ip_limiter.limit("3/hour")
+def register(request: Request, req: RegisterRequest, db: Session = Depends(get_db)):
     if db.query(User).filter(User.phone == req.phone).first():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -98,13 +100,23 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(req: LoginRequest, db: Session = Depends(get_db)):
+@ip_limiter.limit("5/minute")
+def login(request: Request, req: LoginRequest, db: Session = Depends(get_db)):
+    # Check phone-based brute-force limit BEFORE authenticating
+    check_login_attempts(req.phone)
+    
     user = db.query(User).filter(User.phone == req.phone).first()
     if not user or not verify_password(req.password, user.hashed_password):
+        # Record failed attempt
+        record_failed_login(req.phone)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid phone number or password",
         )
+    
+    # Success — clear any failed-login records for this phone
+    clear_failed_logins(req.phone)
+    
     token = create_access_token({"sub": str(user.id)})
     return {"access_token": token, "user": UserOut.from_user(user)}
 

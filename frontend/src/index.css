@@ -22,3 +22,15 @@
     transform: translateY(0);
   }
 }
+
+/* Global toast slide-in (used by GlobalToast in App.jsx and ToastList in Settings.jsx) */
+@keyframes toastSlide {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

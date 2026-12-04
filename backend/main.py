@@ -1,6 +1,8 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 import os
 
 # Nepal timezone
@@ -8,13 +10,27 @@ os.environ.setdefault('TZ', 'Asia/Kathmandu')
 
 from core.database import engine, Base
 from core.config import settings
+from core.limiter import ip_limiter, user_limiter
 import models  # registers all models with Base
+
+
+async def _rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Too many requests. Please try again in a few minutes."},
+        headers={"Retry-After": str(exc.retry_after) if hasattr(exc, "retry_after") else "60"},
+    )
+
 
 app = FastAPI(
     title="SadakSathi API",
     description="Road Quality Reporting System for Nepal 🇳🇵",
     version="1.0.0",
 )
+
+# Register slowapi rate-limiter state and exception handler
+app.state.limiter = ip_limiter  # required by slowapi
+app.add_exception_handler(RateLimitExceeded, _rate_limit_handler)
 
 # Build CORS origins: fixed entries + anything in ALLOWED_ORIGINS env var.
 # FastAPI does NOT support wildcard origins with allow_credentials=True.

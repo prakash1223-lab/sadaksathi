@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional, List
@@ -7,6 +7,7 @@ from collections import defaultdict
 
 from core.database import get_db
 from core.security import get_current_user, hash_password, verify_password
+from core.limiter import user_limiter
 from models.user import User
 from models.report import Report, SeverityEnum, StatusEnum
 
@@ -280,7 +281,9 @@ class DeleteAccountRequest(BaseModel):
 
 
 @router.delete("/account", status_code=200)
+@user_limiter.limit("3/hour")
 def delete_account(
+    request: Request,
     req: DeleteAccountRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),

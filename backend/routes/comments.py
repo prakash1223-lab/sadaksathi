@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 from typing import Optional, List
@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 from core.database import get_db
 from core.security import get_current_user
+from core.limiter import ip_limiter, user_limiter
 from models.comment import Comment
 from models.review import Review
 from models.report import Report, StatusEnum
@@ -95,7 +96,9 @@ class ReviewsResponse(BaseModel):
 # ── Comment endpoints ─────────────────────────────────────────────────────────
 
 @router.get("/reports/{report_id}/comments", response_model=List[CommentOut])
+@ip_limiter.limit("120/minute")
 def list_comments(
+    request: Request,
     report_id: int,
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(
@@ -131,7 +134,9 @@ def list_comments(
 
 
 @router.get("/reports/{report_id}/comments/me", response_model=List[CommentOut])
+@ip_limiter.limit("120/minute")
 def list_comments_authed(
+    request: Request,
     report_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -168,7 +173,9 @@ def list_comments_authed(
     response_model=CommentOut,
     status_code=status.HTTP_201_CREATED,
 )
+@user_limiter.limit("20/hour")
 def add_comment(
+    request: Request,
     report_id: int,
     body: CommentIn,
     db: Session = Depends(get_db),
@@ -226,7 +233,9 @@ def delete_comment(
 # ── Review endpoints ──────────────────────────────────────────────────────────
 
 @router.get("/reports/{report_id}/reviews", response_model=ReviewsResponse)
+@ip_limiter.limit("120/minute")
 def list_reviews(
+    request: Request,
     report_id: int,
     db: Session = Depends(get_db),
 ):
@@ -273,7 +282,9 @@ def list_reviews(
     response_model=ReviewOut,
     status_code=status.HTTP_201_CREATED,
 )
+@user_limiter.limit("20/hour")
 def add_review(
+    request: Request,
     report_id: int,
     body: ReviewIn,
     db: Session = Depends(get_db),

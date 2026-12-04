@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { showGlobalToast } from '../utils/toast'
 
 export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
@@ -14,6 +15,10 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+const RATE_LIMIT_MSG =
+  'Too many requests. Please wait a moment and try again.\n' +
+  '(धेरै अनुरोध भयो। केही बेर पर्खेर पुनः प्रयास गर्नुहोस्।)'
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -24,6 +29,11 @@ api.interceptors.response.use(
         window.location.href = '/login'
       }
     }
+
+    if (error.response?.status === 429) {
+      showGlobalToast(RATE_LIMIT_MSG, 'error')
+    }
+
     return Promise.reject(error)
   }
 )
