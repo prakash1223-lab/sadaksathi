@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     SUPABASE_URL: str = ""
     SUPABASE_SERVICE_KEY: str = ""
-    NOMINATIM_EMAIL: str = "admin@sadaksathi.app"
+    NOMINATIM_EMAIL: str = "lightbhandari12@gmail.com"
 
     model_config = {"env_file": _ENV_FILE, "env_file_encoding": "utf-8", "extra": "ignore"}
 
