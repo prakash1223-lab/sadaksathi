@@ -62,6 +62,7 @@ from routes.admin import router as admin_router
 from routes.notifications import router as notif_router
 from routes.settings import router as settings_router
 from routes.comments import router as comments_router
+from routes.stats import router as stats_router
 
 app.include_router(auth_router, prefix="/api")
 app.include_router(reports_router, prefix="/api")
@@ -71,6 +72,7 @@ app.include_router(admin_router, prefix="/api")
 app.include_router(notif_router, prefix="/api")
 app.include_router(settings_router, prefix="/api")
 app.include_router(comments_router, prefix="/api")
+app.include_router(stats_router, prefix="/api")
 
 
 @app.on_event("startup")
