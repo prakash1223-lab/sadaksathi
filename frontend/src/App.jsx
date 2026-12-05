@@ -14,6 +14,8 @@ import MyReports from './pages/MyReports'
 import Leaderboard from './pages/Leaderboard'
 import Settings from './pages/Settings'
 import { useAuth } from './context/AuthContext'
+import { ReportWizardProvider } from './contexts/ReportWizardContext'
+import { Step1Photo, Step2Placeholder } from './pages/report-v2'
 
 // ── Global toast ─────────────────────────────────────────────────────────────
 // Receives 'global-toast' events fired by the axios interceptor in client.js.
@@ -79,16 +81,19 @@ function GuestRoute({ children }) {
 }
 
 // Pages with their own full-screen layout (no shared Navbar)
+// /report/v2* is the new wizard — full-screen, no Navbar or BottomNav.
 const STANDALONE = ['/login', '/register', '/map', '/admin', '/', '/my-reports']
+const isStandalone = (pathname) =>
+  STANDALONE.includes(pathname) || pathname.startsWith('/report/v2')
 
 export default function App() {
   const location = useLocation()
-  const isStandalone = STANDALONE.includes(location.pathname)
+  const isStandalonePage = isStandalone(location.pathname)
 
   return (
     <div className="min-h-screen bg-gray-50">
       <GlobalToast />
-      {!isStandalone && <Navbar />}
+      {!isStandalonePage && <Navbar />}
       <BottomNav />
       <Routes>
         {/* Public */}
@@ -100,6 +105,28 @@ export default function App() {
         {/* Auth */}
         <Route path="/login"    element={<GuestRoute><Login /></GuestRoute>} />
         <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
+
+        {/* Report wizard v2 — new 4-step flow (old /report/new form is untouched) */}
+        <Route
+          path="/report/v2"
+          element={
+            <ReportWizardProvider>
+              <ProtectedRoute>
+                <Step1Photo />
+              </ProtectedRoute>
+            </ReportWizardProvider>
+          }
+        />
+        <Route
+          path="/report/v2/details"
+          element={
+            <ReportWizardProvider>
+              <ProtectedRoute>
+                <Step2Placeholder />
+              </ProtectedRoute>
+            </ReportWizardProvider>
+          }
+        />
 
         {/* Protected */}
         <Route path="/report/new" element={<ProtectedRoute><ReportForm /></ProtectedRoute>} />

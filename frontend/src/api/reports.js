@@ -21,6 +21,13 @@ export const analyzePhoto = (file) => {
   return api.post('/ai/analyze', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
 }
 
+// Report wizard (v2) — AI category suggestion for one photo (login required)
+export const analyzeReportPhoto = (file) => {
+  const fd = new FormData()
+  fd.append('photo', file)
+  return api.post('/reports/analyze', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+}
+
 // ── Comments ──────────────────────────────────────────────────────────────────
 export const getComments  = (reportId)          => api.get(`/reports/${reportId}/comments/me`)
 export const addComment   = (reportId, content) => api.post(`/reports/${reportId}/comments`, { content })

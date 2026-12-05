@@ -1,0 +1,58 @@
+import { useState, useEffect } from 'react'
+import { useSettings } from '../../context/SettingsContext'
+
+/**
+ * Wizard (v2) strings — English + Nepali.
+ * Follows the app's existing translation pattern (see
+ * components/home/*): lang 'en' | 'ne' chosen from localStorage
+ * 'sadak_lang' or the user's saved account settings.
+ */
+export const STRINGS = {
+  reportAnIssue: { en: 'Report an issue', np: 'समस्या रिपोर्ट गर्नुहोस्' },
+  whatDidYouSee: { en: 'What did you see?', np: 'तपाईंले के देख्नुभयो?' },
+  startWithPhoto: {
+    en: "Start with a photo. We'll suggest the category for you.",
+    np: 'फोटोबाट सुरु गर्नुहोस्। हामी वर्ग सुझाव दिनेछौं।',
+  },
+  takePhoto: { en: 'Take photo', np: 'फोटो खिच्नुहोस्' },
+  chooseFromGallery: { en: 'Choose from gallery', np: 'ग्यालरीबाट रोज्नुहोस्' },
+  hiddenLocationRemoved: { en: 'Hidden location data removed', np: 'लुकाइएको लोकेशन डेटा हटाइयो' },
+  addPhoto: { en: 'Add photo', np: 'फोटो थप्नुहोस्' },
+  upTo3Photos: { en: 'Up to 3 photos', np: '३ वटासम्म फोटो' },
+  checkingYourPhoto: { en: 'Checking your photo…', np: 'तपाईंको फोटो जाँचिँदै…' },
+  aiSuggests: { en: 'AI suggests (you can change it)', np: 'एआईको सुझाव (तपाईं बदल्न सक्नुहुन्छ)' },
+  couldNotRecognise: {
+    en: "We couldn't recognise an issue. You'll pick the category next.",
+    np: 'हामीले समस्या चिन्न सकेनौं। अर्को चरणमा वर्ग छान्नुहोस्।',
+  },
+  useSuggestion: { en: 'Use suggestion →', np: 'सुझाव प्रयोग गर्नुहोस् →' },
+  next: { en: 'Next →', np: 'अर्को →' },
+  discardReport: { en: 'Discard this report?', np: 'यो रिपोर्ट छाड्ने?' },
+  photosWillBeLost: {
+    en: 'If you go back, your photos will be lost.',
+    np: 'फर्किनुहुन्छ भने तपाईंका फोटोहरू हराउनेछन्।',
+  },
+  discard: { en: 'Discard', np: 'छाड्नुहोस्' },
+  keepEditing: { en: 'Keep editing', np: 'सम्पादन जारी राख्नुहोस्' },
+  step2ComingNext: { en: 'Step 2 coming next', np: 'अर्को चरण चाँडै आउँदैछ' },
+}
+
+/** Current language ('en' | 'ne'), kept in sync with localStorage + settings. */
+export function useLang() {
+  const { settings } = useSettings()
+  const [lang, setLang] = useState(
+    () => localStorage.getItem('sadak_lang') || settings?.account?.language || 'en'
+  )
+  useEffect(() => {
+    const next = localStorage.getItem('sadak_lang') || settings?.account?.language || 'en'
+    setLang(next)
+  }, [settings?.account?.language])
+  return lang
+}
+
+/** Translate a STRINGS key for the given language. */
+export const tr = (key, lang) => {
+  const entry = STRINGS[key]
+  if (!entry) return key
+  return lang === 'ne' ? entry.np : entry.en
+}

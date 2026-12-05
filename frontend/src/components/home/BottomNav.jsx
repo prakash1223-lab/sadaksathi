@@ -4,12 +4,17 @@ import { useAuth } from '../../context/AuthContext'
 
 // Only show on these routes. Excludes /login, /register, /admin,
 // /report/new, /reports/:id — those pages have their own full layouts.
+// The /report/v2 wizard is also full-screen, so it hides the nav on
+// every wizard path.
 const SHOW_PATHS = ['/', '/map', '/leaderboard', '/my-reports', '/profile', '/settings']
 
 export default function BottomNav() {
   const location = useLocation()
   const navigate = useNavigate()
   const { isLoggedIn } = useAuth()
+
+  // New report wizard (v2) — never show the bottom nav inside it
+  if (location.pathname.startsWith('/report/v2')) return null
 
   if (!SHOW_PATHS.includes(location.pathname)) return null
 

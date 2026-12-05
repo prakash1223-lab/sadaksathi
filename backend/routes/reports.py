@@ -95,6 +95,46 @@ def get_report(request: Request, report_id: int, db: Session = Depends(get_db)):
     return report
 
 
+@router.post("/analyze")
+@user_limiter.limit("20/hour")
+async def analyze_report_photo(
+    request: Request,
+    photo: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Report wizard (v2) step 1 — AI category suggestion for ONE photo.
+
+    - Login required (protects the Gemini quota: 20 requests/hour/user).
+    - The photo runs through process_photo() (EXIF strip + resize) first.
+    - NOT uploaded to Supabase; upload only happens on final submit (step 4).
+    - Returns {"category", "subcategory", "description", "confidence"}.
+      Never 500: on any Gemini failure the result is all nulls with
+      confidence 0.
+    """
+    from fastapi.concurrency import run_in_threadpool
+    from ai.classifier import analyze_civic_photo_bytes
+
+    raw = await photo.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="No file provided")
+    if len(raw) > 5 * 1024 * 1024:
+        raise HTTPException(
+            status_code=400,
+            detail="Photo too large. Maximum size is 5 MB.",
+        )
+
+    try:
+        clean = await run_in_threadpool(process_photo, raw)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Could not read image: {e}")
+
+    result = await run_in_threadpool(analyze_civic_photo_bytes, clean)
+    return result
+
+
 @router.post("", response_model=ReportOut, status_code=201)
 @user_limiter.limit("3/minute")
 @user_limiter.limit("15/day")

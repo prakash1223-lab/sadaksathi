@@ -149,6 +149,114 @@ def analyze_road_image(image_path: str) -> dict:
         return analyze_road_image_bytes(f.read())
 
 
+def _civic_prompt() -> str:
+    """Build the report-wizard (step 1) prompt from the shared category list."""
+    from core.categories import CATEGORIES
+
+    lines = [
+        "You are a civic-issue detection AI for the SadakSathi app in Nepal.",
+        "Look at the photo and decide whether it shows a civic issue that a",
+        "municipality should fix. Selfies, random objects, pets, food, blurry or",
+        "unrecognisable photos are NOT civic issues.",
+        "",
+        "Choose the category and subcategory ONLY from this list:",
+    ]
+    for key, cat in CATEGORIES.items():
+        lines.append(f"- category \"{key}\" ({cat['label']}): " + ", ".join(cat["subtypes"]))
+    lines += [
+        "",
+        "Return ONLY valid JSON, no markdown, no explanation:",
+        '{"category": "<category key or null>",',
+        ' "subcategory": "<subcategory key or null>",',
+        ' "description": "<one short English sentence describing the issue, or null>",',
+        ' "confidence": <number 0.0-1.0>}',
+        "",
+        "If the photo is not a civic issue, return category null, subcategory null,",
+        "description null, confidence 0.0.",
+    ]
+    return "\n".join(lines)
+
+
+_NULL_CIVIC_RESULT = {
+    "category": None,
+    "subcategory": None,
+    "description": None,
+    "confidence": 0.0,
+}
+
+
+def analyze_civic_photo_bytes(image_bytes: bytes) -> dict:
+    """
+    Report-wizard (step 1) analysis: classify a photo against the shared
+    category taxonomy. Returns:
+        {"category": key|null, "subcategory": key|null,
+         "description": one-sentence English | null, "confidence": 0.0-1.0}
+
+    Never raises: on any Gemini failure (missing key, network error, bad
+    JSON, unknown keys) it returns the all-null result with confidence 0.
+    """
+    import io
+
+    from core.config import settings
+    from core.categories import CATEGORIES
+
+    api_key = os.environ.get("GEMINI_API_KEY", "") or (settings.GEMINI_API_KEY or "") or (settings.gemini_key or "")
+    if not _is_valid_gemini_key(api_key):
+        print("[AI] GEMINI_API_KEY not valid — civic analysis returning nulls")
+        return dict(_NULL_CIVIC_RESULT)
+
+    try:
+        from google import genai
+        import PIL.Image as _PIL
+
+        client = genai.Client(api_key=api_key)
+        image = _PIL.open(io.BytesIO(image_bytes)).convert("RGB")
+
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=[image, _civic_prompt()],
+        )
+
+        text = (response.text or "").strip()
+        if text.startswith("```"):
+            text = re.sub(r"^```(?:json)?\s*", "", text)
+            text = re.sub(r"\s*```$", "", text)
+
+        data = safe_json_parse(text)
+        if not isinstance(data, dict):
+            return dict(_NULL_CIVIC_RESULT)
+
+        category = data.get("category")
+        subcategory = data.get("subcategory")
+
+        # Validate keys against the shared taxonomy; unknown -> null.
+        if category not in CATEGORIES:
+            category, subcategory = None, None
+        elif subcategory not in CATEGORIES[category]["subtypes"]:
+            subcategory = None
+
+        try:
+            confidence = float(data.get("confidence") or 0.0)
+        except (TypeError, ValueError):
+            confidence = 0.0
+        confidence = max(0.0, min(1.0, confidence))
+
+        description = data.get("description")
+        if not isinstance(description, str) or not description.strip():
+            description = None
+
+        return {
+            "category": category,
+            "subcategory": subcategory,
+            "description": description,
+            "confidence": confidence,
+        }
+
+    except Exception as e:
+        print(f"[AI] Gemini civic analysis failed: {e} — returning nulls")
+        return dict(_NULL_CIVIC_RESULT)
+
+
 def analyze_road_image_bytes(image_bytes: bytes) -> dict:
     """Analyse a road image given raw bytes (no filesystem dependency)."""
     import io
