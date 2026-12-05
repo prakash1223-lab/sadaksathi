@@ -62,6 +62,9 @@ export const STRINGS = {
   affectedSchoolArea: { en: 'School area', np: 'विद्यालय क्षेत्र' },
   affectedPublicTransport: { en: 'Public transport', np: 'सार्वजनिक यातायात' },
   step3ComingNext: { en: 'Step 3 coming next', np: 'चरण ३ चाँडै आउँदैछ' },
+  helpMeWriteDisabledTitle: { en: 'Choose a category first', np: 'पहिले श्रेणी छान्नुहोस्' },
+  hintChooseExactly: { en: 'Choose what exactly', np: 'के भयो छान्नुहोस्' },
+  hintChooseSeverity: { en: 'Choose how serious it is', np: 'कति गम्भीर छ छान्नुहोस्' },
 }
 
 /** Current language ('en' | 'ne'), kept in sync with localStorage + settings. */

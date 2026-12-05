@@ -202,6 +202,38 @@ async def analyze_report_photo(
         raise HTTPException(status_code=400, detail=f"Could not read image: {e}")
 
     result = await run_in_threadpool(analyze_civic_photo_bytes, clean)
+
+    from core.categories import CATEGORIES as _CATEGORIES
+    import logging as _logging
+    _logger = _logging.getLogger(__name__)
+
+    # Normalize category and subcategory from Gemini
+    raw_category = result.get('category')
+    raw_subcategory = result.get('subcategory')
+
+    def _normalize_key(val):
+        if not val:
+            return None
+        return val.strip().lower().replace(' ', '_').replace('-', '_')
+
+    norm_cat = _normalize_key(raw_category)
+    norm_sub = _normalize_key(raw_subcategory)
+
+    if norm_cat and norm_cat in _CATEGORIES:
+        if norm_sub and norm_sub in _CATEGORIES[norm_cat]['subtypes']:
+            result['category'] = norm_cat
+            result['subcategory'] = norm_sub
+        else:
+            if norm_sub:
+                _logger.warning(f"Gemini returned unknown subcategory: {raw_subcategory!r} for category {norm_cat!r}")
+            result['category'] = norm_cat
+            result['subcategory'] = None
+    else:
+        if norm_cat:
+            _logger.warning(f"Gemini returned unknown category: {raw_category!r}")
+        result['category'] = None
+        result['subcategory'] = None
+
     return result
 
 

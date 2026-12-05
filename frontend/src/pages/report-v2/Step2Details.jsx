@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, X, Sparkles, AlertTriangle } from 'lucide-react'
+import { Sparkles, AlertTriangle } from 'lucide-react'
 import { Construction, Lightbulb, ShieldAlert, Trash2, Leaf } from 'lucide-react'
 import { useReportWizard } from '../../contexts/ReportWizardContext'
 import { describeReport } from '../../api/reports'
 import { CATEGORIES } from '../../constants/categories'
 import { useLang, tr } from './i18n'
+import WizardHeader from './WizardHeader'
 import DiscardDialog from './DiscardDialog'
 
 /**
@@ -83,11 +84,15 @@ export default function Step2Details() {
     initialisedRef.current = true
     if (!aiResult) return
 
-    const aiCat = aiResult.category
-    if (aiCat && CATEGORY_KEYS.includes(aiCat)) {
+    const normalizeKey = (str) => str?.toLowerCase().replace(/[\s-]+/g, '_').trim() ?? null
+
+    const aiCat = normalizeKey(aiResult.category)
+    const aiSub = normalizeKey(aiResult.subcategory)
+
+    if (aiCat && Object.keys(CATEGORIES).includes(aiCat)) {
       if (!selectedCategory) {
         setCategory(aiCat)
-        const aiSub = aiResult.subcategory
+        // Pre-select subcategory only if it belongs to the AI category
         const validSubs = CATEGORIES[aiCat].subtypes.map((s) => s.key)
         if (aiSub && validSubs.includes(aiSub) && !selectedSubcategory) {
           setSubcategory(aiSub)
@@ -121,7 +126,7 @@ export default function Step2Details() {
   }
 
   const handleHelpMeWrite = async () => {
-    if (!selectedCategory || !selectedSubcategory || !severity) return
+    if (!selectedCategory) return
     setDescribeLoading(true)
     setDescribeError(null)
     try {
@@ -162,6 +167,12 @@ export default function Step2Details() {
 
   const canProceed = selectedCategory && selectedSubcategory && severity
 
+  const SEVERITY_SELECTED_STYLES = {
+    minor:     { backgroundColor: '#E5E7EB', color: '#374151' },
+    serious:   { backgroundColor: '#FFF1CC', color: '#7A5200' },
+    dangerous: { backgroundColor: '#FDE7E5', color: '#8A1C12' },
+  }
+
   const catKeys = CATEGORY_KEYS
 
   return (
@@ -170,39 +181,13 @@ export default function Step2Details() {
       style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
     >
       {/* Custom header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-sadak-card">
-        <div className="relative flex items-center justify-between px-4 py-3 min-h-[44px]">
-          <button
-            onClick={() => navigate('/report/v2')}
-            aria-label="Back"
-            className="w-11 h-11 -ml-1 flex items-center justify-center rounded-full text-sadak-muted active:bg-sadak-bg transition-colors"
-          >
-            <ArrowLeft size={22} />
-          </button>
-          <h2 className="absolute left-1/2 -translate-x-1/2 text-sm font-semibold text-sadak-text">
-            {t('reportAnIssue')}
-          </h2>
-          <button
-            onClick={onXClick}
-            aria-label={t('discardReport')}
-            className="w-11 h-11 -mr-1 flex items-center justify-center rounded-full text-sadak-muted active:bg-sadak-bg transition-colors"
-          >
-            <X size={22} />
-          </button>
-        </div>
-        {/* 4-segment progress bar: 2 green */}
-        <div className="flex gap-1.5 px-4 pb-3">
-          {[1, 2, 3, 4].map((s) => (
-            <div
-              key={s}
-              className={`h-1.5 flex-1 rounded-full ${s <= 2 ? 'bg-sadak-green' : 'bg-sadak-card'}`}
-            />
-          ))}
-        </div>
-        <div className="absolute top-3 right-14 text-sm font-medium text-sadak-muted pointer-events-none">
-          2/4
-        </div>
-      </header>
+      <WizardHeader
+        step={2}
+        title={t('reportAnIssue')}
+        onClose={onXClick}
+        onBack={() => navigate('/report/v2')}
+        ariaLabel={t('discardReport')}
+      />
 
       {/* Body */}
       <main className="flex-1 w-full max-w-[640px] mx-auto px-4 pt-6 pb-32 space-y-8">
@@ -290,11 +275,10 @@ export default function Step2Details() {
                 <button
                   key={opt.key}
                   onClick={() => handleSeverityClick(opt.key)}
+                  style={selected ? SEVERITY_SELECTED_STYLES[opt.key] : {}}
                   className={`flex-1 min-h-[44px] text-sm font-semibold transition-colors
                     ${i > 0 ? 'border-l border-sadak-card' : ''}
-                    ${selected
-                      ? 'bg-sadak-green text-white'
-                      : 'bg-white text-sadak-text active:bg-sadak-bg'}`}
+                    ${selected ? '' : 'bg-white text-sadak-text active:bg-sadak-bg'}`}
                 >
                   {t(opt.labelKey)}
                 </button>
@@ -326,7 +310,8 @@ export default function Step2Details() {
           </div>
           <button
             onClick={handleHelpMeWrite}
-            disabled={describeButtonDisabled || !selectedCategory || !selectedSubcategory || !severity}
+            disabled={describeButtonDisabled || !selectedCategory}
+            title={!selectedCategory ? t('helpMeWriteDisabledTitle') : undefined}
             className="mt-2 flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-2xl border-2 border-sadak-green text-sadak-green font-semibold text-sm disabled:opacity-40 disabled:cursor-not-allowed active:bg-sadak-green/10 transition-colors"
           >
             {describeLoading ? (
@@ -369,6 +354,17 @@ export default function Step2Details() {
       {/* Footer */}
       <footer className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-sadak-card p-4 pb-[env(safe-area-inset-bottom)]">
         <div className="max-w-[640px] mx-auto">
+          {!canProceed && (
+            <p className="text-sm text-sadak-muted text-center mb-2">
+              {selectedCategory && !selectedSubcategory
+                ? t('hintChooseExactly')
+                : selectedSubcategory && !severity
+                ? t('hintChooseSeverity')
+                : !selectedCategory
+                ? t('hintChooseExactly')
+                : null}
+            </p>
+          )}
           <button
             disabled={!canProceed}
             onClick={() => navigate('/report/v2/location')}
