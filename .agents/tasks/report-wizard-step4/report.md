@@ -90,13 +90,26 @@ py -c "from routes.reports import router; from routes.users import router as u; 
 
 ---
 
+## Review Fixes Applied (round 1)
+
+**B-1 — Heatmap KeyError on v2 reports** (`backend/routes/reports.py`):
+- `intensity_map` now includes string keys `"minor": 0.3, "serious": 0.6, "dangerous": 1.0` alongside the existing `SeverityEnum` keys.
+- Dict lookup changed to `.get(r.severity, 0.5)` so any unexpected value returns a safe fallback instead of `KeyError`.
+
+**D-1 — "Try again" button label** (`frontend/src/pages/report-v2/Step4Review.jsx`):
+- When `submitError` is non-null, the submit button now renders `t('tryAgain')` instead of `t('sendReport')`, matching the spec requirement.
+
+Build after fixes: `✓ 3134 modules transformed, built in 28.09s` — no errors.
+
+---
+
 ## Known Limitations / Open Questions
 
 1. **`/api/users/profile` report list** — the owner's own anonymous reports show real author info in the profile `reports` list (Pydantic serialises directly). This is intentional per the plan: the profile endpoint is auth-required and the owner sees their own data. No masking applied there.
 
 2. **`/api/users/leaderboard`** — the `privacy_leaderboard` flag is not yet wired; the leaderboard currently returns all users (the existing code doesn't filter on `privacy_leaderboard`). That is a pre-existing state, not introduced here.
 
-3. **Severity column values** — the new `/v2` endpoint stores `"minor"/"serious"/"dangerous"` directly in the `severity` column (which is `String(20)`). Old reports use `"low"/"medium"/"high"`. Any frontend display that branches on severity value needs to handle both sets. The heatmap intensity map uses `SeverityEnum` values; it will fall back to the default for v2 severity strings (no crash, just 0.0 intensity). Consider updating the heatmap intensity map when migrating fully to v2.
+3. **Severity column values** — the new `/v2` endpoint stores `"minor"/"serious"/"dangerous"` directly in the `severity` column (which is `String(20)`). Old reports use `"low"/"medium"/"high"`. Any frontend display that branches on severity value needs to handle both sets. The heatmap intensity map now handles all six values correctly.
 
 4. **`area_name_ne` missing from FormData** — `Step4Review.jsx` appends `area_name_ne` from the wizard context if present (the context stores it from Step 3's reverse-geocode response). No issue.
 
