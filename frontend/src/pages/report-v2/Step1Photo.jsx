@@ -7,6 +7,7 @@ import { compressPhoto } from '../../utils/compressPhoto'
 import { CATEGORIES } from '../../constants/categories'
 import { useLang, tr } from './i18n'
 import WizardHeader from './WizardHeader'
+import WizardLayout from './WizardLayout'
 import DiscardDialog from './DiscardDialog'
 
 /**
@@ -236,10 +237,7 @@ export default function Step1Photo() {
   const canProceed = photos.length >= 1 && !aiLoading && !compressing
 
   return (
-    <div
-      className="min-h-screen bg-sadak-bg flex flex-col"
-      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
-    >
+    <>
       {/* Hidden inputs */}
       <input
         ref={cameraRef}
@@ -266,10 +264,18 @@ export default function Step1Photo() {
         onChange={(e) => handleFiles(e.target.files, false)}
       />
 
-      <WizardHeader step={1} title={t('reportAnIssue')} onClose={onClose} ariaLabel={t('discardReport')} />
-
-      {/* Body */}
-      <main className="flex-1 w-full max-w-[640px] mx-auto px-4 pt-6 pb-32">
+      <WizardLayout
+        header={<WizardHeader step={1} title={t('reportAnIssue')} onClose={onClose} ariaLabel={t('discardReport')} />}
+        footer={
+          <button
+            disabled={!canProceed}
+            onClick={() => navigate('/report/v2/details')}
+            className="w-full min-h-[48px] rounded-2xl bg-sadak-green text-white font-bold text-base disabled:opacity-40 disabled:cursor-not-allowed active:bg-sadak-dark-green transition-colors"
+          >
+            {aiResult?.category != null ? t('useSuggestion') : t('next')}
+          </button>
+        }
+      >
         <h1 className="text-[26px] leading-tight font-bold text-sadak-green mb-1.5">
           {t('whatDidYouSee')}
         </h1>
@@ -341,22 +347,9 @@ export default function Step1Photo() {
             <AiCard onRetry={() => setRetryNonce((n) => n + 1)} retryAfter={retryAfter} retryNow={retryNow} />
           </div>
         )}
-      </main>
-
-      {/* Footer */}
-      <footer className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-sadak-card p-4 pb-[env(safe-area-inset-bottom)]">
-        <div className="max-w-[640px] mx-auto">
-          <button
-            disabled={!canProceed}
-            onClick={() => navigate('/report/v2/details')}
-            className="w-full min-h-[48px] rounded-2xl bg-sadak-green text-white font-bold text-base disabled:opacity-40 disabled:cursor-not-allowed active:bg-sadak-dark-green transition-colors"
-          >
-            {aiResult?.category != null ? t('useSuggestion') : t('next')}
-          </button>
-        </div>
-      </footer>
+      </WizardLayout>
 
       {showDiscard && <DiscardDialog onDiscard={discardAll} onKeep={() => setShowDiscard(false)} t={t} />}
-    </div>
+    </>
   )
 }

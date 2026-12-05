@@ -7,6 +7,7 @@ import { describeReport } from '../../api/reports'
 import { CATEGORIES } from '../../constants/categories'
 import { useLang, tr } from './i18n'
 import WizardHeader from './WizardHeader'
+import WizardLayout from './WizardLayout'
 import DiscardDialog from './DiscardDialog'
 
 /**
@@ -176,21 +177,42 @@ export default function Step2Details() {
   const catKeys = CATEGORY_KEYS
 
   return (
-    <div
-      className="min-h-screen bg-sadak-bg flex flex-col"
-      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+    <WizardLayout
+      header={
+        <WizardHeader
+          step={2}
+          title={t('reportAnIssue')}
+          onClose={onXClick}
+          onBack={() => navigate('/report/v2')}
+          ariaLabel={t('discardReport')}
+        />
+      }
+      footer={
+        <>
+          {!canProceed && (
+            <p className="text-sm text-sadak-muted text-center mb-2">
+              {selectedCategory && !selectedSubcategory
+                ? t('hintChooseExactly')
+                : selectedSubcategory && !severity
+                ? t('hintChooseSeverity')
+                : !selectedCategory
+                ? t('hintChooseExactly')
+                : null}
+            </p>
+          )}
+          <button
+            disabled={!canProceed}
+            onClick={() => navigate('/report/v2/location')}
+            className="w-full min-h-[48px] rounded-2xl bg-sadak-green text-white font-bold text-base disabled:opacity-40 disabled:cursor-not-allowed active:bg-sadak-dark-green transition-colors"
+          >
+            {t('nextLocation')}
+          </button>
+        </>
+      }
     >
-      {/* Custom header */}
-      <WizardHeader
-        step={2}
-        title={t('reportAnIssue')}
-        onClose={onXClick}
-        onBack={() => navigate('/report/v2')}
-        ariaLabel={t('discardReport')}
-      />
 
       {/* Body */}
-      <main className="flex-1 w-full max-w-[640px] mx-auto px-4 pt-6 pb-32 space-y-8">
+        <div className="space-y-8">
 
         {/* SECTION: Category */}
         <section>
@@ -349,33 +371,9 @@ export default function Step2Details() {
           </div>
         </section>
 
-      </main>
-
-      {/* Footer */}
-      <footer className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-sadak-card p-4 pb-[env(safe-area-inset-bottom)]">
-        <div className="max-w-[640px] mx-auto">
-          {!canProceed && (
-            <p className="text-sm text-sadak-muted text-center mb-2">
-              {selectedCategory && !selectedSubcategory
-                ? t('hintChooseExactly')
-                : selectedSubcategory && !severity
-                ? t('hintChooseSeverity')
-                : !selectedCategory
-                ? t('hintChooseExactly')
-                : null}
-            </p>
-          )}
-          <button
-            disabled={!canProceed}
-            onClick={() => navigate('/report/v2/location')}
-            className="w-full min-h-[48px] rounded-2xl bg-sadak-green text-white font-bold text-base disabled:opacity-40 disabled:cursor-not-allowed active:bg-sadak-dark-green transition-colors"
-          >
-            {t('nextLocation')}
-          </button>
-        </div>
-      </footer>
+      </div>
 
       {showDiscard && <DiscardDialog onDiscard={discardAll} onKeep={() => setShowDiscard(false)} t={t} />}
-    </div>
+    </WizardLayout>
   )
 }

@@ -1,6 +1,15 @@
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef } from 'react'
 import { MapContainer, TileLayer, Circle, useMap, useMapEvents } from 'react-leaflet'
+
+function MapInvalidator() {
+  const map = useMap()
+  useEffect(() => {
+    const t = setTimeout(() => map.invalidateSize(), 100)
+    return () => clearTimeout(t)
+  }, [map])
+  return null
+}
 import L from 'leaflet'
 import { Locate } from 'lucide-react'
 
@@ -60,6 +69,7 @@ export default function MapPanel({ center, accuracy, onMoveEnd, onLocate, dragHi
         )}
         <MapEventHandler onMoveEnd={onMoveEnd} />
         <RecenterMap center={center} />
+        <MapInvalidator />
       </MapContainer>
 
       {/* Fixed center pin */}

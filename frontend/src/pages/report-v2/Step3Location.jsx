@@ -5,6 +5,7 @@ import { useReportWizard } from '../../contexts/ReportWizardContext'
 import { reverseGeocode } from '../../api/geo'
 import { getNearbyReports, upvoteReport } from '../../api/reports'
 import WizardHeader from './WizardHeader'
+import WizardLayout from './WizardLayout'
 import DiscardDialog from './DiscardDialog'
 import { useLang, tr } from './i18n'
 
@@ -159,17 +160,17 @@ export default function Step3Location() {
   const extraReports = nearbyReports.slice(1)
 
   return (
-    <div className="min-h-screen bg-sadak-bg flex flex-col overflow-x-hidden">
-      <WizardHeader
-        step={3}
-        title={t('reportAnIssue')}
-        onBack={handleBack}
-        onClose={handleClose}
-        ariaLabel="Step 3 of 4"
-      />
-
-      {/* Map container */}
-      <div className="relative w-full" style={{height: '40vh'}}>
+    <WizardLayout
+      header={
+        <WizardHeader
+          step={3}
+          title={t('reportAnIssue')}
+          onBack={handleBack}
+          onClose={handleClose}
+          ariaLabel="Step 3 of 4"
+        />
+      }
+      mapSlot={
         <Suspense fallback={
           <div className="w-full h-full bg-sadak-card flex items-center justify-center">
             <span className="text-sadak-muted text-sm">Loading map…</span>
@@ -183,32 +184,48 @@ export default function Step3Location() {
             dragHint={t('dragMapHint')}
           />
         </Suspense>
-      </div>
+      }
+      gpsWarning={
+        <>
+          {/* GPS error banner */}
+          {gpsError && !gpsErrorDismissed && (
+            <div className="flex items-start gap-2 bg-amber-50 border border-amber-300 text-amber-800 text-sm px-4 py-3">
+              <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+              <span className="flex-1">{t('couldNotGetLocation')}</span>
+              <button onClick={() => setGpsErrorDismissed(true)} className="shrink-0 p-1">
+                <X size={14} />
+              </button>
+            </div>
+          )}
 
-      {/* GPS error banner */}
-      {gpsError && !gpsErrorDismissed && (
-        <div className="flex items-start gap-2 bg-amber-50 border border-amber-300 text-amber-800 text-sm px-4 py-3">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-          <span className="flex-1">{t('couldNotGetLocation')}</span>
-          <button onClick={() => setGpsErrorDismissed(true)} className="shrink-0 p-1">
-            <X size={14} />
-          </button>
-        </div>
-      )}
-
-      {/* Valley warning */}
-      {valleyWarning && !valleyDismissed && (
-        <div className="flex items-start gap-2 bg-amber-50 border border-amber-300 text-amber-800 text-sm px-4 py-3">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-          <span className="flex-1">{t('valleyWarning')}</span>
-          <button onClick={() => setValleyDismissed(true)} className="shrink-0 p-1">
-            <X size={14} />
-          </button>
-        </div>
-      )}
-
+          {/* Valley warning */}
+          {valleyWarning && !valleyDismissed && (
+            <div className="flex items-start gap-2 bg-amber-50 border border-amber-300 text-amber-800 text-sm px-4 py-3">
+              <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+              <span className="flex-1">{t('valleyWarning')}</span>
+              <button onClick={() => setValleyDismissed(true)} className="shrink-0 p-1">
+                <X size={14} />
+              </button>
+            </div>
+          )}
+        </>
+      }
+      footer={
+        <button
+          onClick={handleNext}
+          disabled={!locationSet}
+          className={`w-full h-12 rounded-xl text-white text-sm font-semibold transition-opacity ${
+            locationSet
+              ? 'bg-sadak-green cursor-pointer'
+              : 'bg-sadak-green opacity-50 pointer-events-none cursor-not-allowed'
+          }`}
+        >
+          {t('nextReview')}
+        </button>
+      }
+    >
       {/* Below-map content */}
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 pb-32">
+      <div className="flex flex-col gap-4">
         {/* Area name */}
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">
@@ -277,21 +294,6 @@ export default function Step3Location() {
         )}
       </div>
 
-      {/* Footer */}
-      <div className="fixed bottom-0 left-0 right-0 px-4 py-3 bg-sadak-bg border-t border-sadak-card">
-        <button
-          onClick={handleNext}
-          disabled={!locationSet}
-          className={`w-full h-12 rounded-xl text-white text-sm font-semibold transition-opacity ${
-            locationSet
-              ? 'bg-sadak-green cursor-pointer'
-              : 'bg-sadak-green opacity-50 pointer-events-none cursor-not-allowed'
-          }`}
-        >
-          {t('nextReview')}
-        </button>
-      </div>
-
       {showDiscard && (
         <DiscardDialog
           onDiscard={() => { resetWizard(); navigate('/report/v2') }}
@@ -299,7 +301,7 @@ export default function Step3Location() {
           t={t}
         />
       )}
-    </div>
+    </WizardLayout>
   )
 }
 
