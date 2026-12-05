@@ -180,6 +180,7 @@ export default function Step3Location() {
             accuracy={accuracy}
             onMoveEnd={handleMoveEnd}
             onLocate={handleRetryGPS}
+            dragHint={t('dragMapHint')}
           />
         </Suspense>
       </div>

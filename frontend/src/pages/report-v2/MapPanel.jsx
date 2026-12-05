@@ -37,7 +37,7 @@ function RecenterMap({ center }) {
   return null
 }
 
-export default function MapPanel({ center, accuracy, onMoveEnd, onLocate }) {
+export default function MapPanel({ center, accuracy, onMoveEnd, onLocate, dragHint }) {
   return (
     <div className="relative w-full h-full">
       <MapContainer
@@ -76,7 +76,7 @@ export default function MapPanel({ center, accuracy, onMoveEnd, onLocate }) {
       {/* Drag hint chip */}
       <div className="absolute top-3 left-1/2 z-[1000] pointer-events-none" style={{transform: 'translateX(-50%)'}}>
         <span className="bg-gray-900/80 text-white text-xs px-3 py-1.5 rounded-full whitespace-nowrap">
-          Drag the map to move the pin
+          {dragHint}
         </span>
       </div>
 
