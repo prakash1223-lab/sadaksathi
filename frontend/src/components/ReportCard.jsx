@@ -5,13 +5,13 @@ import { useState } from 'react'
 import { getPhotoUrl } from '../utils/photo'
 
 const severityColor = {
-  minor:     'bg-yellow-100 text-yellow-800',
-  serious:   'bg-orange-100 text-orange-800',
-  dangerous: 'bg-red-100 text-red-800',
+  dangerous: '#8A1C12',
+  serious:   '#7A5200',
+  minor:     '#4B5563',
   // legacy fallbacks
-  low:    'bg-yellow-100 text-yellow-800',
-  medium: 'bg-orange-100 text-orange-800',
-  high:   'bg-red-100 text-red-800',
+  high:   '#8A1C12',
+  medium: '#7A5200',
+  low:    '#4B5563',
 }
 
 const severityLabel = {
@@ -68,7 +68,7 @@ export default function ReportCard({ report, onUpvote }) {
           )}
 
           <div className="flex items-center gap-2 mt-3 flex-wrap">
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${severityColor[report.severity] || severityColor.serious}`}>
+            <span className="text-xs font-semibold" style={{ color: severityColor[report.severity] || severityColor.minor }}>
               {severityLabel[report.severity] || report.severity}
             </span>
             <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColor[report.status]}`}>

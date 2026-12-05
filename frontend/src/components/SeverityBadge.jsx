@@ -1,22 +1,33 @@
-const colors = {
-  minor:     'bg-yellow-100 text-yellow-800 border-yellow-200',
-  serious:   'bg-orange-100 text-orange-800 border-orange-200',
-  dangerous: 'bg-red-100 text-red-800 border-red-200',
+// Severity text colors:
+//   dangerous → #8A1C12 (dark red)
+//   serious   → #7A5200 (dark amber)
+//   minor     → #4B5563 (grey)
+// Never green — green means Fixed.
+
+const SEV_COLOR = {
+  dangerous: '#8A1C12',
+  serious:   '#7A5200',
+  minor:     '#4B5563',
   // legacy fallbacks
-  low:    'bg-yellow-100 text-yellow-800 border-yellow-200',
-  medium: 'bg-orange-100 text-orange-800 border-orange-200',
-  high:   'bg-red-100 text-red-800 border-red-200',
+  high:   '#8A1C12',
+  medium: '#7A5200',
+  low:    '#4B5563',
 }
 
-const labels = {
+const SEV_LABEL = {
   minor: 'Minor', serious: 'Serious', dangerous: 'Dangerous',
   low: 'Minor', medium: 'Serious', high: 'Dangerous',
 }
 
 export default function SeverityBadge({ severity }) {
+  const color = SEV_COLOR[severity] || SEV_COLOR.minor
+  const label = SEV_LABEL[severity] || severity
   return (
-    <span className={`inline-block text-xs px-2 py-0.5 rounded-full border font-semibold ${colors[severity] || colors.serious}`}>
-      {labels[severity] || severity}
+    <span
+      className="inline-block text-xs font-semibold"
+      style={{ color }}
+    >
+      {label}
     </span>
   )
 }

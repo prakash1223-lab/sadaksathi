@@ -1,58 +1,50 @@
 """
-Backfill script: for every report that has damage_type set but category IS NULL,
-map damage_type → (category, subcategory) using LEGACY_TYPE_MAP and update the row.
+Backfill category / subcategory for legacy reports that have category=NULL.
+
+Logic (mirrors docs/category-backfill.sql):
+  1. Known damage_type values map directly to (roads, <damage_type>).
+  2. Everything else  →  (roads, other).
 
 Run from the backend directory:
     python scripts/backfill_categories.py
-
-Prints a summary: N rows updated, M rows skipped (unknown damage_type).
 """
 
-import sys
-import os
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from core.database import SessionLocal
-from core.categories import LEGACY_TYPE_MAP
 from models.report import Report
 
+LEGACY_MAP = {
+    'pothole':        ('roads', 'pothole'),
+    'crack':          ('roads', 'crack'),
+    'broken_surface': ('roads', 'broken_surface'),
+    'waterlogging':   ('roads', 'waterlogging'),
+    'other':          ('roads', 'other'),
+}
 
-def main():
+def run():
     db = SessionLocal()
     try:
-        rows = (
-            db.query(Report)
-            .filter(Report.damage_type.isnot(None), Report.category.is_(None))
-            .all()
-        )
+        reports = db.query(Report).filter(Report.category == None).all()
+        print(f"Found {len(reports)} reports with category=NULL")
 
-        total = len(rows)
         updated = 0
-        skipped = 0
+        for r in reports:
+            cat, sub = LEGACY_MAP.get(r.damage_type or '', ('roads', 'other'))
+            r.category    = cat
+            r.subcategory = sub
+            print(f"  id={r.id:>4}  damage_type={str(r.damage_type):<20}  → {cat}/{sub}")
+            updated += 1
 
-        print(f"[Backfill] {total} reports with damage_type set and category NULL.")
+        db.commit()
+        print(f"\nUpdated {updated} rows.")
 
-        for report in rows:
-            mapping = LEGACY_TYPE_MAP.get(report.damage_type)
-            if mapping:
-                category, subcategory = mapping
-                report.category = category
-                report.subcategory = subcategory
-                updated += 1
-            else:
-                skipped += 1
-                print(
-                    f"  [Skip] id={report.id} damage_type={report.damage_type!r} not in LEGACY_TYPE_MAP"
-                )
-
-        if updated:
-            db.commit()
-
-        print(f"[Backfill] Done. {updated} rows updated, {skipped} rows skipped (unknown damage_type).")
+        # Verify
+        remaining = db.query(Report).filter(Report.category == None).count()
+        print(f"Remaining NULL category rows: {remaining}")
     finally:
         db.close()
 
-
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run()

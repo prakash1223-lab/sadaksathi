@@ -29,9 +29,13 @@ const STATUS_COLOR = {
   fixed:       '#15803D',
 }
 const SEV_COL = {
-  dangerous: '#ef4444',
-  serious:   '#f59e0b',
-  minor:     '#22c55e',
+  dangerous: '#8A1C12',
+  serious:   '#7A5200',
+  minor:     '#4B5563',
+  // legacy fallbacks
+  high:   '#8A1C12',
+  medium: '#7A5200',
+  low:    '#4B5563',
 }
 const STA_STYLE = {
   pending:     'bg-red-50 text-red-700 border-red-200',
@@ -54,17 +58,41 @@ const ICON_MAP = {
 
 // ── Pin SVG helper ────────────────────────────────────────────────────────────
 function categoryIconSvg(catKey, fillColor = 'white') {
-  // Minimal inline SVG paths for each category icon (lucide path data)
+  // Each entry is an array of path `d` strings — lucide icons often need multiple paths.
   const paths = {
-    roads: 'M2 20h20M6 20V10l6-8 6 8v10M9 20v-5h6v5',
-    streetlights_property: 'M9 18h6M10 22h4M12 2a7 7 0 017 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 01-1 1H9a1 1 0 01-1-1v-2.26A7 7 0 0112 2z',
-    public_safety: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM12 8v4M12 16h.01',
-    garbage: 'M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2M10 11v6M14 11v6',
-    environment: 'M17 8C8 10 5.9 16.17 3.82 20.09M4.14 19.75A6 6 0 0012 13.5M2.14 10.5A6 6 0 0012 13.5M12 2a9 9 0 019 9',
+    roads: [
+      'M2 20h20',
+      'M6 20V10l6-8 6 8v10',
+      'M9 20v-5h6v5',
+    ],
+    streetlights_property: [
+      'M9 18h6',
+      'M10 22h4',
+      'M12 2a7 7 0 017 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 01-1 1H9a1 1 0 01-1-1v-2.26A7 7 0 0112 2z',
+    ],
+    public_safety: [
+      'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+      'M12 8v4',
+      'M12 16h.01',
+    ],
+    garbage: [
+      'M3 6h18',
+      'M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6',
+      'M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2',
+      'M10 11v6',
+      'M14 11v6',
+    ],
+    environment: [
+      'M17 8C8 10 5.9 16.17 3.82 20.09',
+      'M4.14 19.75A6 6 0 0012 13.5',
+      'M2.14 10.5A6 6 0 0012 13.5',
+      'M12 2a9 9 0 019 9',
+    ],
   }
-  const d = paths[catKey]
-  if (!d) return ''
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${fillColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`
+  const dArr = paths[catKey]
+  if (!dArr) return ''
+  const pathEls = dArr.map(d => `<path d="${d}"/>`).join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${fillColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${pathEls}</svg>`
 }
 
 // ── Custom map pins ───────────────────────────────────────────────────────────

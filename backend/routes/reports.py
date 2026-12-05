@@ -502,6 +502,15 @@ async def create_report(
         ai_confidence=ai_confidence,
         reporter_id=current_user.id,
     )
+    # Ensure new legacy reports always have category/subcategory set
+    if ai_damage:
+        _cat_pair = LEGACY_TYPE_MAP.get(ai_damage)
+        if _cat_pair:
+            report.category    = _cat_pair[0]
+            report.subcategory = _cat_pair[1]
+    if not report.category:
+        report.category    = 'roads'
+        report.subcategory = 'other'
     db.add(report)
     db.commit()
     db.refresh(report)

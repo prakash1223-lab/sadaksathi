@@ -32,9 +32,14 @@ function initials(n = '') {
 }
 
 const SEV_CONFIG = {
-  high:   { bg:'#fef2f2', text:'#b91c1c', border:'#fca5a5', label:'⚠️ High Severity'   },
-  medium: { bg:'#fefce8', text:'#92400e', border:'#fcd34d', label:'🟡 Medium Severity' },
-  low:    { bg:'#f0fdf4', text:'#15803d', border:'#86efac', label:'🟢 Low Severity'    },
+  // v2 keys
+  dangerous: { color: '#8A1C12', label: 'Dangerous' },
+  serious:   { color: '#7A5200', label: 'Serious'   },
+  minor:     { color: '#4B5563', label: 'Minor'     },
+  // legacy fallbacks
+  high:   { color: '#8A1C12', label: 'Dangerous' },
+  medium: { color: '#7A5200', label: 'Serious'   },
+  low:    { color: '#4B5563', label: 'Minor'     },
 }
 const STA_CONFIG = {
   pending:     { bg:'#f9fafb', text:'#374151', border:'#e5e7eb', label:'Pending',     dot:'#9ca3af' },
@@ -112,8 +117,8 @@ function BeforeAfterSlider({ before, after, sev }) {
       </div>
 
       {/* Labels */}
-      <span className="absolute top-3 left-3 text-xs font-bold px-3 py-1.5 rounded-full border shadow-sm"
-        style={{background:sev.bg, color:sev.text, borderColor:sev.border}}>
+      <span className="absolute top-3 left-3 text-xs font-bold px-3 py-1.5 rounded-full bg-white/90 shadow-sm"
+        style={{ color: sev.color }}>
         {sev.label}
       </span>
       <span className="absolute top-3 left-3 mt-8 text-xs font-bold px-2.5 py-1 rounded-full bg-black/40 text-white backdrop-blur-sm">
@@ -249,7 +254,7 @@ export default function ReportDetail() {
   )
   if (!report) return null
 
-  const sev = SEV_CONFIG[report.severity] || SEV_CONFIG.low
+  const sev = SEV_CONFIG[report.severity] || SEV_CONFIG.minor
   const sta = STA_CONFIG[report.status]   || STA_CONFIG.pending
 
   return (
@@ -314,8 +319,8 @@ export default function ReportDetail() {
                   <p className="text-xs">Image unavailable</p>
                 </div>
                 <div className="absolute top-3 left-3">
-                  <span className="text-xs font-bold px-3 py-1.5 rounded-full border shadow-sm"
-                    style={{background:sev.bg, color:sev.text, borderColor:sev.border}}>
+                  <span className="text-xs font-bold px-3 py-1.5 rounded-full"
+                    style={{ color: sev.color }}>
                     {sev.label}
                   </span>
                 </div>
@@ -355,8 +360,8 @@ export default function ReportDetail() {
 
             <div className="flex items-center gap-2 flex-wrap mb-4">
               {!report.photo_url && (
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full border"
-                  style={{background:sev.bg, color:sev.text, borderColor:sev.border}}>{sev.label}</span>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full"
+                  style={{ color: sev.color }}>{sev.label}</span>
               )}
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full border flex items-center gap-1"
                 style={{background:sta.bg, color:sta.text, borderColor:sta.border}}>
@@ -428,7 +433,7 @@ export default function ReportDetail() {
               )}
               <div className="bg-purple-50 rounded-xl p-3 text-center">
                 <p className="text-xs text-purple-500 mb-1">Severity</p>
-                <p className="text-sm font-bold capitalize" style={{color:sev.text}}>{report.severity}</p>
+                <p className="text-sm font-bold capitalize" style={{color:sev.color}}>{sev.label}</p>
               </div>
             </div>
           </div>
