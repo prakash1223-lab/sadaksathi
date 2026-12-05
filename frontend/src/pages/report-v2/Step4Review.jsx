@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Send, AlertTriangle, CheckCircle } from 'lucide-react'
 import { useReportWizard } from '../../contexts/ReportWizardContext'
@@ -42,6 +42,15 @@ export default function Step4Review() {
   const [submitError, setSubmitError] = useState(null)
   const [successData, setSuccessData] = useState(null)
   const [showDiscard, setShowDiscard] = useState(false)
+
+  // Create a stable object URL for the first photo and revoke it on cleanup
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState(null)
+  useEffect(() => {
+    if (!photos[0]) { setPhotoPreviewUrl(null); return }
+    const url = URL.createObjectURL(photos[0])
+    setPhotoPreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [photos[0]])
 
   // Derive labels
   const catObj = CATEGORIES[selectedCategory]
@@ -163,9 +172,9 @@ export default function Step4Review() {
         <div className="flex gap-3 items-start">
           {/* Photo thumbnail with +N badge */}
           <div className="relative shrink-0" style={{ width: 60, height: 60 }}>
-            {photos[0] ? (
+            {photoPreviewUrl ? (
               <img
-                src={URL.createObjectURL(photos[0])}
+                src={photoPreviewUrl}
                 alt="Report photo"
                 className="w-full h-full object-cover rounded-lg"
               />
