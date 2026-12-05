@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import Navbar from './components/Navbar'
 import BottomNav from './components/home/BottomNav'
@@ -106,27 +106,20 @@ export default function App() {
         <Route path="/login"    element={<GuestRoute><Login /></GuestRoute>} />
         <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
 
-        {/* Report wizard v2 — new 4-step flow (old /report/new form is untouched) */}
+        {/* Report wizard v2 — new 4-step flow (old /report/new form is untouched).
+            A single ReportWizardProvider wraps the whole wizard so photos and
+            the AI result survive navigation between the steps. */}
         <Route
           path="/report/v2"
           element={
             <ReportWizardProvider>
-              <ProtectedRoute>
-                <Step1Photo />
-              </ProtectedRoute>
+              <Outlet />
             </ReportWizardProvider>
           }
-        />
-        <Route
-          path="/report/v2/details"
-          element={
-            <ReportWizardProvider>
-              <ProtectedRoute>
-                <Step2Placeholder />
-              </ProtectedRoute>
-            </ReportWizardProvider>
-          }
-        />
+        >
+          <Route index element={<ProtectedRoute><Step1Photo /></ProtectedRoute>} />
+          <Route path="details" element={<ProtectedRoute><Step2Placeholder /></ProtectedRoute>} />
+        </Route>
 
         {/* Protected */}
         <Route path="/report/new" element={<ProtectedRoute><ReportForm /></ProtectedRoute>} />

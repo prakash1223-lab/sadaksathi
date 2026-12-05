@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { X, Camera, Image as ImageIcon, Sparkles, Plus, ShieldCheck } from 'lucide-react'
+import { X, Camera, Image as ImageIcon, Sparkles, Plus, ShieldCheck, AlertTriangle } from 'lucide-react'
 import { useReportWizard } from '../../contexts/ReportWizardContext'
 import { analyzeReportPhoto } from '../../api/reports'
 import { compressPhoto } from '../../utils/compressPhoto'
 import { CATEGORIES } from '../../constants/categories'
 import { useLang, tr } from './i18n'
 import WizardHeader from './WizardHeader'
+import DiscardDialog from './DiscardDialog'
 
 /**
  * Report wizard (v2) — Step 1: Photo + AI suggestion.
@@ -17,33 +18,6 @@ import WizardHeader from './WizardHeader'
  */
 
 const MAX_PHOTOS = 3
-
-
-/* ── Discard confirmation dialog ─────────────────────────────────────────── */
-function DiscardDialog({ onDiscard, onKeep, t }) {
-  return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-6">
-      <div className="bg-white rounded-3xl p-6 w-full max-w-sm text-center shadow-2xl">
-        <h3 className="text-lg font-bold text-sadak-text mb-2">{t('discardReport')}</h3>
-        <p className="text-sm text-sadak-muted mb-6">{t('photosWillBeLost')}</p>
-        <div className="flex gap-3">
-          <button
-            onClick={onKeep}
-            className="flex-1 min-h-[44px] rounded-2xl border-2 border-sadak-card font-semibold text-sm text-sadak-text active:bg-sadak-bg transition-colors"
-          >
-            {t('keepEditing')}
-          </button>
-          <button
-            onClick={onDiscard}
-            className="flex-1 min-h-[44px] rounded-2xl bg-red-600 text-white font-semibold text-sm active:bg-red-700 transition-colors"
-          >
-            {t('discard')}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 /* ── Empty upload area (before any photo) ─────────────────────────────────── */
 function UploadArea({ onFiles, t }) {
@@ -68,8 +42,8 @@ function UploadArea({ onFiles, t }) {
 }
 
 /* ── AI suggestion card ──────────────────────────────────────────────────── */
-function AiCard() {
-  const { aiLoading, aiResult } = useReportWizard()
+function AiCard({ onRetry }) {
+  const { aiLoading, aiResult, aiError } = useReportWizard()
   const lang = useLang()
   const t = (key) => tr(key, lang)
 
@@ -85,6 +59,27 @@ function AiCard() {
           </div>
         </div>
         <p className="text-xs text-sadak-muted mt-3 text-center">{t('checkingYourPhoto')}</p>
+      </div>
+    )
+  }
+
+  // Request failed (network error / rate limit) — distinct from a genuine
+  // "not a civic issue" null result below.
+  if (aiError) {
+    return (
+      <div className="bg-white rounded-3xl border border-sadak-card p-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-amber-100 flex items-center justify-center shrink-0">
+            <AlertTriangle size={20} className="text-amber-600" />
+          </div>
+          <p className="text-sm text-sadak-muted leading-snug min-w-0">{t('analysisFailed')}</p>
+        </div>
+        <button
+          onClick={onRetry}
+          className="mt-3 w-full min-h-[44px] rounded-2xl border-2 border-sadak-card font-semibold text-sm text-sadak-text active:bg-sadak-bg transition-colors"
+        >
+          {t('tryAgain')}
+        </button>
       </div>
     )
   }
@@ -119,7 +114,7 @@ function AiCard() {
     )
   }
 
-  // Null category — not a civic issue (or analysis unavailable)
+  // Null category — the AI judged the photo not a civic issue
   return (
     <div className="bg-white rounded-3xl border border-sadak-card p-4">
       <div className="flex items-center gap-3">
@@ -144,6 +139,9 @@ export default function Step1Photo() {
   const [showDiscard, setShowDiscard] = useState(false)
   const [compressing, setCompressing] = useState(false)
   const [previewUrls, setPreviewUrls] = useState([])
+  // Bumped by the AI card's "Try again" button to re-run analysis on the
+  // same first photo after a failed request.
+  const [retryNonce, setRetryNonce] = useState(0)
   const cameraRef = useRef(null)
   const galleryRef = useRef(null)
   const addMoreRef = useRef(null)
@@ -185,7 +183,7 @@ export default function Step1Photo() {
     return () => {
       cancelled = true
     }
-  }, [photos.length ? photos[0] : null]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [photos.length ? photos[0] : null, retryNonce]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFiles = async (fileList, replaceAll) => {
     const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'))
@@ -319,7 +317,7 @@ export default function Step1Photo() {
             </div>
 
             {/* AI analysis card */}
-            <AiCard />
+            <AiCard onRetry={() => setRetryNonce((n) => n + 1)} />
           </div>
         )}
       </main>

@@ -1,0 +1,24 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "label": "Wizard state lost between steps",
+      "confidence": "confirmed",
+      "issue": "Each /report/v2 route in App.jsx mounts its own ReportWizardProvider, so navigating to /report/v2/details unmounts the provider and resets photos/aiResult. The context cannot carry wizard data into steps 2-4.",
+      "action": "Wrap both routes in a single layout-level provider (nested routes with an <Outlet/>, or hoist the provider above the Routes)."
+    },
+    {
+      "label": "AI error never shown",
+      "confidence": "confirmed",
+      "issue": "setAiError stores the failure but no component renders aiError; on a network failure or 429 the card shows the 'couldn't recognise an issue' null-category text, misleading the user into thinking the photo was judged non-civic.",
+      "action": "Add an error state to AiCard or surface aiError via the existing toast, distinguishing request failure from a genuine null category."
+    },
+    {
+      "label": "Step 2 close discards without confirmation",
+      "confidence": "confirmed",
+      "issue": "Step2Placeholder.onClose calls resetWizard() and navigates away without the 'Discard this report?' dialog step 1 has, so the wizard can be silently discarded from step 2.",
+      "action": "Reuse the step 1 discard dialog in Step2Placeholder's close handler."
+    }
+  ],
+  "reviewDoc": "c:/Users/acer/OneDrive/Desktop/kiro/road/sadaksathi/.agents/tasks/report-wizard-step1/review.md"
+}
