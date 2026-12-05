@@ -65,9 +65,11 @@ from routes.notifications import router as notif_router
 from routes.settings import router as settings_router
 from routes.comments import router as comments_router
 from routes.stats import router as stats_router
+from routes.geo import router as geo_router
 
 app.include_router(auth_router, prefix="/api")
 app.include_router(reports_router, prefix="/api")
+app.include_router(geo_router, prefix="/api")
 app.include_router(users_router, prefix="/api")
 app.include_router(ai_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")

@@ -65,6 +65,23 @@ export const STRINGS = {
   helpMeWriteDisabledTitle: { en: 'Choose a category first', np: 'पहिले श्रेणी छान्नुहोस्' },
   hintChooseExactly: { en: 'Choose what exactly', np: 'के भयो छान्नुहोस्' },
   hintChooseSeverity: { en: 'Choose how serious it is', np: 'कति गम्भीर छ छान्नुहोस्' },
+  // Step 3 strings
+  dragMapHint: { en: 'Drag the map to move the pin', np: 'पिन सार्न नक्सा तान्नुहोस्' },
+  findingPlace: { en: 'Finding place…', np: 'ठाउँ खोज्दै…' },
+  gpsAccuracy: { en: 'GPS accuracy ±{n} m', np: 'GPS सटीकता ±{n} मि' },
+  landmark: { en: 'Landmark', np: 'ल्यान्डमार्क' },
+  landmarkOptional: { en: '(optional, helps workers find it)', np: '(ऐच्छिक, कामदारहरूलाई ठाउँ फेला पार्न मद्दत गर्दछ)' },
+  landmarkPlaceholder: { en: 'e.g. In front of Chabahil Chowk bus stop', np: 'जस्तै: चाबहिल चोक बस स्टपको अगाडि' },
+  alreadyReported: { en: 'Already reported {n} m away?', np: '{n} मि टाढा पहिले रिपोर्ट भयो?' },
+  sameIssueUpvote: { en: 'Same issue: upvote', np: 'उही समस्या: अपभोट गर्नुहोस्' },
+  itsDifferent: { en: "It's different", np: 'यो फरक छ' },
+  viewReport: { en: 'View report', np: 'रिपोर्ट हेर्नुहोस्' },
+  seeMoreNearby: { en: 'See {n} more nearby', np: '{n} थप नजिक हेर्नुहोस्' },
+  nextReview: { en: 'Next: review →', np: 'अर्को: समीक्षा →' },
+  couldNotGetLocation: { en: "Couldn't get your location. Move the map to the right place.", np: 'तपाईंको स्थान प्राप्त गर्न सकिएन। नक्सालाई सही ठाउँमा सार्नुहोस्।' },
+  valleyWarning: { en: 'SadakSathi currently covers Kathmandu Valley.', np: 'SadakSathi हाल काठमाडौं उपत्यका कभर गर्दछ।' },
+  step4ComingNext: { en: 'Step 4 coming next', np: 'चरण ४ चाँडै आउँदैछ' },
+  upvoteAdded: { en: 'Thanks! Your upvote was added.', np: 'धन्यवाद! तपाईंको अपभोट थपियो।' },
 }
 
 /** Current language ('en' | 'ne'), kept in sync with localStorage + settings. */

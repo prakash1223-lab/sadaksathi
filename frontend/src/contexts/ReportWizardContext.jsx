@@ -9,6 +9,8 @@ import { createContext, useContext, useState, useCallback } from 'react'
  *
  * Step 2 adds: selectedCategory, selectedSubcategory, severity,
  * description, affected.
+ *
+ * Step 3 adds: lat, lng, accuracy, area_name, area_name_ne, landmark.
  */
 
 const ReportWizardContext = createContext(null)
@@ -28,6 +30,14 @@ export function ReportWizardProvider({ children }) {
   const [severity, setSeverityState] = useState(null)
   const [description, setDescriptionState] = useState('')
   const [affected, setAffectedState] = useState([])
+
+  // Step 3
+  const [lat, setLatState] = useState(null)
+  const [lng, setLngState] = useState(null)
+  const [accuracy, setAccuracyState] = useState(null)
+  const [area_name, setAreaNameState] = useState(null)
+  const [area_name_ne, setAreaNameNeState] = useState(null)
+  const [landmark, setLandmarkState] = useState('')
 
   /** Append photo File objects (already compressed by the caller), capped at MAX_PHOTOS. */
   const addPhotos = useCallback((files) => {
@@ -63,6 +73,18 @@ export function ReportWizardProvider({ children }) {
     setAffectedState(aff)
   }, [])
 
+  const setLocation = useCallback(({ lat: la, lng: ln, accuracy: acc, area_name: an, area_name_ne: ane }) => {
+    setLatState(la)
+    setLngState(ln)
+    setAccuracyState(acc ?? null)
+    setAreaNameState(an ?? null)
+    setAreaNameNeState(ane ?? null)
+  }, [])
+
+  const setLandmark = useCallback((str) => {
+    setLandmarkState(str)
+  }, [])
+
   /** Clear the whole wizard (on discard / after submit in step 4). */
   const resetWizard = useCallback(() => {
     setPhotos([])
@@ -74,6 +96,12 @@ export function ReportWizardProvider({ children }) {
     setSeverityState(null)
     setDescriptionState('')
     setAffectedState([])
+    setLatState(null)
+    setLngState(null)
+    setAccuracyState(null)
+    setAreaNameState(null)
+    setAreaNameNeState(null)
+    setLandmarkState('')
   }, [])
 
   return (
@@ -100,6 +128,15 @@ export function ReportWizardProvider({ children }) {
         setSeverity,
         setDescription,
         setAffected,
+        // Step 3
+        lat,
+        lng,
+        accuracy,
+        area_name,
+        area_name_ne,
+        landmark,
+        setLocation,
+        setLandmark,
         // Shared
         resetWizard,
       }}

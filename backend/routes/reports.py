@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
-import os, uuid
+import os, uuid, math
 
 from core.database import get_db
 from core.security import get_current_user, get_current_admin
@@ -12,8 +12,10 @@ from core.notifications import create_notification
 from core.storage import upload_photo, delete_photo
 from core.limiter import ip_limiter, user_limiter
 from core.photo import process_photo
+from core.categories import LEGACY_TYPE_MAP
 from models.report import Report, SeverityEnum, StatusEnum
 from models.user import User
+from models.upvote import Upvote
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -154,6 +156,78 @@ def get_heatmap(request: Request, db: Session = Depends(get_db)):
     intensity_map = {SeverityEnum.low: 0.3, SeverityEnum.medium: 0.6, SeverityEnum.high: 1.0}
     reports = db.query(Report.latitude, Report.longitude, Report.severity).all()
     return [{"lat": r.latitude, "lng": r.longitude, "intensity": intensity_map[r.severity]} for r in reports]
+
+
+@router.get("/nearby")
+@user_limiter.limit("60/minute")
+async def get_nearby_reports(
+    request: Request,
+    lat: float = Query(...),
+    lng: float = Query(...),
+    category: str = Query(...),
+    radius: float = Query(50),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Returns up to 3 pending/in_progress reports of the same category within radius metres."""
+    lat_delta = radius / 111320
+    lng_delta = radius / (111320 * math.cos(lat * math.pi / 180))
+
+    candidates = (
+        db.query(Report)
+        .filter(
+            Report.status.in_([StatusEnum.pending, StatusEnum.in_progress]),
+            Report.latitude.between(lat - lat_delta, lat + lat_delta),
+            Report.longitude.between(lng - lng_delta, lng + lng_delta),
+        )
+        .all()
+    )
+
+    # Category matching: direct or via legacy type map
+    def matches_category(report):
+        if report.category is not None:
+            return report.category == category
+        if report.damage_type:
+            mapped = LEGACY_TYPE_MAP.get(report.damage_type)
+            if mapped:
+                return mapped[0] == category
+        return False
+
+    # Haversine distance in metres
+    def haversine(lat1, lon1, lat2, lon2):
+        R = 6371000
+        phi1, phi2 = math.radians(lat1), math.radians(lat2)
+        dphi = math.radians(lat2 - lat1)
+        dlambda = math.radians(lon2 - lon1)
+        a = math.sin(dphi/2)**2 + math.cos(phi1)*math.cos(phi2)*math.sin(dlambda/2)**2
+        return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+    results = []
+    for report in candidates:
+        if not matches_category(report):
+            continue
+        dist = haversine(lat, lng, report.latitude, report.longitude)
+        if dist <= radius:
+            already_upvoted = (
+                db.query(Upvote)
+                .filter(Upvote.report_id == report.id, Upvote.user_id == current_user.id)
+                .first() is not None
+            )
+            results.append({
+                "id": report.id,
+                "category": report.category,
+                "subcategory": report.subcategory,
+                "area_name": report.area_name,
+                "photo_url": report.photo_url,
+                "upvote_count": report.upvotes,
+                "created_at": report.created_at.isoformat() if report.created_at else None,
+                "distance_m": round(dist, 1),
+                "already_upvoted": already_upvoted,
+                "is_own": report.reporter_id == current_user.id,
+            })
+
+    results.sort(key=lambda r: r["distance_m"])
+    return results[:3]
 
 
 @router.get("/{report_id}", response_model=ReportOut)
@@ -346,7 +420,6 @@ def upvote_report(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    from models.upvote import Upvote
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
@@ -390,7 +463,6 @@ def delete_report(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    from models.upvote import Upvote
     from models.comment import Comment
     from models.notification import Notification
 

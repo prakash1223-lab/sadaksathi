@@ -41,3 +41,7 @@ export const deleteReview = (reviewId)      => api.delete(`/reviews/${reviewId}`
 // Report wizard (v2) step 2 — AI description generation (login required, 10/hour)
 export const describeReport = ({ category, subcategory, severity, user_text, language }) =>
   api.post('/reports/describe', { category, subcategory, severity, user_text, language })
+
+// Report wizard (v2) step 3 — nearby duplicate check (login required, 60/minute)
+export const getNearbyReports = ({ lat, lng, category, radius = 50 }) =>
+  api.get('/reports/nearby', { params: { lat, lng, category, radius } })
