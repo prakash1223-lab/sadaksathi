@@ -25,7 +25,9 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('token')
       const path = window.location.pathname
-      if (path !== '/login' && path !== '/register') {
+      // Don't redirect if this is the bootstrap /auth/me call or we're already on auth pages
+      const isAuthBootstrap = error.config?.url?.includes('/auth/me')
+      if (!isAuthBootstrap && path !== '/login' && path !== '/register') {
         window.location.href = '/login'
       }
     }
