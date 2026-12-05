@@ -9,7 +9,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 import {
   Search, Layers, MapPin as MapPinIcon, Thermometer, Plus,
   Navigation, ChevronDown, SlidersHorizontal, X,
-  Construction, Lightbulb, ShieldAlert, Trash2, Leaf,
+  Construction, Lightbulb, ShieldAlert, Trash2, Leaf, ThumbsUp,
 } from 'lucide-react'
 import { useSettings } from '../context/SettingsContext'
 import { useAuth } from '../context/AuthContext'
@@ -192,14 +192,14 @@ function PinLayer({ reports, visible, onSelect, clusterPins = true, selectedId, 
             <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;${badgeClass}">${STA_LBL[r.status] || r.status}</span>
             <span style="font-size:11px;font-weight:600;color:${sevCol}">${sevLbl}</span>
           </div>
-          ${areaName ? `<p style="font-size:11px;color:#6b7280;margin:0 0 4px">📍 ${areaName}</p>` : ''}
+          ${areaName ? `<p style="font-size:11px;color:#6b7280;margin:0 0 4px;display:flex;align-items:center;gap:3px"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>${areaName}</p>` : ''}
           <p style="font-size:11px;color:#9ca3af;margin:0 0 2px">${timeAgo(r.created_at)}</p>
           ${reporterLine}
           <hr style="border:none;border-top:1px solid #f3f4f6;margin:8px 0"/>
           <div style="display:flex;gap:8px">
             <button data-action="upvote" data-id="${r.id}"
-              style="flex:1;background:#15803D;color:white;border:none;padding:8px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer">
-              👍 ${upvoteLabel}
+              style="flex:1;background:#15803D;color:white;border:none;padding:8px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
+              <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 00-6 0v4H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2v-9a2 2 0 00-2-2h-3z"/></svg>${upvoteLabel}
             </button>
             <a href="/reports/${r.id}"
               style="flex:1;display:flex;align-items:center;justify-content:center;background:#f9fafb;border:1.5px solid #e5e7eb;color:#374151;padding:8px;border-radius:8px;font-size:11px;font-weight:700;text-decoration:none">
@@ -230,7 +230,7 @@ function PinLayer({ reports, visible, onSelect, clusterPins = true, selectedId, 
         try {
           btn.disabled = true
           const res = await onUpvote(id)
-          if (res) btn.textContent = `👍 Upvote · ${res.upvotes}`
+          if (res) btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 00-6 0v4H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2v-9a2 2 0 00-2-2h-3z"/></svg>Upvote · ${res.upvotes}`
           if (msgEl) msgEl.textContent = 'Upvoted!'
         } catch (err) {
           if (msgEl) msgEl.textContent = err?.response?.data?.detail || 'Could not upvote.'
@@ -245,7 +245,7 @@ function PinLayer({ reports, visible, onSelect, clusterPins = true, selectedId, 
       map.off('popupopen')
       if (gRef.current) { map.removeLayer(gRef.current); gRef.current = null }
     }
-  }, [visible, reports, map, clusterPins, selectedId, hoveredId])
+  }, [visible, reports, map, clusterPins, selectedId, hoveredId, isLoggedIn, onUpvote])
 
   return null
 }
@@ -757,7 +757,7 @@ export default function MapView() {
                         <span className="text-xs font-medium" style={{ color: sevColor }}>
                           {SEV_LBL[r.severity] || r.severity}
                         </span>
-                        <span className="text-xs text-[#4B5563]">👍 {r.upvotes}</span>
+                        <span className="text-xs text-[#4B5563]"><ThumbsUp size={10} className="inline mr-0.5" /> {r.upvotes}</span>
                         <span className="text-xs text-[#4B5563]">{timeAgo(r.created_at)}</span>
                       </div>
                     </div>
