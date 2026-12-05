@@ -80,29 +80,13 @@ class ReportOut(BaseModel):
 class ReportV2Out(BaseModel):
     id: int
     title: str
-    description: Optional[str]
-    latitude: float
-    longitude: float
-    address: Optional[str]
     area_name: Optional[str]
     area_name_ne: Optional[str]
     severity: str
     status: str
-    damage_type: Optional[str]
     photo_url: Optional[str]
-    after_photo_url: Optional[str]
-    upvotes: int
-    ai_confidence: Optional[float]
-    reporter_id: int
-    reporter: ReporterOut
-    created_at: datetime
-    updated_at: datetime
-    # v2 extra fields
     is_anonymous: bool
-    landmark: Optional[str]
-    extra_photo_urls: Optional[str]
-    ai_category: Optional[str]
-    ai_subcategory: Optional[str]
+    created_at: datetime
     class Config:
         from_attributes = True
 class ReportUpdate(BaseModel):
@@ -736,7 +720,17 @@ async def create_report_v2(
     except Exception as notif_err:
         print(f"[Notification] Post-save notification failed (non-fatal): {notif_err}")
 
-    return report
+    return {
+        "id": report.id,
+        "title": report.title,
+        "area_name": report.area_name,
+        "area_name_ne": report.area_name_ne,
+        "severity": report.severity,
+        "status": report.status.value if hasattr(report.status, 'value') else str(report.status),
+        "photo_url": report.photo_url,
+        "is_anonymous": report.is_anonymous,
+        "created_at": report.created_at,
+    }
 
 
 @router.delete("/{report_id}", status_code=200)

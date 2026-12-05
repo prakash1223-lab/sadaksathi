@@ -43,14 +43,18 @@ export default function Step4Review() {
   const [successData, setSuccessData] = useState(null)
   const [showDiscard, setShowDiscard] = useState(false)
 
-  // Create a stable object URL for the first photo and revoke it on cleanup
+  // Create a stable object URL for the first photo and revoke it on cleanup.
+  // Depend on name+size (not the File reference) so StrictMode double-invoke
+  // and array re-creations don't revoke the URL before the img loads.
+  const photoKey = photos[0] ? `${photos[0].name}-${photos[0].size}` : null
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState(null)
   useEffect(() => {
     if (!photos[0]) { setPhotoPreviewUrl(null); return }
     const url = URL.createObjectURL(photos[0])
     setPhotoPreviewUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [photos[0]])
+    return () => { URL.revokeObjectURL(url); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photoKey])
 
   // Derive labels
   const catObj = CATEGORIES[selectedCategory]
@@ -89,7 +93,10 @@ export default function Step4Review() {
       if (err?.response?.status === 429) {
         setSubmitError(t('rateLimitMsg'))
       } else {
-        setSubmitError(err?.response?.data?.detail || t('submitError'))
+        const detail = err?.response?.data?.detail
+        setSubmitError(
+          typeof detail === 'string' ? detail : t('submitError')
+        )
       }
     } finally {
       setSubmitting(false)
