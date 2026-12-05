@@ -40,6 +40,28 @@ export const STRINGS = {
   discard: { en: 'Discard', np: 'छाड्नुहोस्' },
   keepEditing: { en: 'Keep editing', np: 'सम्पादन जारी राख्नुहोस्' },
   step2ComingNext: { en: 'Step 2 coming next', np: 'अर्को चरण चाँडै आउँदैछ' },
+  tooManyTries: { en: 'Too many tries, please wait a few minutes.', np: 'धेरै प्रयास भयो, केही मिनेट प्रतीक्षा गर्नुहोस्।' },
+  // Step 2 strings
+  category: { en: 'Category', np: 'वर्ग' },
+  whatExactly: { en: 'What exactly?', np: 'के ठ्याक्कै?' },
+  howSerious: { en: 'How serious is it?', np: 'कति गम्भीर छ?' },
+  descriptionOptional: { en: 'Description (optional)', np: 'विवरण (ऐच्छिक)' },
+  whoAffected: { en: 'Who is affected? (optional)', np: 'को प्रभावित छ? (ऐच्छिक)' },
+  severityMinor: { en: 'Minor', np: 'सानो' },
+  severitySerious: { en: 'Serious', np: 'गम्भीर' },
+  severityDangerous: { en: 'Dangerous', np: 'खतरनाक' },
+  dangerousWarning: { en: 'If someone is in danger now, call Police 100 / Fire 101 / Ambulance 102 first.', np: 'यदि कोही अहिले खतरामा छ भने, पहिले प्रहरी १०० / दमकल १०१ / एम्बुलेन्स १०२ लाई फोन गर्नुहोस्।' },
+  descriptionPlaceholder: { en: 'Describe what you see...', np: 'तपाईंले के देख्नुभयो वर्णन गर्नुहोस्...' },
+  helpMeWrite: { en: 'Help me write', np: 'लेख्न मद्दत गर्नुहोस्' },
+  nextLocation: { en: 'Next: location →', np: 'अर्को: स्थान →' },
+  describeError: { en: 'Could not generate description. Please try again.', np: 'विवरण उत्पन्न गर्न सकिएन। पुनः प्रयास गर्नुहोस्।' },
+  affectedMotorbikes: { en: 'Motorbikes', np: 'मोटरबाइक' },
+  affectedPedestrians: { en: 'Pedestrians', np: 'पैदलयात्री' },
+  affectedVehicles: { en: 'Vehicles', np: 'सवारीसाधन' },
+  affectedCyclists: { en: 'Cyclists', np: 'साइकलचालक' },
+  affectedSchoolArea: { en: 'School area', np: 'विद्यालय क्षेत्र' },
+  affectedPublicTransport: { en: 'Public transport', np: 'सार्वजनिक यातायात' },
+  step3ComingNext: { en: 'Step 3 coming next', np: 'चरण ३ चाँडै आउँदैछ' },
 }
 
 /** Current language ('en' | 'ne'), kept in sync with localStorage + settings. */

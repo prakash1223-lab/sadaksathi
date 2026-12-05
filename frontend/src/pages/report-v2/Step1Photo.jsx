@@ -42,10 +42,12 @@ function UploadArea({ onFiles, t }) {
 }
 
 /* ── AI suggestion card ──────────────────────────────────────────────────── */
-function AiCard({ onRetry }) {
+function AiCard({ onRetry, retryAfter, retryNow }) {
   const { aiLoading, aiResult, aiError } = useReportWizard()
   const lang = useLang()
   const t = (key) => tr(key, lang)
+
+  const is429Cooldown = retryAfter && retryNow < retryAfter
 
   if (aiLoading) {
     // Skeleton
@@ -72,11 +74,14 @@ function AiCard({ onRetry }) {
           <div className="w-10 h-10 rounded-2xl bg-amber-100 flex items-center justify-center shrink-0">
             <AlertTriangle size={20} className="text-amber-600" />
           </div>
-          <p className="text-sm text-sadak-muted leading-snug min-w-0">{t('analysisFailed')}</p>
+          <p className="text-sm text-sadak-muted leading-snug min-w-0">
+            {is429Cooldown ? t('tooManyTries') : t('analysisFailed')}
+          </p>
         </div>
         <button
           onClick={onRetry}
-          className="mt-3 w-full min-h-[44px] rounded-2xl border-2 border-sadak-card font-semibold text-sm text-sadak-text active:bg-sadak-bg transition-colors"
+          disabled={is429Cooldown}
+          className="mt-3 w-full min-h-[44px] rounded-2xl border-2 border-sadak-card font-semibold text-sm text-sadak-text active:bg-sadak-bg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           {t('tryAgain')}
         </button>
@@ -142,9 +147,19 @@ export default function Step1Photo() {
   // Bumped by the AI card's "Try again" button to re-run analysis on the
   // same first photo after a failed request.
   const [retryNonce, setRetryNonce] = useState(0)
+  // 429 cooldown: timestamp until which "Try again" is disabled.
+  const [retryAfter, setRetryAfter] = useState(null)
+  const [retryNow, setRetryNow] = useState(Date.now())
   const cameraRef = useRef(null)
   const galleryRef = useRef(null)
   const addMoreRef = useRef(null)
+
+  // Tick every second while in 429 cooldown so the button re-enables automatically.
+  useEffect(() => {
+    if (!retryAfter) return
+    const id = setInterval(() => setRetryNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [retryAfter])
 
   // Object URLs for previews — recreate when the photos change, revoke the old ones.
   useEffect(() => {
@@ -164,6 +179,9 @@ export default function Step1Photo() {
       return
     }
     let cancelled = false
+    // Clear the previous result immediately so the skeleton shows right away
+    // when the lead photo changes (avoids a one-frame stale card flash).
+    setAiResult(null)
     const run = async () => {
       setAiLoading(true)
       setAiError(null)
@@ -172,6 +190,9 @@ export default function Step1Photo() {
         if (!cancelled) setAiResult(res.data)
       } catch (err) {
         if (!cancelled) {
+          if (err?.response?.status === 429) {
+            setRetryAfter(Date.now() + 120000)
+          }
           setAiError(err?.response?.data?.detail || 'AI analysis failed')
           setAiResult(null)
         }
@@ -317,13 +338,13 @@ export default function Step1Photo() {
             </div>
 
             {/* AI analysis card */}
-            <AiCard onRetry={() => setRetryNonce((n) => n + 1)} />
+            <AiCard onRetry={() => setRetryNonce((n) => n + 1)} retryAfter={retryAfter} retryNow={retryNow} />
           </div>
         )}
       </main>
 
       {/* Footer */}
-      <footer className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-sadak-card p-4 pb-safe">
+      <footer className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-sadak-card p-4 pb-[env(safe-area-inset-bottom)]">
         <div className="max-w-[640px] mx-auto">
           <button
             disabled={!canProceed}

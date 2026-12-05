@@ -15,7 +15,7 @@ import Leaderboard from './pages/Leaderboard'
 import Settings from './pages/Settings'
 import { useAuth } from './context/AuthContext'
 import { ReportWizardProvider } from './contexts/ReportWizardContext'
-import { Step1Photo, Step2Placeholder } from './pages/report-v2'
+import { Step1Photo, Step2Details, Step3Placeholder } from './pages/report-v2'
 
 // ── Global toast ─────────────────────────────────────────────────────────────
 // Receives 'global-toast' events fired by the axios interceptor in client.js.
@@ -118,7 +118,8 @@ export default function App() {
           }
         >
           <Route index element={<ProtectedRoute><Step1Photo /></ProtectedRoute>} />
-          <Route path="details" element={<ProtectedRoute><Step2Placeholder /></ProtectedRoute>} />
+          <Route path="details" element={<ProtectedRoute><Step2Details /></ProtectedRoute>} />
+          <Route path="location" element={<ProtectedRoute><Step3Placeholder /></ProtectedRoute>} />
         </Route>
 
         {/* Protected */}

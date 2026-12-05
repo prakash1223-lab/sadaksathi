@@ -37,3 +37,7 @@ export const deleteComment = (commentId)        => api.delete(`/comments/${comme
 export const getReviews  = (reportId)       => api.get(`/reports/${reportId}/reviews`)
 export const addReview   = (reportId, data) => api.post(`/reports/${reportId}/reviews`, data)
 export const deleteReview = (reviewId)      => api.delete(`/reviews/${reviewId}`)
+
+// Report wizard (v2) step 2 — AI description generation (login required, 10/hour)
+export const describeReport = ({ category, subcategory, severity, user_text, language }) =>
+  api.post('/reports/describe', { category, subcategory, severity, user_text, language })
