@@ -1,24 +1,29 @@
 {
-  "verdict": "CHANGES_REQUESTED",
+  "verdict": "APPROVED",
   "findings": [
     {
-      "label": "Wizard state lost between steps",
-      "confidence": "confirmed",
-      "issue": "Each /report/v2 route in App.jsx mounts its own ReportWizardProvider, so navigating to /report/v2/details unmounts the provider and resets photos/aiResult. The context cannot carry wizard data into steps 2-4.",
-      "action": "Wrap both routes in a single layout-level provider (nested routes with an <Outlet/>, or hoist the provider above the Routes)."
+      "severity": "minor",
+      "confidence": "possible",
+      "title": "Stale AI card flash on lead-photo swap",
+      "detail": "aiResult isn't cleared when the first photo changes, so the first paint after the swap can show the previous photo's suggestion (or null fallback) before the skeleton appears. Clear the result at the start of the analysis effect."
     },
     {
-      "label": "AI error never shown",
+      "severity": "minor",
       "confidence": "confirmed",
-      "issue": "setAiError stores the failure but no component renders aiError; on a network failure or 429 the card shows the 'couldn't recognise an issue' null-category text, misleading the user into thinking the photo was judged non-civic.",
-      "action": "Add an error state to AiCard or surface aiError via the existing toast, distinguishing request failure from a genuine null category."
+      "title": "pb-safe is an undefined Tailwind class",
+      "detail": "The fixed footer relies on pb-safe for safe-area bottom padding, but it isn't in tailwind.config.js, so it does nothing and the button may sit close to the gesture bar on notched devices. Add the utility or an env(safe-area-inset-bottom) style."
     },
     {
-      "label": "Step 2 close discards without confirmation",
+      "severity": "minor",
       "confidence": "confirmed",
-      "issue": "Step2Placeholder.onClose calls resetWizard() and navigates away without the 'Discard this report?' dialog step 1 has, so the wizard can be silently discarded from step 2.",
-      "action": "Reuse the step 1 discard dialog in Step2Placeholder's close handler."
+      "title": "Retry button re-posts under rate limit",
+      "detail": "The AI error card's 'Try again' immediately re-POSTs when the failure is a 429 rate limit, which will keep 429-ing until the hour window advances. Add a brief disable/backoff when the failure is a 429."
     }
+  ],
+  "priorIssuesResolved": [
+    "Wizard state now survives step navigation (single ReportWizardProvider + Outlet layout in App.jsx)",
+    "AI errors render a distinct retry card instead of the false 'couldn't recognise an issue' text",
+    "Step 2 close asks the 'Discard this report?' confirmation via shared DiscardDialog"
   ],
   "reviewDoc": "c:/Users/acer/OneDrive/Desktop/kiro/road/sadaksathi/.agents/tasks/report-wizard-step1/review.md"
 }
