@@ -4,7 +4,7 @@ import { Mountain, Bell, Menu, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useSettings } from '../../context/SettingsContext'
 
-export default function Header({ onLangChange }) {
+export default function Header({ onLangChange, activeNav }) {
   const { isLoggedIn, user } = useAuth()
   const { settings } = useSettings()
   const navigate = useNavigate()
@@ -41,10 +41,10 @@ export default function Header({ onLangChange }) {
 
         {/* Desktop nav */}
         <nav className="hidden md:flex items-center gap-6 text-sm text-[#17231C]">
-          <Link to="/" className="hover:text-[#15803D] transition-colors font-medium">Home</Link>
-          <Link to="/map" className="hover:text-[#15803D] transition-colors">Map</Link>
-          <Link to="/leaderboard" className="hover:text-[#15803D] transition-colors">Leaderboard</Link>
-          <a href="#how" className="hover:text-[#15803D] transition-colors">How it works</a>
+          <Link to="/" className={`hover:text-[#15803D] transition-colors font-medium ${activeNav === 'home' ? 'text-[#15803D] font-bold' : ''}`}>Home</Link>
+          <Link to="/map" className={`hover:text-[#15803D] transition-colors ${activeNav === 'map' ? 'text-[#15803D] font-bold' : ''}`}>Map</Link>
+          <Link to="/leaderboard" className={`hover:text-[#15803D] transition-colors ${activeNav === 'leaderboard' ? 'text-[#15803D] font-bold' : ''}`}>Leaderboard</Link>
+          <a href="#how" className={`hover:text-[#15803D] transition-colors ${activeNav === 'how' ? 'text-[#15803D] font-bold' : ''}`}>How it works</a>
         </nav>
 
         {/* Right side */}

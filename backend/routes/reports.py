@@ -166,6 +166,10 @@ def list_reports(
     request: Request,
     status: Optional[StatusEnum] = None,
     severity: Optional[SeverityEnum] = None,
+    min_lat: Optional[float] = Query(None),
+    max_lat: Optional[float] = Query(None),
+    min_lng: Optional[float] = Query(None),
+    max_lng: Optional[float] = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, le=100),
     db: Session = Depends(get_db),
@@ -174,6 +178,12 @@ def list_reports(
     q = db.query(Report)
     if status:   q = q.filter(Report.status   == status)
     if severity: q = q.filter(Report.severity == severity)
+    # Bbox filter: apply when any bbox param is provided
+    if min_lat is not None and max_lat is not None and min_lng is not None and max_lng is not None:
+        q = q.filter(
+            Report.latitude.between(min_lat, max_lat),
+            Report.longitude.between(min_lng, max_lng),
+        )
     reports = q.order_by(Report.created_at.desc()).offset(skip).limit(limit).all()
 
     result = []

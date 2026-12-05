@@ -1,6 +1,20 @@
 import api from './client'
 
+// Normalize legacy severity values ('high'/'medium'/'low') to the v2
+// vocabulary ('dangerous'/'serious'/'minor') in API responses.
+// Old reports stored with the SeverityEnum values become transparent to
+// all filter and display logic without requiring a DB migration first.
+const SEV_NORM = { high: 'dangerous', medium: 'serious', low: 'minor' }
+export function normalizeSeverity(r) {
+  return { ...r, severity: SEV_NORM[r.severity] ?? r.severity }
+}
+
 export const getReports = (params = {}) => api.get('/reports', { params })
+
+// Fetch reports within a geographic bounding box.
+// bbox = { min_lat, max_lat, min_lng, max_lng }
+export const getReportsByBbox = (bbox, params = {}) =>
+  api.get('/reports', { params: { ...params, ...bbox } })
 
 export const getHeatmap = () => api.get('/reports/heatmap')
 
