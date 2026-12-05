@@ -241,6 +241,11 @@ export default function Step3Location() {
               {t('gpsAccuracy').replace('{n}', Math.round(accuracy))}
             </span>
           )}
+          {accuracy != null && accuracy > 100 && (
+            <p className="text-xs text-amber-700 pl-6 mt-0.5">
+              {t('accuracyWarning')}
+            </p>
+          )}
         </div>
 
         {/* Landmark input */}

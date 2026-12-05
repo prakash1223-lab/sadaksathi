@@ -1,0 +1,274 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Send, AlertTriangle, CheckCircle } from 'lucide-react'
+import { useReportWizard } from '../../contexts/ReportWizardContext'
+import { submitReportV2 } from '../../api/reports'
+import WizardHeader from './WizardHeader'
+import WizardLayout from './WizardLayout'
+import DiscardDialog from './DiscardDialog'
+import { useLang, tr } from './i18n'
+import { CATEGORIES, getSubtype } from '../../constants/categories'
+
+const SEVERITY_PILL = {
+  minor:     { backgroundColor: '#E5E7EB', color: '#374151' },
+  serious:   { backgroundColor: '#FFF1CC', color: '#7A5200' },
+  dangerous: { backgroundColor: '#FDE7E5', color: '#8A1C12' },
+}
+
+export default function Step4Review() {
+  const navigate = useNavigate()
+  const lang = useLang()
+  const t = (key) => tr(key, lang)
+
+  const {
+    photos,
+    aiResult,
+    selectedCategory,
+    selectedSubcategory,
+    severity,
+    description,
+    affected,
+    lat,
+    lng,
+    accuracy,
+    area_name,
+    area_name_ne,
+    landmark,
+    resetWizard,
+  } = useReportWizard()
+
+  const [isAnonymous, setIsAnonymous] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState(null)
+  const [successData, setSuccessData] = useState(null)
+  const [showDiscard, setShowDiscard] = useState(false)
+
+  // Derive labels
+  const catObj = CATEGORIES[selectedCategory]
+  const catLabel = catObj?.labelEn || selectedCategory || '—'
+  const subObj = getSubtype(selectedCategory, selectedSubcategory)
+  const subLabel = subObj?.labelEn || (selectedSubcategory ? selectedSubcategory.replace(/_/g, ' ') : '—')
+
+  const handleSubmit = async () => {
+    if (submitting) return
+    setSubmitting(true)
+    setSubmitError(null)
+    try {
+      const fd = new FormData()
+      if (photos[0]) fd.append('photo', photos[0])
+      if (photos[1]) fd.append('photo_2', photos[1])
+      if (photos[2]) fd.append('photo_3', photos[2])
+      fd.append('category', selectedCategory || '')
+      fd.append('subcategory', selectedSubcategory || '')
+      fd.append('severity', severity || '')
+      if (description) fd.append('description', description)
+      if (affected?.length) fd.append('affected', JSON.stringify(affected))
+      fd.append('lat', String(lat))
+      fd.append('lng', String(lng))
+      if (accuracy != null) fd.append('accuracy', String(accuracy))
+      if (area_name) fd.append('area_name', area_name)
+      if (area_name_ne) fd.append('area_name_ne', area_name_ne)
+      if (landmark) fd.append('landmark', landmark)
+      fd.append('is_anonymous', isAnonymous ? 'true' : 'false')
+      if (aiResult?.category) fd.append('ai_category', aiResult.category)
+      if (aiResult?.subcategory) fd.append('ai_subcategory', aiResult.subcategory)
+
+      const res = await submitReportV2(fd)
+      resetWizard()
+      setSuccessData({ id: res.data?.id })
+    } catch (err) {
+      if (err?.response?.status === 429) {
+        setSubmitError(t('rateLimitMsg'))
+      } else {
+        setSubmitError(err?.response?.data?.detail || t('submitError'))
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  // ── Success screen ────────────────────────────────────────────────────────
+  if (successData) {
+    return (
+      <div className="min-h-screen bg-sadak-bg flex flex-col items-center justify-center px-6 text-center gap-6">
+        <CheckCircle size={72} className="text-sadak-green" />
+        <div>
+          <h1 className="text-2xl font-bold text-sadak-text">{t('reportSent')}</h1>
+          <p className="text-sadak-muted mt-2 text-sm">{t('notifyWhenChanged')}</p>
+        </div>
+        <div className="flex flex-col gap-3 w-full max-w-xs">
+          {successData.id && (
+            <button
+              onClick={() => navigate(`/reports/${successData.id}`)}
+              className="w-full h-12 rounded-2xl bg-sadak-green text-white font-bold"
+            >
+              {t('viewMyReport')}
+            </button>
+          )}
+          <button
+            onClick={() => navigate('/')}
+            className="w-full h-12 rounded-2xl border border-sadak-card bg-white text-sadak-text font-semibold"
+          >
+            {t('backToHome')}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Main review screen ────────────────────────────────────────────────────
+  return (
+    <WizardLayout
+      header={
+        <WizardHeader
+          step={4}
+          title={t('reportAnIssue')}
+          onBack={() => navigate('/report/v2/location')}
+          onClose={() => setShowDiscard(true)}
+          ariaLabel="Step 4 of 4"
+        />
+      }
+      footer={
+        <div className="flex flex-col gap-2">
+          {submitError && (
+            <p className="text-red-600 text-sm text-center">{submitError}</p>
+          )}
+          <button
+            onClick={handleSubmit}
+            disabled={submitting}
+            className="w-full h-12 rounded-xl bg-sadak-green text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
+          >
+            {submitting ? (
+              <>
+                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                {t('uploadingPhotos')}
+              </>
+            ) : (
+              <>
+                <Send size={18} />
+                {t('sendReport')}
+              </>
+            )}
+          </button>
+        </div>
+      }
+    >
+      {/* Heading */}
+      <h1 className="text-xl font-bold text-sadak-green mb-4">{t('checkAndSend')}</h1>
+
+      {/* Summary card */}
+      <div className="bg-white border border-sadak-card rounded-2xl p-4">
+        <div className="flex gap-3 items-start">
+          {/* Photo thumbnail with +N badge */}
+          <div className="relative shrink-0" style={{ width: 60, height: 60 }}>
+            {photos[0] ? (
+              <img
+                src={URL.createObjectURL(photos[0])}
+                alt="Report photo"
+                className="w-full h-full object-cover rounded-lg"
+              />
+            ) : (
+              <div className="w-full h-full rounded-lg bg-sadak-card" />
+            )}
+            {photos.length > 1 && (
+              <span className="absolute bottom-0.5 right-0.5 bg-black/70 text-white text-xs rounded-full px-1 leading-5">
+                +{photos.length - 1}
+              </span>
+            )}
+          </div>
+
+          {/* Details */}
+          <div className="flex-1 min-w-0">
+            <p className="text-sadak-text text-sm font-bold leading-snug">
+              {catLabel} · {subLabel}
+            </p>
+            {severity && SEVERITY_PILL[severity] && (
+              <span
+                style={SEVERITY_PILL[severity]}
+                className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full mt-1"
+              >
+                {t('severity' + severity.charAt(0).toUpperCase() + severity.slice(1))}
+              </span>
+            )}
+            <p className="text-sadak-muted text-xs mt-1">{area_name || '—'}</p>
+            {description && (
+              <p className="text-sadak-muted text-xs mt-1 italic">
+                "{description.length > 100 ? description.slice(0, 100) + '…' : description}"
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Edit links */}
+        <div className="flex gap-3 mt-3 pt-3 border-t border-sadak-card">
+          <button
+            onClick={() => navigate('/report/v2')}
+            className="text-sadak-green text-xs underline"
+          >
+            {t('edit')} photo
+          </button>
+          <button
+            onClick={() => navigate('/report/v2/details')}
+            className="text-sadak-green text-xs underline"
+          >
+            {t('edit')} details
+          </button>
+          <button
+            onClick={() => navigate('/report/v2/location')}
+            className="text-sadak-green text-xs underline"
+          >
+            {t('edit')} location
+          </button>
+        </div>
+      </div>
+
+      {/* Anonymity section */}
+      <h2 className="text-base font-bold text-sadak-text mt-6 mb-3">{t('howNameAppear')}</h2>
+      <div className="flex flex-col gap-2">
+        {[
+          { value: false, title: t('showMyName'),     sub: t('showMyNameSub') },
+          { value: true,  title: t('anonymousCitizen'), sub: t('anonymousCitizenSub') },
+        ].map((opt) => (
+          <button
+            key={String(opt.value)}
+            onClick={() => setIsAnonymous(opt.value)}
+            className={`flex-1 text-left p-4 rounded-2xl border-2 transition-colors ${
+              isAnonymous === opt.value
+                ? 'border-sadak-green bg-sadak-green/5'
+                : 'border-sadak-card bg-white'
+            }`}
+          >
+            <div className="flex items-center gap-2 mb-0.5">
+              <span
+                className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${
+                  isAnonymous === opt.value
+                    ? 'border-sadak-green bg-sadak-green'
+                    : 'border-sadak-card'
+                }`}
+              />
+              <span className="text-sm font-semibold text-sadak-text">{opt.title}</span>
+            </div>
+            <p className="text-xs text-sadak-muted pl-6">{opt.sub}</p>
+          </button>
+        ))}
+      </div>
+
+      {/* Emergency banner */}
+      <div className="mt-4 flex items-start gap-3 bg-red-50 border border-red-200 rounded-2xl p-4">
+        <AlertTriangle size={16} className="text-red-500 mt-0.5 shrink-0" />
+        <p className="text-xs text-red-700 leading-relaxed">{t('emergencyBanner')}</p>
+      </div>
+
+      {/* Disclaimer */}
+      <p className="mt-3 text-xs text-sadak-muted text-center px-2">{t('submitDisclaimer')}</p>
+
+      {showDiscard && (
+        <DiscardDialog
+          onDiscard={() => { resetWizard(); navigate('/report/v2') }}
+          onKeep={() => setShowDiscard(false)}
+          t={t}
+        />
+      )}
+    </WizardLayout>
+  )
+}

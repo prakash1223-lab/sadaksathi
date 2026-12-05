@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey, Boolean
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 import enum
@@ -38,6 +38,12 @@ class Report(Base):
     category = Column(String(50), nullable=True)
     subcategory = Column(String(50), nullable=True)
     affected = Column(String(255), nullable=True)
+    # Wizard v2 — anonymous & extra photo columns (nullable on old rows; DB default=false for is_anonymous)
+    is_anonymous = Column(Boolean, nullable=False, default=False, server_default='false')
+    landmark = Column(String(120), nullable=True)
+    extra_photo_urls = Column(Text, nullable=True)   # JSON array of strings, e.g. '["url2","url3"]'
+    ai_category = Column(String(50), nullable=True)
+    ai_subcategory = Column(String(50), nullable=True)
     reporter_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

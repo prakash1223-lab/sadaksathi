@@ -217,11 +217,15 @@ def get_profile(
 
 @router.get("/leaderboard", response_model=List[LeaderboardEntry])
 def get_leaderboard(db: Session = Depends(get_db)):
-    """Top 10 reporters by impact score."""
+    """Top 10 reporters by impact score. Anonymous reports are excluded from scoring."""
     all_users = db.query(User).all()
     entries = []
     for u in all_users:
-        reports = db.query(Report).filter(Report.reporter_id == u.id).all()
+        # Exclude anonymous reports from public leaderboard impact score
+        reports = db.query(Report).filter(
+            Report.reporter_id == u.id,
+            Report.is_anonymous == False  # noqa: E712
+        ).all()
         s = compute_stats(reports)
         entries.append({
             "user_id": u.id,
@@ -325,6 +329,12 @@ def delete_account(
     for r in reports:
         photo_urls.append(r.photo_url)
         photo_urls.append(r.after_photo_url)
+        if r.extra_photo_urls:
+            try:
+                import json as _json
+                photo_urls.extend(_json.loads(r.extra_photo_urls))
+            except Exception:
+                pass
         db.query(Upvote).filter(Upvote.report_id == r.id).delete()
         db.query(Notification).filter(Notification.report_id == r.id).delete()
         db.delete(r)

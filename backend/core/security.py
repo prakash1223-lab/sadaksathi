@@ -55,3 +55,23 @@ def get_current_admin(user=Depends(get_current_user)):
     if not user.is_admin:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required")
     return user
+
+
+def get_optional_user(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Return the current user if a valid Bearer token is provided, otherwise None."""
+    from fastapi.security import HTTPBearer as _HTTPBearer
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        return None
+    token = auth_header[len("Bearer "):].strip()
+    if not token:
+        return None
+    payload = decode_token(token)
+    if not payload:
+        return None
+    from models.user import User
+    user = db.query(User).filter(User.id == payload.get("sub")).first()
+    return user

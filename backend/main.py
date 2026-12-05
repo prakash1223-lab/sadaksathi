@@ -98,6 +98,12 @@ async def startup():
                 "ALTER TABLE reports ADD COLUMN IF NOT EXISTS area_name VARCHAR(255)",
                 # Feature: reverse-geocoded short area name (Nepali)
                 "ALTER TABLE reports ADD COLUMN IF NOT EXISTS area_name_ne VARCHAR(255)",
+                # Feature: wizard v2 — anonymous reports, extra photos, AI suggestion tracking
+                "ALTER TABLE reports ADD COLUMN IF NOT EXISTS is_anonymous BOOLEAN NOT NULL DEFAULT false",
+                "ALTER TABLE reports ADD COLUMN IF NOT EXISTS landmark VARCHAR(120)",
+                "ALTER TABLE reports ADD COLUMN IF NOT EXISTS extra_photo_urls TEXT",
+                "ALTER TABLE reports ADD COLUMN IF NOT EXISTS ai_category VARCHAR(50)",
+                "ALTER TABLE reports ADD COLUMN IF NOT EXISTS ai_subcategory VARCHAR(50)",
             ]
             for sql in migrations:
                 try:

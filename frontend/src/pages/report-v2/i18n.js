@@ -82,6 +82,26 @@ export const STRINGS = {
   valleyWarning: { en: 'SadakSathi currently covers Kathmandu Valley.', np: 'SadakSathi हाल काठमाडौं उपत्यका कभर गर्दछ।' },
   step4ComingNext: { en: 'Step 4 coming next', np: 'चरण ४ चाँडै आउँदैछ' },
   upvoteAdded: { en: 'Thanks! Your upvote was added.', np: 'धन्यवाद! तपाईंको अपभोट थपियो।' },
+  // Step 4 strings
+  checkAndSend:        { en: 'Check and send', np: 'जाँच गरेर पठाउनुहोस्' },
+  summaryTitle:        { en: 'Your report summary', np: 'तपाईंको रिपोर्ट सारांश' },
+  edit:                { en: 'Edit', np: 'सम्पादन' },
+  howNameAppear:       { en: 'How should your name appear?', np: 'तपाईंको नाम कसरी देखाउने?' },
+  showMyName:          { en: 'Show my name', np: 'मेरो नाम देखाउनुहोस्' },
+  showMyNameSub:       { en: 'Earns points and badges on your profile', np: 'तपाईंको प्रोफाइलमा पोइन्ट र ब्याज कमाउनुहोस्' },
+  anonymousCitizen:    { en: 'Anonymous citizen', np: 'अज्ञात नागरिक' },
+  anonymousCitizenSub: { en: "Hidden from the public. Moderators can still see it's you.", np: 'सार्वजनिकबाट लुकाइएको। मध्यस्थकर्ताले अझै देख्न सक्छन्।' },
+  emergencyBanner:     { en: "Someone in danger right now? Call Police 100, Fire 101 or Ambulance 102 first. SadakSathi isn't an emergency service.", np: 'कोही अहिले खतरामा छ? पहिले प्रहरी १००, दमकल १०१ वा एम्बुलेन्स १०२ लाई फोन गर्नुहोस्। SadakSathi आपतकालीन सेवा होइन।' },
+  submitDisclaimer:    { en: 'By sending, you confirm you saw this yourself. Reports are reviewed, and false reports are removed.', np: 'पठाएर तपाईं पुष्टि गर्नुहुन्छ कि यो तपाईंले आफैं देख्नुभयो। रिपोर्टहरू समीक्षा गरिन्छन् र झूटा रिपोर्टहरू हटाइन्छन्।' },
+  sendReport:          { en: 'Send report', np: 'रिपोर्ट पठाउनुहोस्' },
+  uploadingPhotos:     { en: 'Uploading photos…', np: 'फोटोहरू अपलोड हुँदैछन्…' },
+  reportSent:          { en: 'Report sent! धन्यवाद', np: 'रिपोर्ट पठाइयो! धन्यवाद' },
+  notifyWhenChanged:   { en: "We'll notify you when its status changes.", np: 'स्थिति परिवर्तन भएमा हामी तपाईंलाई सूचित गर्नेछौं।' },
+  viewMyReport:        { en: 'View my report', np: 'मेरो रिपोर्ट हेर्नुहोस्' },
+  backToHome:          { en: 'Back to home', np: 'गृहपृष्ठमा फर्कनुहोस्' },
+  rateLimitMsg:        { en: "You've submitted too many reports. Please wait a few minutes and try again.", np: 'तपाईंले धेरै रिपोर्टहरू पठाउनुभयो। केही मिनेट प्रतीक्षा गरेर पुनः प्रयास गर्नुहोस्।' },
+  submitError:         { en: 'Could not submit report. Please try again.', np: 'रिपोर्ट पठाउन सकिएन। पुनः प्रयास गर्नुहोस्।' },
+  accuracyWarning:     { en: 'Location may be approximate. Check the pin is in the right place.', np: 'स्थान अनुमानित हुन सक्छ। पिन सही ठाउँमा छ कि जाँच्नुहोस्।' },
 }
 
 /** Current language ('en' | 'ne'), kept in sync with localStorage + settings. */

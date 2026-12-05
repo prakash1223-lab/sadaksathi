@@ -250,7 +250,7 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
             func.sum(case((Report.status == StatusEnum.fixed, 1), else_=0)).label("fixed_count"),
             func.sum(Report.upvotes).label("upvotes_received"),
         )
-        .filter(Report.created_at >= month_start)
+        .filter(Report.created_at >= month_start, Report.is_anonymous == False)  # noqa: E712
         .group_by(Report.reporter_id)
         .subquery()
     )

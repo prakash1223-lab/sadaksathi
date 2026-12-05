@@ -45,3 +45,7 @@ export const describeReport = ({ category, subcategory, severity, user_text, lan
 // Report wizard (v2) step 3 — nearby duplicate check (login required, 60/minute)
 export const getNearbyReports = ({ lat, lng, category, radius = 50 }) =>
   api.get('/reports/nearby', { params: { lat, lng, category, radius } })
+
+// Report wizard (v2) step 4 — final submit (multipart, login required)
+export const submitReportV2 = (formData) =>
+  api.post('/reports/v2', formData, { headers: { 'Content-Type': 'multipart/form-data' } })

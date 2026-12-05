@@ -3,21 +3,39 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
-import os, uuid, math
+import os, uuid, math, json
 
 from core.database import get_db
-from core.security import get_current_user, get_current_admin
+from core.security import get_current_user, get_current_admin, get_optional_user
 from core.config import settings
 from core.notifications import create_notification
 from core.storage import upload_photo, delete_photo
 from core.limiter import ip_limiter, user_limiter
 from core.photo import process_photo
-from core.categories import LEGACY_TYPE_MAP
+from core.categories import LEGACY_TYPE_MAP, CATEGORIES
 from models.report import Report, SeverityEnum, StatusEnum
 from models.user import User
 from models.upvote import Upvote
 
 router = APIRouter(prefix="/reports", tags=["reports"])
+
+AFFECTED_ALLOWED = {'motorbikes', 'pedestrians', 'vehicles', 'cyclists', 'school_area', 'public_transport'}
+
+# Build reverse map: (category, subcategory) -> damage_type key
+_REVERSE_LEGACY_MAP = {v: k for k, v in LEGACY_TYPE_MAP.items()}
+
+
+# ── Anonymous masking helper ──────────────────────────────────────────────────
+
+def _mask_reporter(report, current_user=None):
+    """Return (reporter_id, reporter_name, reporter_phone) masked if anonymous and viewer is not admin/owner."""
+    is_owner = current_user and current_user.id == report.reporter_id
+    is_admin = current_user and getattr(current_user, 'is_admin', False)
+    if getattr(report, 'is_anonymous', False) and not is_admin:
+        if is_owner:
+            return report.reporter_id, "You (anonymous)", ""
+        return None, "Anonymous citizen", ""
+    return report.reporter_id, report.reporter.name, report.reporter.phone
 
 
 # ── Schemas ───────────────────────────────────────────────────────────────────
@@ -56,6 +74,35 @@ class ReportOut(BaseModel):
     reporter: ReporterOut
     created_at: datetime
     updated_at: datetime
+    class Config:
+        from_attributes = True
+
+class ReportV2Out(BaseModel):
+    id: int
+    title: str
+    description: Optional[str]
+    latitude: float
+    longitude: float
+    address: Optional[str]
+    area_name: Optional[str]
+    area_name_ne: Optional[str]
+    severity: str
+    status: str
+    damage_type: Optional[str]
+    photo_url: Optional[str]
+    after_photo_url: Optional[str]
+    upvotes: int
+    ai_confidence: Optional[float]
+    reporter_id: int
+    reporter: ReporterOut
+    created_at: datetime
+    updated_at: datetime
+    # v2 extra fields
+    is_anonymous: bool
+    landmark: Optional[str]
+    extra_photo_urls: Optional[str]
+    ai_category: Optional[str]
+    ai_subcategory: Optional[str]
     class Config:
         from_attributes = True
 class ReportUpdate(BaseModel):
@@ -138,11 +185,40 @@ def list_reports(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, le=100),
     db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     q = db.query(Report)
     if status:   q = q.filter(Report.status   == status)
     if severity: q = q.filter(Report.severity == severity)
-    return q.order_by(Report.created_at.desc()).offset(skip).limit(limit).all()
+    reports = q.order_by(Report.created_at.desc()).offset(skip).limit(limit).all()
+
+    result = []
+    for report in reports:
+        rid, rname, rphone = _mask_reporter(report, current_user)
+        from copy import copy as _copy
+        # Build a dict-based ReportOut with masked reporter
+        result.append(ReportOut(
+            id=report.id,
+            title=report.title,
+            description=report.description,
+            latitude=report.latitude,
+            longitude=report.longitude,
+            address=report.address,
+            area_name=report.area_name,
+            area_name_ne=report.area_name_ne,
+            severity=report.severity,
+            status=report.status,
+            damage_type=report.damage_type,
+            photo_url=report.photo_url,
+            after_photo_url=report.after_photo_url,
+            upvotes=report.upvotes,
+            ai_confidence=report.ai_confidence,
+            reporter_id=rid if rid is not None else 0,
+            reporter=ReporterOut(id=rid if rid is not None else 0, name=rname, phone=rphone or ""),
+            created_at=report.created_at,
+            updated_at=report.updated_at,
+        ))
+    return result
 
 
 class HeatmapPoint(BaseModel):
@@ -232,11 +308,37 @@ async def get_nearby_reports(
 
 @router.get("/{report_id}", response_model=ReportOut)
 @ip_limiter.limit("120/minute")
-def get_report(request: Request, report_id: int, db: Session = Depends(get_db)):
+def get_report(
+    request: Request,
+    report_id: int,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
-    return report
+    rid, rname, rphone = _mask_reporter(report, current_user)
+    return ReportOut(
+        id=report.id,
+        title=report.title,
+        description=report.description,
+        latitude=report.latitude,
+        longitude=report.longitude,
+        address=report.address,
+        area_name=report.area_name,
+        area_name_ne=report.area_name_ne,
+        severity=report.severity,
+        status=report.status,
+        damage_type=report.damage_type,
+        photo_url=report.photo_url,
+        after_photo_url=report.after_photo_url,
+        upvotes=report.upvotes,
+        ai_confidence=report.ai_confidence,
+        reporter_id=rid if rid is not None else 0,
+        reporter=ReporterOut(id=rid if rid is not None else 0, name=rname, phone=rphone or ""),
+        created_at=report.created_at,
+        updated_at=report.updated_at,
+    )
 
 
 @router.post("/analyze")
@@ -457,6 +559,180 @@ def update_report(
     return report
 
 
+@router.post("/v2", response_model=ReportV2Out, status_code=201)
+@user_limiter.limit("3/minute")
+@user_limiter.limit("15/day")
+async def create_report_v2(
+    request: Request,
+    photo: UploadFile = File(...),
+    photo_2: Optional[UploadFile] = File(None),
+    photo_3: Optional[UploadFile] = File(None),
+    category: str = Form(...),
+    subcategory: str = Form(...),
+    severity: str = Form(...),
+    description: Optional[str] = Form(None),
+    affected: Optional[str] = Form(None),
+    lat: float = Form(...),
+    lng: float = Form(...),
+    accuracy: Optional[float] = Form(None),
+    area_name: Optional[str] = Form(None),
+    area_name_ne: Optional[str] = Form(None),
+    landmark: Optional[str] = Form(None),
+    is_anonymous: Optional[str] = Form("false"),
+    ai_category: Optional[str] = Form(None),
+    ai_subcategory: Optional[str] = Form(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Report wizard (v2) step 4 — final submit. No Gemini call; validation + upload only."""
+    from fastapi.concurrency import run_in_threadpool
+
+    # ── Validate category / subcategory ──────────────────────────────────
+    if category not in CATEGORIES:
+        raise HTTPException(status_code=400, detail=f"Unknown category '{category}'.")
+    if subcategory not in CATEGORIES[category]['subtypes']:
+        raise HTTPException(status_code=400, detail=f"Unknown subcategory '{subcategory}' for category '{category}'.")
+
+    # ── Validate severity ─────────────────────────────────────────────────
+    if severity not in ('minor', 'serious', 'dangerous'):
+        raise HTTPException(status_code=400, detail="severity must be 'minor', 'serious', or 'dangerous'.")
+
+    # ── Validate affected ─────────────────────────────────────────────────
+    affected_list = []
+    if affected:
+        try:
+            affected_list = json.loads(affected)
+        except (json.JSONDecodeError, ValueError):
+            raise HTTPException(status_code=400, detail="affected must be a valid JSON array.")
+        invalid = [k for k in affected_list if k not in AFFECTED_ALLOWED]
+        if invalid:
+            raise HTTPException(status_code=400, detail=f"Invalid affected keys: {invalid}. Allowed: {sorted(AFFECTED_ALLOWED)}")
+
+    # ── Validate lat/lng range ────────────────────────────────────────────
+    if not (-90 <= lat <= 90):
+        raise HTTPException(status_code=400, detail="lat must be between -90 and 90.")
+    if not (-180 <= lng <= 180):
+        raise HTTPException(status_code=400, detail="lng must be between -180 and 180.")
+
+    # ── Validate description / landmark lengths ───────────────────────────
+    if description and len(description) > 500:
+        raise HTTPException(status_code=400, detail="description must be 500 characters or fewer.")
+    if landmark and len(landmark) > 120:
+        raise HTTPException(status_code=400, detail="landmark must be 120 characters or fewer.")
+
+    # ── Collect photos ────────────────────────────────────────────────────
+    ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
+    MAX_BYTES = 5 * 1024 * 1024
+
+    raw_photos = [p for p in [photo, photo_2, photo_3] if p is not None and p.filename]
+    if len(raw_photos) < 1:
+        raise HTTPException(status_code=400, detail="At least one photo is required.")
+    if len(raw_photos) > 3:
+        raise HTTPException(status_code=400, detail="A maximum of 3 photos is allowed.")
+
+    # Read and validate each photo
+    photo_bytes_list = []
+    for p in raw_photos:
+        raw = await p.read()
+        if len(raw) > MAX_BYTES:
+            raise HTTPException(status_code=400, detail=f"Photo too large. Maximum size is 5 MB (got {len(raw) // 1024} KB).")
+        declared_ct = (p.content_type or "").lower().split(";")[0].strip()
+        if declared_ct not in ALLOWED_TYPES:
+            raise HTTPException(status_code=400, detail=f"Unsupported file type '{declared_ct}'. Allowed: JPEG, PNG, WEBP.")
+        photo_bytes_list.append(raw)
+
+    # ── Process and upload all photos (atomic) ────────────────────────────
+    uploaded_urls = []
+    for raw_bytes in photo_bytes_list:
+        try:
+            clean = await run_in_threadpool(process_photo, raw_bytes)
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Could not process photo: {e}")
+        try:
+            url = await run_in_threadpool(upload_photo, clean, "image/jpeg")
+            uploaded_urls.append(url)
+        except Exception as e:
+            # Rollback: delete already-uploaded photos
+            for already_url in uploaded_urls:
+                try:
+                    delete_photo(already_url)
+                except Exception:
+                    pass
+            raise HTTPException(status_code=502, detail="Photo upload failed. Please try again.")
+
+    photo_url_main = uploaded_urls[0]
+    extra_photo_urls_val = json.dumps(uploaded_urls[1:]) if len(uploaded_urls) > 1 else None
+
+    # ── Derive damage_type for backward compat ────────────────────────────
+    damage_type = _REVERSE_LEGACY_MAP.get((category, subcategory))
+    if damage_type is None:
+        damage_type = category
+
+    # ── Reverse geocode fallback ──────────────────────────────────────────
+    resolved_area_name = area_name if area_name and area_name.strip() else None
+    resolved_area_name_ne = area_name_ne if area_name_ne and area_name_ne.strip() else None
+    if not resolved_area_name:
+        try:
+            from core.geocode import reverse_geocode
+            geo_en, geo_ne = await run_in_threadpool(reverse_geocode, lat, lng)
+            resolved_area_name = geo_en
+            resolved_area_name_ne = geo_ne
+        except Exception as geo_err:
+            print(f"[Geocode] Reverse geocode failed (non-fatal): {geo_err}")
+
+    # ── Build title ───────────────────────────────────────────────────────
+    cat_label = CATEGORIES[category]['label']
+    sub_label = subcategory.replace('_', ' ').title()
+    title = f"{cat_label}: {sub_label}"
+
+    # ── Map v2 severity to storage value ──────────────────────────────────
+    # Keep as plain string; column is String(20)
+    # 'minor'/'serious'/'dangerous' stored directly for new reports
+    severity_stored = severity
+
+    # ── Build report row ──────────────────────────────────────────────────
+    report = Report(
+        title=title,
+        description=description,
+        latitude=lat,
+        longitude=lng,
+        address=None,
+        area_name=resolved_area_name,
+        area_name_ne=resolved_area_name_ne,
+        severity=severity_stored,
+        status=StatusEnum.pending,
+        damage_type=damage_type,
+        photo_url=photo_url_main,
+        after_photo_url=None,
+        upvotes=0,
+        ai_confidence=None,
+        category=category,
+        subcategory=subcategory,
+        affected=json.dumps(affected_list) if affected_list else None,
+        reporter_id=current_user.id,
+        is_anonymous=(is_anonymous or "false").lower() == "true",
+        landmark=landmark[:120] if landmark else None,
+        extra_photo_urls=extra_photo_urls_val,
+        ai_category=ai_category,
+        ai_subcategory=ai_subcategory,
+    )
+    db.add(report)
+    db.commit()
+    db.refresh(report)
+
+    # ── Notify the reporter ───────────────────────────────────────────────
+    try:
+        create_notification(db, current_user.id, report.id, "report_submitted",
+                            "✅ Your report was submitted successfully.")
+        db.commit()
+    except Exception as notif_err:
+        print(f"[Notification] Post-save notification failed (non-fatal): {notif_err}")
+
+    return report
+
+
 @router.delete("/{report_id}", status_code=200)
 def delete_report(
     report_id: int,
@@ -481,6 +757,7 @@ def delete_report(
     # Stash photo URLs before deleting the row
     photo_url       = report.photo_url
     after_photo_url = report.after_photo_url
+    extra_photo_urls_raw = report.extra_photo_urls
 
     # Manually remove related rows that don't cascade via SQLAlchemy
     db.query(Upvote).filter(Upvote.report_id == report_id).delete()
@@ -493,5 +770,11 @@ def delete_report(
     # Delete stored photos (errors logged, never raised)
     delete_photo(photo_url)
     delete_photo(after_photo_url)
+    if extra_photo_urls_raw:
+        try:
+            for url in json.loads(extra_photo_urls_raw):
+                delete_photo(url)
+        except Exception as e:
+            print(f"[Storage] delete extra photos failed (non-fatal): {e}")
 
     return {"message": "Report deleted successfully"}
