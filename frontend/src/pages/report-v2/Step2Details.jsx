@@ -183,7 +183,7 @@ export default function Step2Details() {
           step={2}
           title={t('reportAnIssue')}
           onClose={onXClick}
-          onBack={() => navigate('/report/v2')}
+          onBack={() => navigate('/report/new')}
           ariaLabel={t('discardReport')}
         />
       }
@@ -202,7 +202,7 @@ export default function Step2Details() {
           )}
           <button
             disabled={!canProceed}
-            onClick={() => navigate('/report/v2/location')}
+            onClick={() => navigate('/report/new/location')}
             className="w-full min-h-[48px] rounded-2xl bg-sadak-green text-white font-bold text-base disabled:opacity-40 disabled:cursor-not-allowed active:bg-sadak-dark-green transition-colors"
           >
             {t('nextLocation')}

@@ -14,7 +14,7 @@ import DiscardDialog from './DiscardDialog'
  * Report wizard (v2) — Step 1: Photo + AI suggestion.
  *
  * The old /report/new form is untouched; this is a new flow at
- * /report/v2. Photos (max 3, compressed) and the AI result live in
+ * /report/new. Photos (max 3, compressed) and the AI result live in
  * ReportWizardContext so later steps can use them.
  */
 
@@ -269,7 +269,7 @@ export default function Step1Photo() {
         footer={
           <button
             disabled={!canProceed}
-            onClick={() => navigate('/report/v2/details')}
+            onClick={() => navigate('/report/new/details')}
             className="w-full min-h-[48px] rounded-2xl bg-sadak-green text-white font-bold text-base disabled:opacity-40 disabled:cursor-not-allowed active:bg-sadak-dark-green transition-colors"
           >
             {aiResult?.category != null ? t('useSuggestion') : t('next')}

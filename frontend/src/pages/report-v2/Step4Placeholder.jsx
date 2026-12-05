@@ -12,8 +12,8 @@ export default function Step4Placeholder() {
         <WizardHeader
           step={4}
           title="Review"
-          onBack={() => navigate('/report/v2/location')}
-          onClose={() => navigate('/report/v2')}
+          onBack={() => navigate('/report/new/location')}
+          onClose={() => navigate('/report/new')}
           ariaLabel="Step 4 of 4"
         />
       }

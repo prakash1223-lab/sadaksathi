@@ -19,7 +19,7 @@ export default function Step3Placeholder() {
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-sadak-card">
         <div className="relative flex items-center justify-between px-4 py-3 min-h-[44px]">
           <button
-            onClick={() => navigate('/report/v2/details')}
+            onClick={() => navigate('/report/new/details')}
             aria-label="Back"
             className="w-11 h-11 -ml-1 flex items-center justify-center rounded-full text-sadak-muted active:bg-sadak-bg transition-colors"
           >

@@ -81,10 +81,10 @@ function GuestRoute({ children }) {
 }
 
 // Pages with their own full-screen layout (no shared Navbar)
-// /report/v2* is the new wizard — full-screen, no Navbar or BottomNav.
+// /report/new* is the new wizard — full-screen, no Navbar or BottomNav.
 const STANDALONE = ['/login', '/register', '/map', '/admin', '/', '/my-reports']
 const isStandalone = (pathname) =>
-  STANDALONE.includes(pathname) || pathname.startsWith('/report/v2')
+  STANDALONE.includes(pathname) || pathname.startsWith('/report/new')
 
 export default function App() {
   const location = useLocation()
@@ -106,11 +106,11 @@ export default function App() {
         <Route path="/login"    element={<GuestRoute><Login /></GuestRoute>} />
         <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
 
-        {/* Report wizard v2 — new 4-step flow (old /report/new form is untouched).
-            A single ReportWizardProvider wraps the whole wizard so photos and
-            the AI result survive navigation between the steps. */}
+        {/* Report wizard (new 4-step flow). A single ReportWizardProvider wraps
+            the whole wizard so photos and the AI result survive navigation between
+            the steps. /report/v2 redirects here for backwards compatibility. */}
         <Route
-          path="/report/v2"
+          path="/report/new"
           element={
             <ReportWizardProvider>
               <Outlet />
@@ -123,8 +123,14 @@ export default function App() {
           <Route path="review" element={<ProtectedRoute><Step4Review /></ProtectedRoute>} />
         </Route>
 
+        {/* Redirect old wizard URL so bookmarks and old links still work */}
+        <Route path="/report/v2" element={<Navigate to="/report/new" replace />} />
+        <Route path="/report/v2/details" element={<Navigate to="/report/new/details" replace />} />
+        <Route path="/report/v2/location" element={<Navigate to="/report/new/location" replace />} />
+        <Route path="/report/v2/review" element={<Navigate to="/report/new/review" replace />} />
+
         {/* Protected */}
-        <Route path="/report/new" element={<ProtectedRoute><ReportForm /></ProtectedRoute>} />
+        <Route path="/report/legacy" element={<ProtectedRoute><ReportForm /></ProtectedRoute>} />
         <Route path="/profile"    element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/my-reports" element={<ProtectedRoute><MyReports /></ProtectedRoute>} />
         <Route path="/settings"   element={<ProtectedRoute><Settings /></ProtectedRoute>} />

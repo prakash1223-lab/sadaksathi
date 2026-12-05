@@ -139,10 +139,10 @@ export default function Step3Location() {
     const [la, ln] = center
     setLocation({ lat: la, lng: ln, accuracy, area_name: areaName, area_name_ne: areaNameNe })
     saveLandmark(landmark)
-    navigate('/report/v2/review')
+    navigate('/report/new/review')
   }
 
-  const handleBack = () => navigate('/report/v2/details')
+  const handleBack = () => navigate('/report/new/details')
   const handleClose = () => setShowDiscard(true)
 
   const handleUpvote = async (report) => {
@@ -301,7 +301,7 @@ export default function Step3Location() {
 
       {showDiscard && (
         <DiscardDialog
-          onDiscard={() => { resetWizard(); navigate('/report/v2') }}
+          onDiscard={() => { resetWizard(); navigate('/report/new') }}
           onKeep={() => setShowDiscard(false)}
           t={t}
         />

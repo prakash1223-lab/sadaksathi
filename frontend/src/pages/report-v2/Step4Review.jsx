@@ -123,7 +123,7 @@ export default function Step4Review() {
         <WizardHeader
           step={4}
           title={t('reportAnIssue')}
-          onBack={() => navigate('/report/v2/location')}
+          onBack={() => navigate('/report/new/location')}
           onClose={() => setShowDiscard(true)}
           ariaLabel="Step 4 of 4"
         />
@@ -204,19 +204,19 @@ export default function Step4Review() {
         {/* Edit links */}
         <div className="flex gap-3 mt-3 pt-3 border-t border-sadak-card">
           <button
-            onClick={() => navigate('/report/v2')}
+            onClick={() => navigate('/report/new')}
             className="text-sadak-green text-xs underline"
           >
             {t('edit')} photo
           </button>
           <button
-            onClick={() => navigate('/report/v2/details')}
+            onClick={() => navigate('/report/new/details')}
             className="text-sadak-green text-xs underline"
           >
             {t('edit')} details
           </button>
           <button
-            onClick={() => navigate('/report/v2/location')}
+            onClick={() => navigate('/report/new/location')}
             className="text-sadak-green text-xs underline"
           >
             {t('edit')} location
@@ -258,7 +258,13 @@ export default function Step4Review() {
       {/* Emergency banner */}
       <div className="mt-4 flex items-start gap-3 bg-red-50 border border-red-200 rounded-2xl p-4">
         <AlertTriangle size={16} className="text-red-500 mt-0.5 shrink-0" />
-        <p className="text-xs text-red-700 leading-relaxed">{t('emergencyBanner')}</p>
+        <p className="text-xs text-red-700 leading-relaxed">
+          {lang === 'ne' ? (
+            <>कोही अहिले खतरामा छ? पहिले प्रहरी <strong>१००</strong>, दमकल <strong>१०१</strong> वा एम्बुलेन्स <strong>१०२</strong> लाई फोन गर्नुहोस्। SadakSathi आपतकालीन सेवा होइन।</>
+          ) : (
+            <>Someone in danger right now? Call Police <strong>100</strong>, Fire <strong>101</strong> or Ambulance <strong>102</strong> first. SadakSathi isn&apos;t an emergency service.</>
+          )}
+        </p>
       </div>
 
       {/* Disclaimer */}
@@ -266,7 +272,7 @@ export default function Step4Review() {
 
       {showDiscard && (
         <DiscardDialog
-          onDiscard={() => { resetWizard(); navigate('/report/v2') }}
+          onDiscard={() => { resetWizard(); navigate('/report/new') }}
           onKeep={() => setShowDiscard(false)}
           t={t}
         />

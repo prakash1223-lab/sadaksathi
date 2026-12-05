@@ -1,5 +1,5 @@
 /**
- * WizardLayout — shared layout wrapper for all /report/v2 steps.
+ * WizardLayout — shared layout wrapper for all /report/new steps.
  *
  * Mobile  : full-screen, fixed footer at bottom of viewport.
  * Desktop : centered 640 px white card, footer in-card (not fixed).
