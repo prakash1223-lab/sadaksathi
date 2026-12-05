@@ -63,7 +63,7 @@ class ReportOut(BaseModel):
     address: Optional[str]
     area_name: Optional[str]
     area_name_ne: Optional[str]
-    severity: SeverityEnum
+    severity: str          # str not SeverityEnum: v2 reports store 'dangerous'/'serious'/'minor'; old store 'high'/'medium'/'low'
     status: StatusEnum
     damage_type: Optional[str]
     category: Optional[str]
@@ -164,7 +164,6 @@ async def describe_report(
 
 
 @router.get("", response_model=List[ReportOut])
-@ip_limiter.limit("120/minute")
 def list_reports(
     request: Request,
     status: Optional[StatusEnum] = None,
@@ -313,7 +312,6 @@ async def get_nearby_reports(
 
 
 @router.get("/{report_id}", response_model=ReportOut)
-@ip_limiter.limit("120/minute")
 def get_report(
     request: Request,
     report_id: int,

@@ -58,15 +58,13 @@ def get_current_admin(user=Depends(get_current_user)):
 
 
 def get_optional_user(
-    request: Request,
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False)),
     db: Session = Depends(get_db),
 ):
     """Return the current user if a valid Bearer token is provided, otherwise None."""
-    from fastapi.security import HTTPBearer as _HTTPBearer
-    auth_header = request.headers.get("Authorization", "")
-    if not auth_header.startswith("Bearer "):
+    if not credentials:
         return None
-    token = auth_header[len("Bearer "):].strip()
+    token = credentials.credentials
     if not token:
         return None
     payload = decode_token(token)
