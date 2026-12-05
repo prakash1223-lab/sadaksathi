@@ -384,6 +384,7 @@ export default function MapView() {
   // Bbox fetch when map moves
   const handleBoundsChange = useCallback((bounds) => {
     if (!bounds) return
+    setBounds(bounds)
     const ne = bounds.getNorthEast()
     const sw = bounds.getSouthWest()
     getReportsByBbox(

@@ -66,6 +66,9 @@ class ReportOut(BaseModel):
     severity: SeverityEnum
     status: StatusEnum
     damage_type: Optional[str]
+    category: Optional[str]
+    subcategory: Optional[str]
+    is_anonymous: bool
     photo_url: Optional[str]
     after_photo_url: Optional[str]
     upvotes: int
@@ -203,6 +206,9 @@ def list_reports(
             severity=report.severity,
             status=report.status,
             damage_type=report.damage_type,
+            category=report.category,
+            subcategory=report.subcategory,
+            is_anonymous=bool(getattr(report, 'is_anonymous', False)),
             photo_url=report.photo_url,
             after_photo_url=report.after_photo_url,
             upvotes=report.upvotes,
@@ -330,6 +336,9 @@ def get_report(
         severity=report.severity,
         status=report.status,
         damage_type=report.damage_type,
+        category=report.category,
+        subcategory=report.subcategory,
+        is_anonymous=bool(getattr(report, 'is_anonymous', False)),
         photo_url=report.photo_url,
         after_photo_url=report.after_photo_url,
         upvotes=report.upvotes,
