@@ -143,6 +143,8 @@ export default function Step4Review() {
                 <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 {t('uploadingPhotos')}
               </>
+            ) : submitError ? (
+              t('tryAgain')
             ) : (
               <>
                 <Send size={18} />

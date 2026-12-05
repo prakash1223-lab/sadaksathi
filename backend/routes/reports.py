@@ -229,9 +229,15 @@ class HeatmapPoint(BaseModel):
 @router.get("/heatmap", response_model=List[HeatmapPoint])
 @ip_limiter.limit("120/minute")
 def get_heatmap(request: Request, db: Session = Depends(get_db)):
-    intensity_map = {SeverityEnum.low: 0.3, SeverityEnum.medium: 0.6, SeverityEnum.high: 1.0}
+    # Old reports store SeverityEnum values (low/medium/high);
+    # v2 reports store plain strings (minor/serious/dangerous).
+    intensity_map = {
+        SeverityEnum.low: 0.3, SeverityEnum.medium: 0.6, SeverityEnum.high: 1.0,
+        "low": 0.3, "medium": 0.6, "high": 1.0,
+        "minor": 0.3, "serious": 0.6, "dangerous": 1.0,
+    }
     reports = db.query(Report.latitude, Report.longitude, Report.severity).all()
-    return [{"lat": r.latitude, "lng": r.longitude, "intensity": intensity_map[r.severity]} for r in reports]
+    return [{"lat": r.latitude, "lng": r.longitude, "intensity": intensity_map.get(r.severity, 0.5)} for r in reports]
 
 
 @router.get("/nearby")
