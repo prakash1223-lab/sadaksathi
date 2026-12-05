@@ -52,14 +52,11 @@ export default function Landing() {
   return (
     <div
       className="min-h-screen bg-[#F7F6F1] font-['Plus_Jakarta_Sans']"
-      style={{
-        fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-        overflowX: 'clip', // safety net: kills any horizontal overflow without breaking sticky/fixed
-      }}
+      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
     >
       <Header onLangChange={setLang} />
 
-      <main className="pb-20 md:pb-0">
+      <main className="pb-20 md:pb-0" style={{ overflowX: 'hidden' }}>
         {/* Loading / error overlay for initial load */}
         {loading && slowWarn && (
           <div className="fixed inset-0 bg-white/80 z-40 flex items-center justify-center">
@@ -110,7 +107,7 @@ export default function Landing() {
               <MapPreview lang={lang} />
 
               {/* Reports + Contributors */}
-              <section className="py-8 md:py-16 bg-white overflow-hidden">
+              <section className="py-8 md:py-16 bg-white">
                 <div className="max-w-6xl mx-auto px-4">
                   <div className="grid md:grid-cols-3 gap-8">
                     <div className="md:col-span-2 min-w-0">
