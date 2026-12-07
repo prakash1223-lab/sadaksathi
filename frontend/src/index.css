@@ -9,9 +9,9 @@
      Map sheet            : 1050   (above Leaflet, below nav)
      Map controls         : 1060   (above sheet, below nav)
      BottomNav            : 1100   (always on top, "+" button visible)
-   --nav-h is used by the map sheet to know exactly where to stop.         */
+   --nav-h matches BottomNav h-16 (64px). Used by map sheet bottom offset.  */
 :root {
-  --nav-h: calc(64px + env(safe-area-inset-bottom, 0px));
+  --nav-h: 64px;
 }
 
 /* Leaflet z-index fix inside modals */
