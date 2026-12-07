@@ -32,7 +32,6 @@ async def reverse_geocode_endpoint(
 
 
 @router.get("/search")
-@ip_limiter.limit("60/minute")
 async def forward_geocode_search(
     request: Request,
     q: str = Query(..., min_length=1, max_length=200),

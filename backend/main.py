@@ -104,6 +104,10 @@ async def startup():
                 "ALTER TABLE reports ADD COLUMN IF NOT EXISTS extra_photo_urls TEXT",
                 "ALTER TABLE reports ADD COLUMN IF NOT EXISTS ai_category VARCHAR(50)",
                 "ALTER TABLE reports ADD COLUMN IF NOT EXISTS ai_subcategory VARCHAR(50)",
+                # Feature: wizard v2 — category taxonomy columns
+                "ALTER TABLE reports ADD COLUMN IF NOT EXISTS category VARCHAR(50)",
+                "ALTER TABLE reports ADD COLUMN IF NOT EXISTS subcategory VARCHAR(50)",
+                "ALTER TABLE reports ADD COLUMN IF NOT EXISTS affected VARCHAR(255)",
             ]
             for sql in migrations:
                 try:
