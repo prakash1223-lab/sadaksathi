@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Bottom nav height CSS variable ─────────────────────────────────────────
+   z-index ladder (mobile):
+     Leaflet tiles/panes  : 1–400
+     Leaflet popups       : 700–1000
+     Map sheet            : 1050   (above Leaflet, below nav)
+     Map controls         : 1060   (above sheet, below nav)
+     BottomNav            : 1100   (always on top, "+" button visible)
+   --nav-h is used by the map sheet to know exactly where to stop.         */
+:root {
+  --nav-h: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
 /* Leaflet z-index fix inside modals */
 .leaflet-container {
   z-index: 1;

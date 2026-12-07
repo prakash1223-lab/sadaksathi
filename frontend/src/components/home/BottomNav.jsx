@@ -36,7 +36,9 @@ export default function BottomNav() {
     }`
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-[#E5E3DA] md:hidden">
+    <nav
+      className="fixed bottom-0 left-0 right-0 z-[1100] bg-white border-t border-[#E5E3DA] md:hidden"
+    >
       <div className="w-full flex items-end justify-around px-2 pb-safe overflow-hidden">
         {/* Home — public */}
         <Link to="/" className={itemClass('/')}>
@@ -53,7 +55,7 @@ export default function BottomNav() {
         {/* Report — protected; raised center button */}
         <button
           onClick={() => goProtected('/report/new')}
-          className="relative -top-4 w-14 h-14 rounded-full bg-[#15803D] text-white flex items-center justify-center shadow-xl hover:bg-[#14532D] transition-colors"
+          className="relative -top-4 w-14 h-14 rounded-full bg-[#15803D] text-white flex items-center justify-center shadow-xl hover:bg-[#14532D] transition-colors ring-4 ring-white"
           aria-label="Report an issue"
         >
           <Plus size={24} />

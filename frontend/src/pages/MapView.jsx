@@ -556,12 +556,12 @@ export default function MapView() {
     dragStartY.current = null
   }
 
-  // Bottom nav height (mobile) — must match BottomNav.jsx
+  // Bottom nav height — kept in sync with BottomNav.jsx via the CSS var --nav-h
+  // which includes env(safe-area-inset-bottom). Fallback 64px for JS calculations.
   const BOTTOM_NAV_H = 64
+  const NAV_H_CSS = 'var(--nav-h, 64px)'
 
   const sheetHeightPx = { peek: 200, half: '50vh', full: '90vh' }[sheetHeight]
-  // Computed sheet top position above nav
-  const sheetBottom = BOTTOM_NAV_H
 
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
@@ -928,8 +928,8 @@ export default function MapView() {
           {/* ── Mobile My Location button — above sheet, above bottom nav ── */}
           <button
             onClick={locateMe}
-            className="md:hidden absolute z-[450] right-3 w-10 h-10 flex items-center justify-center bg-white border border-[#E5E3DA] shadow-md text-[#4B5563] rounded-xl transition-all"
-            style={{ bottom: `calc(${typeof sheetHeightPx === 'number' ? sheetHeightPx + 'px' : sheetHeightPx} + ${BOTTOM_NAV_H}px + 12px)` }}
+            className="md:hidden absolute z-[1060] right-3 w-10 h-10 flex items-center justify-center bg-white border border-[#E5E3DA] shadow-md text-[#4B5563] rounded-xl transition-all"
+            style={{ bottom: `calc(${typeof sheetHeightPx === 'number' ? sheetHeightPx + 'px' : sheetHeightPx} + ${NAV_H_CSS} + 12px)` }}
             title="My location"
           >
             <Navigation size={16} />
@@ -941,7 +941,7 @@ export default function MapView() {
       {mobileFiltersOpen && (
         <div className="md:hidden fixed inset-0 z-[3000] flex flex-col justify-end">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileFiltersOpen(false)} />
-          <div className="relative bg-white rounded-t-3xl px-4 pb-8 pt-5" style={{ marginBottom: BOTTOM_NAV_H }}>
+          <div className="relative bg-white rounded-t-3xl px-4 pb-8 pt-5" style={{ marginBottom: NAV_H_CSS }}>
             <div className="flex items-center justify-between mb-4">
               <p className="font-bold text-[#17231C]">{lang === 'np' ? 'फिल्टर' : 'Filters'}</p>
               <button onClick={() => setMobileFiltersOpen(false)}>
@@ -997,9 +997,9 @@ export default function MapView() {
       {/* ═══ MOBILE REPORT-LIST BOTTOM SHEET ═══ */}
       <div
         ref={sheetRef}
-        className="md:hidden fixed left-0 right-0 z-[400] bg-white rounded-t-2xl shadow-2xl sheet-transition"
+        className="md:hidden fixed left-0 right-0 z-[1050] bg-white rounded-t-2xl shadow-2xl sheet-transition"
         style={{
-          bottom: BOTTOM_NAV_H,
+          bottom: NAV_H_CSS,
           height: typeof sheetHeightPx === 'number' ? `${sheetHeightPx}px` : sheetHeightPx,
         }}
       >
