@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import api from '../api/client'
 import { useSettings } from '../context/SettingsContext'
@@ -51,7 +51,7 @@ export default function Landing() {
 
   return (
     <div
-      className="min-h-screen bg-[#F7F6F1] font-['Plus_Jakarta_Sans']"
+      className="min-h-screen bg-[#FAFAF8] font-['Plus_Jakarta_Sans']"
       style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
     >
       <Header onLangChange={setLang} />
@@ -61,14 +61,14 @@ export default function Landing() {
         {loading && slowWarn && (
           <div className="fixed inset-0 bg-white/80 z-40 flex items-center justify-center">
             <div className="text-center px-6">
-              <div className="w-10 h-10 rounded-full border-4 border-[#15803D] border-t-transparent animate-spin mx-auto mb-4" />
-              <p className="font-semibold text-[#14532D] mb-1">
-                {t('Waking up the server…', 'सर्भर सुरु हुँदैछ…')}
+              <div className="w-10 h-10 rounded-full border-4 border-[#C2410C] border-t-transparent animate-spin mx-auto mb-4" />
+              <p className="font-semibold text-[#111111] mb-1">
+                {t('Waking up the server�', '????? ???? ??????�')}
               </p>
               <p className="text-sm text-[#4B5563]">
                 {t(
                   'This can take up to a minute on the free tier.',
-                  'यसमा एक मिनेटसम्म लाग्न सक्छ।'
+                  '???? ?? ????????? ????? ?????'
                 )}
               </p>
             </div>
@@ -77,21 +77,21 @@ export default function Landing() {
 
         {error && (
           <div className="max-w-md mx-auto px-4 mt-16 text-center">
-            <p className="font-semibold text-[#14532D] mb-2">
-              {t('Could not load page data.', 'पेज डेटा लोड गर्न सकिएन।')}
+            <p className="font-semibold text-[#111111] mb-2">
+              {t('Could not load page data.', '??? ???? ??? ???? ??????')}
             </p>
             <p className="text-sm text-[#4B5563] mb-4">
               {t(
                 'The server may be starting up. Please try again.',
-                'सर्भर सुरु हुँदैछ होला। पुनः प्रयास गर्नुहोस्।'
+                '????? ???? ?????? ????? ???? ?????? ??????????'
               )}
             </p>
             <button
               onClick={fetchStats}
-              className="inline-flex items-center gap-2 bg-[#15803D] text-white font-semibold px-5 py-3 rounded-xl min-h-[44px] hover:bg-[#14532D] transition-colors"
+              className="inline-flex items-center gap-2 bg-[#C2410C] text-white font-semibold px-5 py-3 rounded-xl min-h-[44px] hover:bg-[#111111] transition-colors"
             >
               <RefreshCw size={16} />
-              {t('Retry', 'पुनः प्रयास')}
+              {t('Retry', '???? ??????')}
             </button>
           </div>
         )}

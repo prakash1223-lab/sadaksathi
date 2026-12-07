@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { MapPin } from 'lucide-react'
 import { getPhotoUrl } from '../../utils/photo'
 import { timeAgo } from '../../utils/time'
+import { STATUS_BADGE, STATUS_COLOR } from '../../constants/status'
 
 // Human-readable damage labels — same map as Hero.jsx
 const DAMAGE_LABELS = {
@@ -50,12 +51,7 @@ function formatLocation(report, lang) {
 
 function StatusPill({ status, lang }) {
   const t = (en, ne) => lang === 'ne' ? ne : en
-  const map = {
-    pending:     { bg: '#FDE7E5', text: '#8A1C12', en: 'Open',        ne: 'खुला' },
-    in_progress: { bg: '#FFF1CC', text: '#7A5200', en: 'In progress', ne: 'प्रगतिमा' },
-    fixed:       { bg: '#E3F1E6', text: '#14532D', en: 'Fixed',       ne: 'समाधान' },
-  }
-  const s = map[status] || map.pending
+  const s = STATUS_BADGE[status] || STATUS_BADGE.pending
   return (
     <span
       className="text-xs font-semibold px-2 py-0.5 rounded-full"
@@ -77,7 +73,7 @@ function ReportCard({ report, mode, lang, mobilePhoto = false }) {
 
   return (
     <button
-      className="w-full text-left bg-white border border-[#E5E3DA] rounded-2xl overflow-hidden hover:shadow-md transition-shadow"
+      className="w-full text-left bg-white border border-[#E4E2DD] rounded-2xl overflow-hidden hover:shadow-md transition-shadow"
       onClick={() => navigate(`/reports/${report.id}`)}
     >
       {photo && (
@@ -89,13 +85,13 @@ function ReportCard({ report, mode, lang, mobilePhoto = false }) {
         />
       )}
       {!photo && (
-        <div className={`${placeholderClass} bg-[#D1E8D5] flex items-center justify-center`}>
-          <MapPin size={28} className="text-[#15803D] opacity-40" />
+        <div className={`${placeholderClass} bg-[#F4ECE6] flex items-center justify-center`}>
+          <MapPin size={28} className="text-[#C2410C] opacity-40" />
         </div>
       )}
       <div className="p-3">
         <div className="flex items-start justify-between gap-2 mb-1">
-          <p className="text-sm font-bold text-[#14532D] leading-snug">
+          <p className="text-sm font-bold text-[#111111] leading-snug">
             {formatDamageType(report.damage_type, lang)}
           </p>
           <StatusPill status={report.status} lang={lang} />
@@ -103,7 +99,7 @@ function ReportCard({ report, mode, lang, mobilePhoto = false }) {
         {/* Location — truncated to 1 line */}
         <p className="text-xs text-[#4B5563] truncate mb-1">{location}</p>
         {mode === 'fixed' ? (
-          <p className="text-xs text-[#15803D] font-medium">
+          <p className="text-xs font-medium" style={{ color: STATUS_COLOR.fixed }}>
             {report.days_to_fix != null
               ? `${t('Fixed in', 'समाधान भयो')} ${Number(report.days_to_fix).toFixed(1)}d`
               : t('Fixed', 'समाधान')}
@@ -161,7 +157,7 @@ export default function ReportTabs({ stats, lang }) {
 
   return (
     <div>
-      <h2 className="text-xl font-bold text-[#14532D] mb-1 font-['Plus_Jakarta_Sans']">
+      <h2 className="text-xl font-bold text-[#111111] mb-1 font-['Plus_Jakarta_Sans']">
         {t('Reports', 'रिपोर्टहरू')}
       </h2>
       <p className="text-sm text-[#4B5563] mb-4 min-h-[2.5rem]">
@@ -169,14 +165,14 @@ export default function ReportTabs({ stats, lang }) {
       </p>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 bg-[#F7F6F1] rounded-xl mb-5 border border-[#E5E3DA]">
+      <div className="flex gap-1 p-1 bg-[#FAFAF8] rounded-xl mb-5 border border-[#E4E2DD]">
         {tabs.map(tab => (
           <button
             key={tab.key}
             onClick={() => setActive(tab.key)}
             className="flex-1 text-xs font-semibold py-1.5 rounded-lg transition-colors min-h-[36px]"
             style={{
-              background: active === tab.key ? '#15803D' : 'transparent',
+              background: active === tab.key ? '#C2410C' : 'transparent',
               color: active === tab.key ? 'white' : '#4B5563',
             }}
           >

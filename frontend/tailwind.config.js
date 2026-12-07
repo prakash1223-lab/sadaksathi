@@ -5,23 +5,24 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: '#fef3f2',
-          100: '#fde8e7',
-          500: '#e53e3e',
-          600: '#c53030',
-          700: '#9b2c2c',
-        },
         sadak: {
-          bg: '#F7F6F1',
-          card: '#E5E3DA',
-          text: '#17231C',
+          // Brand (was green #15803D family) — never used for a status
+          brand: '#C2410C',
+          'brand-dark': '#111111',
+          ink: '#111111',
+          bg: '#FAFAF8',
+          border: '#E4E2DD',
+          'brand-tint': '#F4ECE6',
+          'brand-tint-2': '#E4D9CE',
+          accent: '#E8590C', // logo dot / highlights only
           muted: '#4B5563',
-          green: '#15803D',
-          'dark-green': '#14532D',
-          marigold: '#E0A100',
-        }
-      }
+          // Status colors — must stay independent of brand tokens
+          // Open red / In progress yellow / Fixed green (map pins, badges, legend, filters)
+          'status-open': '#B42318',
+          'status-progress': '#E0A100',
+          'status-fixed': '#15803D',
+        },
+      },
     },
   },
   plugins: [],

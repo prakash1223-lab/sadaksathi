@@ -4,17 +4,17 @@ export default function Footer({ lang }) {
   const t = (en, ne) => lang === 'ne' ? ne : en
 
   return (
-    <footer className="bg-white border-t border-[#E5E3DA] py-10 pb-28 md:pb-10">
+    <footer className="bg-white border-t border-[#E4E2DD] py-10 pb-28 md:pb-10">
       <div className="max-w-6xl mx-auto px-4">
         {/* Top row: logo + links */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 mb-6">
           {/* Logo + tagline */}
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-7 h-7 rounded-lg bg-[#15803D] flex items-center justify-center">
+              <span className="w-7 h-7 rounded-lg bg-[#C2410C] flex items-center justify-center">
                 <Mountain size={14} className="text-white" />
               </span>
-              <span className="font-bold text-[#14532D] text-sm">
+              <span className="font-bold text-[#111111] text-sm">
                 SadakSathi{' '}
                 <span className="font-['Mukta'] text-[#4B5563] font-normal">सडक साथी</span>
               </span>
@@ -29,20 +29,20 @@ export default function Footer({ lang }) {
 
           {/* Links */}
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#4B5563]">
-            <a href="#" className="hover:text-[#15803D] transition-colors">
+            <a href="#" className="hover:text-[#C2410C] transition-colors">
               {t('About', 'हाम्रोबारे')}
             </a>
-            <a href="#" className="hover:text-[#15803D] transition-colors">
+            <a href="#" className="hover:text-[#C2410C] transition-colors">
               {t('Contact', 'सम्पर्क')}
             </a>
-            <a href="#" className="hover:text-[#15803D] transition-colors">
+            <a href="#" className="hover:text-[#C2410C] transition-colors">
               {t('Privacy policy', 'गोपनीयता नीति')}
             </a>
             <a
               href="https://github.com/prakash1223-lab/sadaksathi"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[#15803D] transition-colors"
+              className="hover:text-[#C2410C] transition-colors"
             >
               GitHub
             </a>
@@ -50,7 +50,7 @@ export default function Footer({ lang }) {
         </div>
 
         {/* Bottom row: copyright + photo credit */}
-        <div className="pt-5 border-t border-[#E5E3DA] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+        <div className="pt-5 border-t border-[#E4E2DD] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <p className="text-xs text-[#4B5563]">
             © {new Date().getFullYear()} SadakSathi
           </p>
@@ -61,7 +61,7 @@ export default function Footer({ lang }) {
               href="https://unsplash.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-[#15803D] transition-colors"
+              className="underline hover:text-[#C2410C] transition-colors"
             >
               Unsplash
             </a>

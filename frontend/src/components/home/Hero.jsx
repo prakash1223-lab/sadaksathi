@@ -3,6 +3,7 @@ import { MapPin, Zap, CheckCircle, ArrowRight, ThumbsUp } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { getPhotoUrl } from '../../utils/photo'
 import { timeAgo } from '../../utils/time'
+import { STATUS_BADGE, STATUS_COLOR } from '../../constants/status'
 
 const t = (lang, en, ne) => lang === 'ne' ? ne : en
 
@@ -55,18 +56,13 @@ function formatDamageType(raw, lang) {
 }
 
 function StatusPill({ status, lang }) {
-  const map = {
-    pending:     { bg: '#FDE7E5', text: '#8A1C12', en: 'Open',        ne: 'खुला' },
-    in_progress: { bg: '#FFF1CC', text: '#7A5200', en: 'In progress', ne: 'प्रगतिमा' },
-    fixed:       { bg: '#E3F1E6', text: '#14532D', en: 'Fixed',       ne: 'समाधान' },
-  }
-  const s = map[status] || map.pending
+  const s = STATUS_BADGE[status] || STATUS_BADGE.pending
   return (
     <span
       className="text-xs font-semibold px-2 py-0.5 rounded-full"
       style={{ background: s.bg, color: s.text }}
     >
-      {t(lang, s.en, s.ne)}
+      {lang === 'ne' ? s.ne : s.en}
     </span>
   )
 }
@@ -79,7 +75,7 @@ function ProgressBar({ status }) {
         <div
           key={i}
           className="h-1 flex-1 rounded-full"
-          style={{ background: i < filled ? '#15803D' : '#E5E3DA' }}
+          style={{ background: i < filled ? STATUS_COLOR.fixed : '#E4E2DD' }}
         />
       ))}
     </div>
@@ -94,28 +90,28 @@ export default function Hero({ stats, lang }) {
   const goReport = () => navigate(isLoggedIn ? '/report/new' : '/login')
 
   return (
-    <section className="relative bg-[#F7F6F1] overflow-hidden">
+    <section className="relative bg-[#FAFAF8] overflow-hidden">
       <div className="max-w-6xl mx-auto px-4 pt-14 pb-16 md:pb-32 grid md:grid-cols-2 gap-10 md:gap-16 items-center">
         {/* Left column */}
         <div>
           {/* Pill */}
-          <div className="inline-flex items-center gap-1.5 bg-white border border-[#E5E3DA] rounded-full px-3 py-1.5 text-xs font-medium text-[#4B5563] mb-6">
-            <MapPin size={12} className="text-[#15803D]" />
+          <div className="inline-flex items-center gap-1.5 bg-white border border-[#E4E2DD] rounded-full px-3 py-1.5 text-xs font-medium text-[#4B5563] mb-6">
+            <MapPin size={12} className="text-[#C2410C]" />
             Kathmandu Valley · <span className="font-['Mukta']">काठमाडौं उपत्यका</span>
           </div>
 
           {/* H1 — no extra spacing before periods */}
-          <h1 className="text-4xl sm:text-5xl font-extrabold text-[#14532D] leading-tight mb-3 font-['Plus_Jakarta_Sans'] tracking-tight">
+          <h1 className="text-4xl sm:text-5xl font-extrabold text-[#111111] leading-tight mb-3 font-['Plus_Jakarta_Sans'] tracking-tight">
             Report it.<br />
             Track it.<br />
             See it{' '}
-            <span className="relative inline-block" style={{ color: '#15803D' }}>
+            <span className="relative inline-block" style={{ color: '#C2410C' }}>
               fixed.
               <span
                 className="absolute left-0 w-full"
                 style={{
                   height: 3,
-                  background: '#E0A100',
+                  background: '#E8590C',
                   borderRadius: 2,
                   bottom: '-2px',
                   display: 'block',
@@ -138,14 +134,14 @@ export default function Hero({ stats, lang }) {
           <div className="flex flex-wrap gap-3 mb-5">
             <button
               onClick={goReport}
-              className="inline-flex items-center gap-2 bg-[#15803D] text-white font-semibold px-5 py-3 rounded-xl text-sm min-h-[44px] hover:bg-[#14532D] transition-colors"
+              className="inline-flex items-center gap-2 bg-[#C2410C] text-white font-semibold px-5 py-3 rounded-xl text-sm min-h-[44px] hover:bg-[#111111] transition-colors"
             >
               {t(lang, 'Report an issue', 'रिपोर्ट गर्नुहोस्')}
               <ArrowRight size={15} />
             </button>
             <button
               onClick={() => navigate('/map')}
-              className="inline-flex items-center gap-2 border border-[#15803D] text-[#15803D] font-semibold px-5 py-3 rounded-xl text-sm min-h-[44px] hover:bg-[#15803D]/5 transition-colors"
+              className="inline-flex items-center gap-2 border border-[#C2410C] text-[#C2410C] font-semibold px-5 py-3 rounded-xl text-sm min-h-[44px] hover:bg-[#C2410C]/5 transition-colors"
             >
               {t(lang, 'Explore the map', 'नक्सा हेर्नुहोस्')}
             </button>
@@ -159,7 +155,7 @@ export default function Hero({ stats, lang }) {
               'नेपाली र English',
             ].map(item => (
               <span key={item} className="flex items-center gap-1">
-                <CheckCircle size={12} className="text-[#15803D] shrink-0" />
+                <CheckCircle size={12} className="text-[#C2410C] shrink-0" />
                 {item}
               </span>
             ))}
@@ -183,19 +179,19 @@ export default function Hero({ stats, lang }) {
             {/* Fallback placeholder */}
             <div
               className="w-full h-72 md:h-80 rounded-3xl hidden items-center justify-center"
-              style={{ background: '#D1E8D5', display: 'none' }}
+              style={{ background: '#F4ECE6', display: 'none' }}
             >
-              <MapPin size={48} className="text-[#15803D] opacity-40" />
+              <MapPin size={48} className="text-[#C2410C] opacity-40" />
             </div>
 
             {/* Floating card: AI suggestion (top right)
                 On mobile: positioned inside the photo (right-2 top-2).
                 On md+: overhangs outside (-top-4 -right-4). */}
             {latest && (
-              <div className="absolute top-2 right-2 md:-top-4 md:-right-4 bg-white border border-[#E5E3DA] rounded-2xl shadow-lg px-3 py-2.5 max-w-[150px]">
+              <div className="absolute top-2 right-2 md:-top-4 md:-right-4 bg-white border border-[#E4E2DD] rounded-2xl shadow-lg px-3 py-2.5 max-w-[150px]">
                 <div className="flex items-center gap-1.5 mb-1">
-                  <Zap size={12} className="text-[#E0A100]" />
-                  <span className="text-xs font-semibold text-[#14532D]">AI suggests:</span>
+                  <Zap size={12} className="text-[#E8590C]" />
+                  <span className="text-xs font-semibold text-[#111111]">AI suggests:</span>
                 </div>
                 <span className="text-xs text-[#4B5563]">{formatDamageType(latest.damage_type, lang)}</span>
               </div>
@@ -206,7 +202,7 @@ export default function Hero({ stats, lang }) {
                 On md+: overhangs outside with fixed 330px width. */}
             {latest && (
               <div
-                className="absolute bottom-2 left-2 right-2 md:bottom-auto md:-bottom-4 md:-left-4 md:right-auto bg-white border border-[#E5E3DA] rounded-2xl shadow-lg p-3"
+                className="absolute bottom-2 left-2 right-2 md:bottom-auto md:-bottom-4 md:-left-4 md:right-auto bg-white border border-[#E4E2DD] rounded-2xl shadow-lg p-3"
                 style={{ maxWidth: 330 }}
               >
                 {/* Top row: photo + text + status pill */}
@@ -219,12 +215,12 @@ export default function Hero({ stats, lang }) {
                       className="w-16 h-16 rounded-xl object-cover shrink-0"
                     />
                   ) : (
-                    <div className="w-16 h-16 rounded-xl bg-[#D1E8D5] shrink-0" />
+                    <div className="w-16 h-16 rounded-xl bg-[#F4ECE6] shrink-0" />
                   )}
                   {/* Text block */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-1 mb-0.5">
-                      <p className="text-sm font-bold text-[#14532D] leading-snug truncate">
+                      <p className="text-sm font-bold text-[#111111] leading-snug truncate">
                         {formatDamageType(latest.damage_type, lang)}
                       </p>
                       <StatusPill status={latest.status} lang={lang} />
@@ -232,7 +228,7 @@ export default function Hero({ stats, lang }) {
                     <p className="text-xs text-[#4B5563] truncate mb-1">{formatLocation(latest, lang)}</p>
                     <p className="text-xs text-[#4B5563] flex items-center gap-1.5">
                       {timeAgo(latest.created_at)}
-                      <span className="text-[#E5E3DA]">·</span>
+                      <span className="text-[#E4E2DD]">·</span>
                       <ThumbsUp size={10} className="shrink-0" />
                       {latest.upvotes}
                     </p>
@@ -249,8 +245,8 @@ export default function Hero({ stats, lang }) {
       {/* Mountain ridge SVG — stays at absolute bottom so stats strip overlaps */}
       <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none pointer-events-none" style={{ height: 80 }}>
         <svg viewBox="0 0 1440 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" className="w-full h-full">
-          <path d="M0,80 L0,50 L180,20 L360,55 L540,15 L720,45 L900,10 L1080,40 L1260,18 L1440,50 L1440,80 Z" fill="#B9DEC0" />
-          <path d="M0,80 L0,60 L200,35 L400,65 L600,30 L800,60 L1000,25 L1200,55 L1440,35 L1440,80 Z" fill="#D1E8D5" />
+          <path d="M0,80 L0,50 L180,20 L360,55 L540,15 L720,45 L900,10 L1080,40 L1260,18 L1440,50 L1440,80 Z" fill="#E4D9CE" />
+          <path d="M0,80 L0,60 L200,35 L400,65 L600,30 L800,60 L1000,25 L1200,55 L1440,35 L1440,80 Z" fill="#F4ECE6" />
         </svg>
       </div>
     </section>

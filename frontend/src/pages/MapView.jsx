@@ -18,16 +18,11 @@ import { searchPlace } from '../api/geo'
 import { timeAgo } from '../utils/time'
 import { getPhotoUrl } from '../utils/photo'
 import { CATEGORIES, getCategory, getSubtype, LEGACY_TYPE_MAP } from '../constants/categories'
+import { STATUS_COLOR, STATUS_CLASS } from '../constants/status'
 import Header from '../components/home/Header'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const KATHMANDU = [27.7172, 85.324]
-
-const STATUS_COLOR = {
-  pending:     '#B42318',
-  in_progress: '#E0A100',
-  fixed:       '#15803D',
-}
 const SEV_COL = {
   dangerous: '#8A1C12',
   serious:   '#7A5200',
@@ -38,9 +33,9 @@ const SEV_COL = {
   low:    '#4B5563',
 }
 const STA_STYLE = {
-  pending:     'bg-red-50 text-red-700 border-red-200',
-  in_progress: 'bg-amber-50 text-amber-700 border-amber-200',
-  fixed:       'bg-green-50 text-green-700 border-green-200',
+  pending:     STATUS_CLASS.pending,
+  in_progress: STATUS_CLASS.in_progress,
+  fixed:       STATUS_CLASS.fixed,
 }
 const STA_LBL = { pending: 'Open', in_progress: 'In progress', fixed: 'Fixed' }
 const STA_LBL_NP = { pending: 'खुला', in_progress: 'प्रगतिमा', fixed: 'समाधान' }
@@ -102,8 +97,8 @@ function makeMapPin(r, isSelected = false, isHovered = false) {
     const bg = r.status === 'fixed' ? STATUS_COLOR.fixed
       : r.status === 'in_progress' ? STATUS_COLOR.in_progress
       : STATUS_COLOR.pending
-    const ring = isSelected ? `box-shadow:0 0 0 6px rgba(21,128,61,0.25),0 3px 10px rgba(0,0,0,.3)` :
-                 isHovered  ? `box-shadow:0 0 0 4px rgba(21,128,61,0.15),0 3px 10px rgba(0,0,0,.25)` :
+    const ring = isSelected ? `box-shadow:0 0 0 6px rgba(194,65,12,0.25),0 3px 10px rgba(0,0,0,.3)` :
+                 isHovered  ? `box-shadow:0 0 0 4px rgba(194,65,12,0.15),0 3px 10px rgba(0,0,0,.25)` :
                  `box-shadow:0 3px 10px rgba(0,0,0,.25)`
     return L.divIcon({
       className: '',
@@ -118,11 +113,11 @@ function makeMapPin(r, isSelected = false, isHovered = false) {
   const bg = r.status === 'fixed' ? STATUS_COLOR.fixed
     : r.status === 'in_progress' ? STATUS_COLOR.in_progress
     : STATUS_COLOR.pending
-  const iconColor = r.status === 'in_progress' ? '#17231C' : 'white'
+  const iconColor = r.status === 'in_progress' ? '#111111' : 'white'
   const iconSvg = categoryIconSvg(r.category, iconColor)
   const outerSize = isSelected || isHovered ? 44 : 36
   const outerPad = isSelected || isHovered ? 4 : 0
-  const outerBg = isSelected ? 'rgba(21,128,61,0.25)' : isHovered ? 'rgba(21,128,61,0.15)' : 'transparent'
+  const outerBg = isSelected ? 'rgba(194,65,12,0.25)' : isHovered ? 'rgba(194,65,12,0.15)' : 'transparent'
 
   return L.divIcon({
     className: '',
@@ -177,7 +172,7 @@ function PinLayer({ reports, visible, onSelect, clusterPins = true, selectedId, 
           className: '',
           iconSize: [38, 38],
           iconAnchor: [19, 19],
-          html: `<div style="width:38px;height:38px;border-radius:50%;background:#14532D;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:13px">${c.getChildCount()}</div>`,
+          html: `<div style="width:38px;height:38px;border-radius:50%;background:#111111;border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:13px">${c.getChildCount()}</div>`,
         })
       },
     })
@@ -226,7 +221,7 @@ function PinLayer({ reports, visible, onSelect, clusterPins = true, selectedId, 
           <hr style="border:none;border-top:1px solid #f3f4f6;margin:8px 0"/>
           <div style="display:flex;gap:8px">
             <button data-action="upvote" data-id="${r.id}"
-              style="flex:1;background:#15803D;color:white;border:none;padding:8px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
+              style="flex:1;background:#C2410C;color:white;border:none;padding:8px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px">
               <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 00-6 0v4H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2v-9a2 2 0 00-2-2h-3z"/></svg>${upvoteLabel}
             </button>
             <a href="/reports/${r.id}"
@@ -565,7 +560,7 @@ export default function MapView() {
 
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
-    <div className="flex flex-col bg-[#F7F6F1]" style={{ height: '100vh', fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div className="flex flex-col bg-[#FAFAF8]" style={{ height: '100vh', fontFamily: "'Inter',system-ui,sans-serif" }}>
       <style>{`
         @keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
         @keyframes ddFade{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -587,24 +582,24 @@ export default function MapView() {
       <div className="md:hidden fixed top-0 left-0 right-0 z-[500] bg-white/95 backdrop-blur-sm shadow-sm">
         <div className="flex items-center gap-2 px-3 py-2">
           {/* Search */}
-          <div className="flex-1 relative flex items-center bg-[#F7F6F1] border border-[#E5E3DA] rounded-xl px-3 gap-2">
+          <div className="flex-1 relative flex items-center bg-[#FAFAF8] border border-[#E4E2DD] rounded-xl px-3 gap-2">
             <Search size={14} className="text-[#4B5563] shrink-0" />
             <input
               value={searchQ}
               onChange={e => handleSearchChange(e.target.value)}
               placeholder={lang === 'np' ? 'ठाउँ खोज्नुस्…' : 'Search place…'}
-              className="flex-1 bg-transparent text-sm py-2 text-[#17231C] placeholder-[#4B5563]/60 focus:outline-none"
+              className="flex-1 bg-transparent text-sm py-2 text-[#111111] placeholder-[#4B5563]/60 focus:outline-none"
             />
           </div>
           {/* Filters button */}
           <button
             onClick={() => setMobileFiltersOpen(true)}
-            className="relative flex items-center gap-1.5 bg-white border border-[#E5E3DA] rounded-xl px-3 py-2 text-xs font-semibold text-[#17231C]"
+            className="relative flex items-center gap-1.5 bg-white border border-[#E4E2DD] rounded-xl px-3 py-2 text-xs font-semibold text-[#111111]"
           >
             <SlidersHorizontal size={14} />
             Filters
             {activeFilterCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#B42318] text-white text-[9px] font-bold flex items-center justify-center">
+              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#C2410C] text-white text-[9px] font-bold flex items-center justify-center">
                 {activeFilterCount}
               </span>
             )}
@@ -612,7 +607,7 @@ export default function MapView() {
           {/* Layers button */}
           <button
             onClick={() => switchView(view === 'pins' ? 'heat' : 'pins')}
-            className={`flex items-center justify-center w-9 h-9 rounded-xl border border-[#E5E3DA] ${view === 'heat' ? 'bg-[#15803D] text-white' : 'bg-white text-[#4B5563]'}`}
+            className={`flex items-center justify-center w-9 h-9 rounded-xl border border-[#E4E2DD] ${view === 'heat' ? 'bg-[#C2410C] text-white' : 'bg-white text-[#4B5563]'}`}
           >
             <Layers size={16} />
           </button>
@@ -621,7 +616,7 @@ export default function MapView() {
         <div className="overflow-x-auto flex gap-2 px-3 pb-2 no-scrollbar" style={{ scrollbarWidth: 'none' }}>
           <button
             onClick={() => setCat('all')}
-            className={`chip-btn flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border ${catF === 'all' ? 'bg-[#14532D] text-white border-[#14532D]' : 'bg-white text-[#4B5563] border-[#E5E3DA]'}`}
+            className={`chip-btn flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border ${catF === 'all' ? 'bg-[#111111] text-white border-[#111111]' : 'bg-white text-[#4B5563] border-[#E4E2DD]'}`}
           >
             All · {catCounts.all}
           </button>
@@ -631,7 +626,7 @@ export default function MapView() {
               <button
                 key={cat.key}
                 onClick={() => setCat(cat.key)}
-                className={`chip-btn flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${catF === cat.key ? 'bg-[#14532D] text-white border-[#14532D]' : 'bg-white text-[#4B5563] border-[#E5E3DA]'}`}
+                className={`chip-btn flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${catF === cat.key ? 'bg-[#111111] text-white border-[#111111]' : 'bg-white text-[#4B5563] border-[#E4E2DD]'}`}
               >
                 {Icon && <Icon size={12} />}
                 {cat.labelEn} · {catCounts[cat.key] || 0}
@@ -645,17 +640,17 @@ export default function MapView() {
       <div className="flex flex-1 overflow-hidden">
 
         {/* ── DESKTOP LEFT PANEL (md+) ── */}
-        <aside className="hidden md:flex flex-col bg-white border-r border-[#E5E3DA] shrink-0 overflow-hidden" style={{ width: 400 }}>
+        <aside className="hidden md:flex flex-col bg-white border-r border-[#E4E2DD] shrink-0 overflow-hidden" style={{ width: 400 }}>
 
           {/* Search box */}
           <div className="px-4 pt-4 pb-2 relative">
-            <div className="flex items-center bg-[#F7F6F1] border border-[#E5E3DA] rounded-xl px-3 gap-2">
+            <div className="flex items-center bg-[#FAFAF8] border border-[#E4E2DD] rounded-xl px-3 gap-2">
               <Search size={15} className="text-[#4B5563] shrink-0" />
               <input
                 value={searchQ}
                 onChange={e => handleSearchChange(e.target.value)}
                 placeholder={lang === 'np' ? 'ठाउँ खोज्नुस्…' : 'Search place…'}
-                className="flex-1 bg-transparent text-sm py-2.5 text-[#17231C] placeholder-[#4B5563]/60 focus:outline-none"
+                className="flex-1 bg-transparent text-sm py-2.5 text-[#111111] placeholder-[#4B5563]/60 focus:outline-none"
               />
               {searchQ && (
                 <button onClick={() => { setSearchQ(''); setGeoResults([]); setSearchOpen(false) }}>
@@ -664,10 +659,10 @@ export default function MapView() {
               )}
             </div>
             {searchOpen && geoResults.length > 0 && (
-              <div className="absolute left-4 right-4 top-full mt-1 bg-white border border-[#E5E3DA] rounded-xl shadow-lg z-10 overflow-hidden">
+              <div className="absolute left-4 right-4 top-full mt-1 bg-white border border-[#E4E2DD] rounded-xl shadow-lg z-10 overflow-hidden">
                 {geoResults.map((r, i) => (
                   <button key={i} onClick={() => pickGeoResult(r)}
-                    className="w-full text-left px-4 py-2.5 text-xs text-[#17231C] hover:bg-[#F7F6F1] border-b border-[#E5E3DA] last:border-0 truncate">
+                    className="w-full text-left px-4 py-2.5 text-xs text-[#111111] hover:bg-[#FAFAF8] border-b border-[#E4E2DD] last:border-0 truncate">
                     <MapPinIcon size={11} className="inline mr-1 text-[#4B5563]" />
                     {r.display_name}
                   </button>
@@ -680,7 +675,7 @@ export default function MapView() {
           <div className="px-4 py-2 flex flex-wrap gap-2">
             <button
               onClick={() => setCat('all')}
-              className={`chip-btn flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${catF === 'all' ? 'bg-[#14532D] text-white border-[#14532D]' : 'bg-[#F7F6F1] text-[#4B5563] border-[#E5E3DA] hover:border-[#15803D]'}`}
+              className={`chip-btn flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${catF === 'all' ? 'bg-[#111111] text-white border-[#111111]' : 'bg-[#FAFAF8] text-[#4B5563] border-[#E4E2DD] hover:border-[#C2410C]'}`}
             >
               All · {catCounts.all}
             </button>
@@ -690,7 +685,7 @@ export default function MapView() {
                 <button
                   key={cat.key}
                   onClick={() => setCat(cat.key)}
-                  className={`chip-btn flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${catF === cat.key ? 'bg-[#14532D] text-white border-[#14532D]' : 'bg-[#F7F6F1] text-[#4B5563] border-[#E5E3DA] hover:border-[#15803D]'}`}
+                  className={`chip-btn flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${catF === cat.key ? 'bg-[#111111] text-white border-[#111111]' : 'bg-[#FAFAF8] text-[#4B5563] border-[#E4E2DD] hover:border-[#C2410C]'}`}
                 >
                   {Icon && <Icon size={12} />}
                   {cat.labelEn} · {catCounts[cat.key] || 0}
@@ -702,7 +697,7 @@ export default function MapView() {
           {/* Status segmented control */}
           <div className="px-4 py-2">
             <p className="text-xs font-semibold text-[#4B5563] mb-2">{lang === 'np' ? 'स्थिति' : 'Status'}</p>
-            <div className="flex bg-[#F7F6F1] rounded-xl p-1 gap-0.5">
+            <div className="flex bg-[#FAFAF8] rounded-xl p-1 gap-0.5">
               {[
                 { v: 'all', l: 'All' },
                 { v: 'pending', l: 'Open' },
@@ -712,7 +707,7 @@ export default function MapView() {
                 <button
                   key={v}
                   onClick={() => setSta(v)}
-                  className={`flex-1 text-xs py-1.5 rounded-lg font-medium transition-all ${staF === v ? 'bg-white shadow-sm text-[#17231C] font-semibold' : 'text-[#4B5563]'}`}
+                  className={`flex-1 text-xs py-1.5 rounded-lg font-medium transition-all ${staF === v ? 'bg-white shadow-sm text-[#111111] font-semibold' : 'text-[#4B5563]'}`}
                 >
                   {l}
                 </button>
@@ -725,7 +720,7 @@ export default function MapView() {
             <p className="text-xs font-semibold text-[#4B5563] mb-2">{lang === 'np' ? 'गम्भीरता' : 'Severity'}</p>
             <div className="flex gap-2">
               {[
-                { v: 'all',       l: 'All',       active: 'bg-[#14532D] text-white border-[#14532D]' },
+                { v: 'all',       l: 'All',       active: 'bg-[#111111] text-white border-[#111111]' },
                 { v: 'dangerous', l: 'Dangerous',  active: 'bg-red-100 text-red-700 border-red-300' },
                 { v: 'serious',   l: 'Serious',    active: 'bg-amber-100 text-amber-700 border-amber-300' },
                 { v: 'minor',     l: 'Minor',      active: 'bg-green-100 text-green-700 border-green-300' },
@@ -733,7 +728,7 @@ export default function MapView() {
                 <button
                   key={v}
                   onClick={() => setSev(v)}
-                  className={`chip-btn flex-1 px-2 py-1.5 rounded-full text-xs font-semibold border ${sevF === v ? active : 'bg-[#F7F6F1] text-[#4B5563] border-[#E5E3DA] hover:border-[#15803D]'}`}
+                  className={`chip-btn flex-1 px-2 py-1.5 rounded-full text-xs font-semibold border ${sevF === v ? active : 'bg-[#FAFAF8] text-[#4B5563] border-[#E4E2DD] hover:border-[#C2410C]'}`}
                 >
                   {l}
                 </button>
@@ -744,13 +739,13 @@ export default function MapView() {
           {/* Count + sort */}
           <div className="px-4 py-2 flex items-center justify-between">
             <p className="text-xs text-[#4B5563]">
-              <span className="font-bold text-[#17231C]">{visibleFiltered.length}</span> reports in this area
+              <span className="font-bold text-[#111111]">{visibleFiltered.length}</span> reports in this area
             </p>
             <div className="flex items-center gap-1">
               <select
                 value={sortBy}
                 onChange={e => setSort(e.target.value)}
-                className="border border-[#E5E3DA] rounded-lg px-2 py-1 text-xs bg-white text-[#4B5563] focus:outline-none"
+                className="border border-[#E4E2DD] rounded-lg px-2 py-1 text-xs bg-white text-[#4B5563] focus:outline-none"
               >
                 <option value="nearest">Nearest</option>
                 <option value="upvotes">Most upvoted</option>
@@ -774,8 +769,8 @@ export default function MapView() {
                   onClick={() => selectReport(r)}
                   onMouseEnter={() => setHovered(r.id)}
                   onMouseLeave={() => setHovered(null)}
-                  className={`w-full text-left px-4 py-3 border-b border-[#E5E3DA] transition-colors sidebar-card ${isSel ? 'bg-green-50' : ''}`}
-                  style={isSel ? { borderLeft: '3px solid #15803D' } : { borderLeft: '3px solid transparent' }}
+                  className={`w-full text-left px-4 py-3 border-b border-[#E4E2DD] transition-colors sidebar-card ${isSel ? 'bg-[#F4ECE6]' : ''}`}
+                  style={isSel ? { borderLeft: '3px solid #C2410C' } : { borderLeft: '3px solid transparent' }}
                 >
                   <div className="flex gap-3">
                     {/* Photo thumbnail */}
@@ -788,7 +783,7 @@ export default function MapView() {
                       />
                     )}
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-[#17231C] truncate">{categoryLabel(r)}</p>
+                      <p className="text-xs font-semibold text-[#111111] truncate">{categoryLabel(r)}</p>
                       {(r.area_name || r.address) && (
                         <p className="text-xs text-[#4B5563] truncate mt-0.5">
                           <MapPinIcon size={10} className="inline mr-0.5" />
@@ -826,8 +821,8 @@ export default function MapView() {
               The sheet is transparent to touch events on the map portion above it. */}
           {switching && (
             <div className="absolute inset-0 z-[1500] bg-white/70 backdrop-blur-sm flex items-center justify-center">
-              <div className="bg-white rounded-2xl shadow-lg px-5 py-3 text-sm font-medium text-[#17231C] flex items-center gap-2">
-                <svg className="animate-spin h-4 w-4 text-[#15803D]" viewBox="0 0 24 24" fill="none">
+              <div className="bg-white rounded-2xl shadow-lg px-5 py-3 text-sm font-medium text-[#111111] flex items-center gap-2">
+                <svg className="animate-spin h-4 w-4 text-[#C2410C]" viewBox="0 0 24 24" fill="none">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                 </svg>
@@ -865,35 +860,35 @@ export default function MapView() {
           {/* ── Desktop map controls top-right ── */}
           <div className="hidden md:flex absolute top-3 right-3 z-[400] flex-col gap-2">
             {/* Pins / Heatmap toggle */}
-            <div className="flex bg-white rounded-xl shadow-md border border-[#E5E3DA] overflow-hidden">
+            <div className="flex bg-white rounded-xl shadow-md border border-[#E4E2DD] overflow-hidden">
               <button
                 onClick={() => switchView('pins')}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-all ${view === 'pins' ? 'bg-[#15803D] text-white' : 'text-[#4B5563] hover:bg-[#F7F6F1]'}`}
+                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-all ${view === 'pins' ? 'bg-[#C2410C] text-white' : 'text-[#4B5563] hover:bg-[#FAFAF8]'}`}
               >
                 <MapPinIcon size={14} /> Pins
               </button>
               <button
                 onClick={() => switchView('heat')}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-all ${view === 'heat' ? 'bg-[#15803D] text-white' : 'text-[#4B5563] hover:bg-[#F7F6F1]'}`}
+                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-all ${view === 'heat' ? 'bg-[#C2410C] text-white' : 'text-[#4B5563] hover:bg-[#FAFAF8]'}`}
               >
                 <Thermometer size={14} /> Heatmap
               </button>
             </div>
             {/* Zoom +/− */}
-            <div className="flex flex-col bg-white rounded-xl shadow-md border border-[#E5E3DA] overflow-hidden">
+            <div className="flex flex-col bg-white rounded-xl shadow-md border border-[#E4E2DD] overflow-hidden">
               <button
                 onClick={() => mapRef.current?.zoomIn()}
-                className="px-3 py-2 text-lg font-bold text-[#4B5563] hover:bg-[#F7F6F1] leading-none border-b border-[#E5E3DA]"
+                className="px-3 py-2 text-lg font-bold text-[#4B5563] hover:bg-[#FAFAF8] leading-none border-b border-[#E4E2DD]"
               >+</button>
               <button
                 onClick={() => mapRef.current?.zoomOut()}
-                className="px-3 py-2 text-lg font-bold text-[#4B5563] hover:bg-[#F7F6F1] leading-none"
+                className="px-3 py-2 text-lg font-bold text-[#4B5563] hover:bg-[#FAFAF8] leading-none"
               >−</button>
             </div>
             {/* My location */}
             <button
               onClick={locateMe}
-              className="flex items-center justify-center w-10 h-10 bg-white rounded-xl shadow-md border border-[#E5E3DA] text-[#4B5563] hover:text-[#15803D] hover:bg-[#F7F6F1] transition-colors"
+              className="flex items-center justify-center w-10 h-10 bg-white rounded-xl shadow-md border border-[#E4E2DD] text-[#4B5563] hover:text-[#C2410C] hover:bg-[#FAFAF8] transition-colors"
               title="My location"
             >
               <Navigation size={16} />
@@ -901,18 +896,18 @@ export default function MapView() {
           </div>
 
           {/* ── Legend bottom-left (desktop) ── */}
-          <div className="hidden md:block absolute bottom-6 left-3 z-[400] bg-white rounded-xl shadow-md border border-[#E5E3DA] px-3 py-2.5">
+          <div className="hidden md:block absolute bottom-6 left-3 z-[400] bg-white rounded-xl shadow-md border border-[#E4E2DD] px-3 py-2.5">
             {[
-              ['#B42318', lang === 'np' ? 'खुला' : 'Open'],
-              ['#E0A100', lang === 'np' ? 'प्रगतिमा' : 'In progress'],
-              ['#15803D', lang === 'np' ? 'समाधान' : 'Fixed'],
+              [STATUS_COLOR.pending, lang === 'np' ? 'खुला' : 'Open'],
+              [STATUS_COLOR.in_progress, lang === 'np' ? 'प्रगतिमा' : 'In progress'],
+              [STATUS_COLOR.fixed, lang === 'np' ? 'समाधान' : 'Fixed'],
             ].map(([c, l]) => (
-              <div key={l} className="flex items-center gap-2 text-xs text-[#17231C] mb-1 last:mb-0">
+              <div key={l} className="flex items-center gap-2 text-xs text-[#111111] mb-1 last:mb-0">
                 <span className="w-3 h-3 rounded-full shrink-0" style={{ background: c }} />
                 {l}
               </div>
             ))}
-            <p className="text-xs text-[#4B5563] mt-1.5 border-t border-[#E5E3DA] pt-1.5">
+            <p className="text-xs text-[#4B5563] mt-1.5 border-t border-[#E4E2DD] pt-1.5">
               {lang === 'np' ? 'आइकनले श्रेणी देखाउँछ' : 'Icon shows category'}
             </p>
           </div>
@@ -920,7 +915,7 @@ export default function MapView() {
           {/* ── Report an issue button bottom-right (desktop) ── */}
           <button
             onClick={() => navigate(isLoggedIn ? '/report/new' : '/login')}
-            className="hidden md:flex absolute bottom-6 right-3 z-[400] items-center gap-2 bg-[#15803D] hover:bg-[#14532D] text-white font-bold px-5 py-3 rounded-full shadow-xl text-sm transition-all active:scale-95 whitespace-nowrap"
+            className="hidden md:flex absolute bottom-6 right-3 z-[400] items-center gap-2 bg-[#C2410C] hover:bg-[#111111] text-white font-bold px-5 py-3 rounded-full shadow-xl text-sm transition-all active:scale-95 whitespace-nowrap"
           >
             <Plus size={16} /> {lang === 'np' ? 'समस्या रिपोर्ट गर्नुस्' : 'Report an issue'}
           </button>
@@ -928,7 +923,7 @@ export default function MapView() {
           {/* ── Mobile My Location button — above sheet, above bottom nav ── */}
           <button
             onClick={locateMe}
-            className="md:hidden absolute z-[1060] right-3 w-10 h-10 flex items-center justify-center bg-white border border-[#E5E3DA] shadow-md text-[#4B5563] rounded-xl transition-all"
+            className="md:hidden absolute z-[1060] right-3 w-10 h-10 flex items-center justify-center bg-white border border-[#E4E2DD] shadow-md text-[#4B5563] rounded-xl transition-all"
             style={{ bottom: `calc(${typeof sheetHeightPx === 'number' ? sheetHeightPx + 'px' : sheetHeightPx} + ${NAV_H_CSS} + 12px)` }}
             title="My location"
           >
@@ -943,14 +938,14 @@ export default function MapView() {
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileFiltersOpen(false)} />
           <div className="relative bg-white rounded-t-3xl px-4 pb-8 pt-5" style={{ marginBottom: NAV_H_CSS }}>
             <div className="flex items-center justify-between mb-4">
-              <p className="font-bold text-[#17231C]">{lang === 'np' ? 'फिल्टर' : 'Filters'}</p>
+              <p className="font-bold text-[#111111]">{lang === 'np' ? 'फिल्टर' : 'Filters'}</p>
               <button onClick={() => setMobileFiltersOpen(false)}>
                 <X size={20} className="text-[#4B5563]" />
               </button>
             </div>
             {/* Status */}
             <p className="text-xs font-semibold text-[#4B5563] mb-2">Status / स्थिति</p>
-            <div className="flex bg-[#F7F6F1] rounded-xl p-1 gap-0.5 mb-4">
+            <div className="flex bg-[#FAFAF8] rounded-xl p-1 gap-0.5 mb-4">
               {[
                 { v: 'all', l: 'All' },
                 { v: 'pending', l: 'Open' },
@@ -960,7 +955,7 @@ export default function MapView() {
                 <button
                   key={v}
                   onClick={() => setSta(v)}
-                  className={`flex-1 text-xs py-2 rounded-lg font-medium transition-all ${staF === v ? 'bg-white shadow-sm text-[#17231C] font-semibold' : 'text-[#4B5563]'}`}
+                  className={`flex-1 text-xs py-2 rounded-lg font-medium transition-all ${staF === v ? 'bg-white shadow-sm text-[#111111] font-semibold' : 'text-[#4B5563]'}`}
                 >
                   {l}
                 </button>
@@ -970,7 +965,7 @@ export default function MapView() {
             <p className="text-xs font-semibold text-[#4B5563] mb-2">{lang === 'np' ? 'गम्भीरता' : 'Severity'}</p>
             <div className="flex gap-2 mb-6">
               {[
-                { v: 'all', l: 'All', active: 'bg-[#14532D] text-white border-[#14532D]' },
+                { v: 'all', l: 'All', active: 'bg-[#111111] text-white border-[#111111]' },
                 { v: 'dangerous', l: 'Dangerous', active: 'bg-red-100 text-red-700 border-red-300' },
                 { v: 'serious',   l: 'Serious',   active: 'bg-amber-100 text-amber-700 border-amber-300' },
                 { v: 'minor',     l: 'Minor',     active: 'bg-green-100 text-green-700 border-green-300' },
@@ -978,7 +973,7 @@ export default function MapView() {
                 <button
                   key={v}
                   onClick={() => setSev(v)}
-                  className={`chip-btn flex-1 px-2 py-2 rounded-full text-xs font-semibold border ${sevF === v ? active : 'bg-[#F7F6F1] text-[#4B5563] border-[#E5E3DA]'}`}
+                  className={`chip-btn flex-1 px-2 py-2 rounded-full text-xs font-semibold border ${sevF === v ? active : 'bg-[#FAFAF8] text-[#4B5563] border-[#E4E2DD]'}`}
                 >
                   {l}
                 </button>
@@ -986,7 +981,7 @@ export default function MapView() {
             </div>
             <button
               onClick={() => setMobileFiltersOpen(false)}
-              className="w-full bg-[#15803D] text-white font-bold py-3 rounded-xl text-sm"
+              className="w-full bg-[#C2410C] text-white font-bold py-3 rounded-xl text-sm"
             >
               {lang === 'np' ? 'भयो' : 'Done'}
             </button>
@@ -1011,18 +1006,18 @@ export default function MapView() {
           onTouchStart={handleSheetDragStart}
           onTouchEnd={handleSheetDragEnd}
         >
-          <div className="w-10 h-1 rounded-full bg-[#E5E3DA]" />
+          <div className="w-10 h-1 rounded-full bg-[#E4E2DD]" />
         </div>
         {/* Header row */}
         <div className="flex items-center justify-between px-4 py-1.5">
-          <p className="text-sm font-bold text-[#17231C]">
+          <p className="text-sm font-bold text-[#111111]">
             <span>{visibleFiltered.length}</span>{' '}
             {lang === 'np' ? 'नजिकका रिपोर्टहरू' : 'reports nearby'}
           </p>
           <select
             value={sortBy}
             onChange={e => setSort(e.target.value)}
-            className="border border-[#E5E3DA] rounded-lg px-2 py-1 text-xs bg-white text-[#4B5563] focus:outline-none"
+            className="border border-[#E4E2DD] rounded-lg px-2 py-1 text-xs bg-white text-[#4B5563] focus:outline-none"
           >
             <option value="nearest">Nearest</option>
             <option value="upvotes">Most upvoted</option>
@@ -1061,14 +1056,14 @@ export default function MapView() {
                 style={{
                   width: 280,
                   scrollSnapAlign: 'start',
-                  borderColor: isSel ? '#15803D' : '#E5E3DA',
-                  boxShadow: isSel ? '0 0 0 2px #15803D33' : undefined,
+                  borderColor: isSel ? '#C2410C' : '#E4E2DD',
+                  boxShadow: isSel ? '0 0 0 2px #C2410C33' : undefined,
                   minHeight: 100,
                 }}
               >
                 {/* Photo — 84×100 */}
                 <div
-                  className="shrink-0 bg-[#F7F6F1] relative overflow-hidden rounded-l-2xl"
+                  className="shrink-0 bg-[#FAFAF8] relative overflow-hidden rounded-l-2xl"
                   style={{ width: 84, height: 100 }}
                 >
                   {r.photo_url ? (
@@ -1091,7 +1086,7 @@ export default function MapView() {
                     {STA_LBL[r.status] || r.status}
                   </span>
                   {/* Category · Subcategory */}
-                  <p className="text-xs font-semibold text-[#17231C] mt-1 leading-tight line-clamp-2">{catLine}</p>
+                  <p className="text-xs font-semibold text-[#111111] mt-1 leading-tight line-clamp-2">{catLine}</p>
                   {/* Area · distance */}
                   <p className="text-[10px] text-[#4B5563] mt-0.5 truncate">
                     {area}{distStr ? ` · ${distStr}` : ''}

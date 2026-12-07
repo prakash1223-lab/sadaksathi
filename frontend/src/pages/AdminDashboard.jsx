@@ -8,6 +8,12 @@ import { useAuth } from '../context/AuthContext'
 import { getAdminStats, getAdminReports, updateStatus, exportCsv, getHeatmapData } from '../api/admin'
 import { compressPhoto } from '../utils/compressPhoto'
 
+// TODO(color): this page still uses Tailwind green-* classes that mix "brand" and
+// "Fixed/Low-severity status" semantics (lines ~92, 102, 230, 250-252, 393, 398).
+// They were intentionally left unchanged per owner decision. When revisiting,
+// status greens (Fixed, Low severity) must stay (#15803D family) and only true
+// brand usages (primary buttons, upload hover) should move to sadak.brand #C2410C.
+
 // ── Heat layer component ──────────────────────────────────────────────────────
 function HeatLayer({ points }) {
   const map = useMap()

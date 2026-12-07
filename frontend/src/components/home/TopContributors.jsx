@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-const AVATAR_COLORS = ['#15803D', '#14532D', '#E0A100', '#7A5200', '#8A1C12']
+const AVATAR_COLORS = ['#C2410C', '#111111', '#E8590C', '#7A5200', '#8A1C12']
 
 export default function TopContributors({ stats, lang }) {
   const t = (en, ne) => lang === 'ne' ? ne : en
@@ -11,12 +11,12 @@ export default function TopContributors({ stats, lang }) {
   const top = contributors.slice(0, 3)
 
   return (
-    <div className="bg-white border border-[#E5E3DA] rounded-2xl p-5">
+    <div className="bg-white border border-[#E4E2DD] rounded-2xl p-5">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-bold text-[#14532D] font-['Plus_Jakarta_Sans']">
+        <h3 className="font-bold text-[#111111] font-['Plus_Jakarta_Sans']">
           {t('Top contributors', 'शीर्ष योगदानकर्ताहरू')}
         </h3>
-        <span className="text-xs text-[#4B5563] bg-[#F7F6F1] border border-[#E5E3DA] px-2.5 py-1 rounded-full">
+        <span className="text-xs text-[#4B5563] bg-[#FAFAF8] border border-[#E4E2DD] px-2.5 py-1 rounded-full">
           {t('This month', 'यो महिना')}
         </span>
       </div>
@@ -27,7 +27,7 @@ export default function TopContributors({ stats, lang }) {
             key={c.id}
             className="flex items-center gap-3 p-3 rounded-xl"
             style={{
-              borderLeft: idx === 0 ? '3px solid #E0A100' : '3px solid transparent',
+              borderLeft: idx === 0 ? '3px solid #E8590C' : '3px solid transparent',
               background: idx === 0 ? '#FFFBF0' : 'transparent',
             }}
           >
@@ -44,16 +44,16 @@ export default function TopContributors({ stats, lang }) {
 
             {/* Name + badge */}
             <div className="min-w-0 flex-1 overflow-hidden">
-              <p className="text-sm font-semibold text-[#14532D] truncate">{c.name}</p>
+              <p className="text-sm font-semibold text-[#111111] truncate">{c.name}</p>
               {c.top_badge && (
-                <span className="text-xs text-[#4B5563] bg-[#E3F1E6] px-2 py-0.5 rounded-full inline-block max-w-full truncate">
+                <span className="text-xs text-[#4B5563] bg-[#F4ECE6] px-2 py-0.5 rounded-full inline-block max-w-full truncate">
                   {c.top_badge}
                 </span>
               )}
             </div>
 
             {/* Points */}
-            <span className="text-sm font-bold text-[#15803D] shrink-0">
+            <span className="text-sm font-bold text-[#C2410C] shrink-0">
               {c.points.toLocaleString()}
             </span>
           </div>
@@ -69,7 +69,7 @@ export default function TopContributors({ stats, lang }) {
 
       <Link
         to="/leaderboard"
-        className="inline-flex items-center text-sm font-semibold text-[#15803D] hover:text-[#14532D] mt-3 transition-colors"
+        className="inline-flex items-center text-sm font-semibold text-[#C2410C] hover:text-[#111111] mt-3 transition-colors"
       >
         {t('Full leaderboard', 'पूर्ण लिडरबोर्ड')} →
       </Link>

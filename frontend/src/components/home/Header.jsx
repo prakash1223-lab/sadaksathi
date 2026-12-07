@@ -26,25 +26,25 @@ export default function Header({ onLangChange, activeNav }) {
     : '?'
 
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-[#E5E3DA]">
+    <header className="sticky top-0 z-50 bg-white border-b border-[#E4E2DD]">
       <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2 shrink-0">
-          <span className="w-8 h-8 rounded-lg bg-[#15803D] flex items-center justify-center">
+          <span className="w-8 h-8 rounded-lg bg-[#C2410C] flex items-center justify-center">
             <Mountain size={16} className="text-white" />
           </span>
-          <span className="font-bold text-[#14532D] text-sm leading-tight">
+          <span className="font-bold text-[#111111] text-sm leading-tight">
             SadakSathi{' '}
             <span className="font-['Mukta'] text-[#4B5563] font-normal">सडक साथी</span>
           </span>
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden md:flex items-center gap-6 text-sm text-[#17231C]">
-          <Link to="/" className={`hover:text-[#15803D] transition-colors font-medium ${activeNav === 'home' ? 'text-[#15803D] font-bold' : ''}`}>Home</Link>
-          <Link to="/map" className={`hover:text-[#15803D] transition-colors ${activeNav === 'map' ? 'text-[#15803D] font-bold' : ''}`}>Map</Link>
-          <Link to="/leaderboard" className={`hover:text-[#15803D] transition-colors ${activeNav === 'leaderboard' ? 'text-[#15803D] font-bold' : ''}`}>Leaderboard</Link>
-          <a href="#how" className={`hover:text-[#15803D] transition-colors ${activeNav === 'how' ? 'text-[#15803D] font-bold' : ''}`}>How it works</a>
+        <nav className="hidden md:flex items-center gap-6 text-sm text-[#111111]">
+          <Link to="/" className={`hover:text-[#C2410C] transition-colors font-medium ${activeNav === 'home' ? 'text-[#C2410C] font-bold' : ''}`}>Home</Link>
+          <Link to="/map" className={`hover:text-[#C2410C] transition-colors ${activeNav === 'map' ? 'text-[#C2410C] font-bold' : ''}`}>Map</Link>
+          <Link to="/leaderboard" className={`hover:text-[#C2410C] transition-colors ${activeNav === 'leaderboard' ? 'text-[#C2410C] font-bold' : ''}`}>Leaderboard</Link>
+          <a href="#how" className={`hover:text-[#C2410C] transition-colors ${activeNav === 'how' ? 'text-[#C2410C] font-bold' : ''}`}>How it works</a>
         </nav>
 
         {/* Right side */}
@@ -52,23 +52,23 @@ export default function Header({ onLangChange, activeNav }) {
           {/* Language toggle */}
           <button
             onClick={toggleLang}
-            className="hidden sm:inline-flex items-center text-xs font-medium border border-[#E5E3DA] rounded-full px-3 py-1.5 text-[#4B5563] hover:border-[#15803D] hover:text-[#15803D] transition-colors min-h-[36px]"
+            className="hidden sm:inline-flex items-center text-xs font-medium border border-[#E4E2DD] rounded-full px-3 py-1.5 text-[#4B5563] hover:border-[#C2410C] hover:text-[#C2410C] transition-colors min-h-[36px]"
           >
             {lang === 'en' ? (
-              <span>EN <span className="text-[#E0A100]">|</span> <span className="font-['Mukta']">नेपाली</span></span>
+              <span>EN <span className="text-[#E8590C]">|</span> <span className="font-['Mukta']">नेपाली</span></span>
             ) : (
-              <span><span className="font-['Mukta']">नेपाली</span> <span className="text-[#E0A100]">|</span> EN</span>
+              <span><span className="font-['Mukta']">नेपाली</span> <span className="text-[#E8590C]">|</span> EN</span>
             )}
           </button>
 
           {isLoggedIn ? (
             <>
-              <button className="w-9 h-9 flex items-center justify-center rounded-full border border-[#E5E3DA] text-[#4B5563] hover:text-[#15803D] transition-colors min-h-[44px] min-w-[44px]">
+              <button className="w-9 h-9 flex items-center justify-center rounded-full border border-[#E4E2DD] text-[#4B5563] hover:text-[#C2410C] transition-colors min-h-[44px] min-w-[44px]">
                 <Bell size={16} />
               </button>
               <button
                 onClick={() => navigate('/profile')}
-                className="w-9 h-9 rounded-full bg-[#15803D] text-white text-xs font-bold flex items-center justify-center min-h-[44px] min-w-[44px]"
+                className="w-9 h-9 rounded-full bg-[#C2410C] text-white text-xs font-bold flex items-center justify-center min-h-[44px] min-w-[44px]"
               >
                 {initials}
               </button>
@@ -77,13 +77,13 @@ export default function Header({ onLangChange, activeNav }) {
             <>
               <Link
                 to="/login"
-                className="hidden sm:inline-flex items-center text-sm font-medium text-[#17231C] hover:text-[#15803D] px-3 py-2 min-h-[44px] transition-colors"
+                className="hidden sm:inline-flex items-center text-sm font-medium text-[#111111] hover:text-[#C2410C] px-3 py-2 min-h-[44px] transition-colors"
               >
                 Log in
               </Link>
               <Link
                 to="/register"
-                className="hidden sm:inline-flex items-center bg-[#15803D] text-white text-sm font-semibold px-4 py-2 rounded-xl min-h-[44px] hover:bg-[#14532D] transition-colors"
+                className="hidden sm:inline-flex items-center bg-[#C2410C] text-white text-sm font-semibold px-4 py-2 rounded-xl min-h-[44px] hover:bg-[#111111] transition-colors"
               >
                 Sign up
               </Link>
@@ -103,19 +103,19 @@ export default function Header({ onLangChange, activeNav }) {
 
       {/* Mobile dropdown */}
       {menuOpen && (
-        <div className="md:hidden border-t border-[#E5E3DA] bg-white px-4 pb-4 pt-2 flex flex-col gap-1">
-          <Link to="/" className="py-2.5 text-sm font-medium text-[#17231C]" onClick={() => setMenuOpen(false)}>Home</Link>
-          <Link to="/map" className="py-2.5 text-sm text-[#17231C]" onClick={() => setMenuOpen(false)}>Map</Link>
-          <Link to="/leaderboard" className="py-2.5 text-sm text-[#17231C]" onClick={() => setMenuOpen(false)}>Leaderboard</Link>
-          <a href="#how" className="py-2.5 text-sm text-[#17231C]" onClick={() => setMenuOpen(false)}>How it works</a>
-          <div className="pt-2 border-t border-[#E5E3DA] flex gap-2">
-            <button onClick={toggleLang} className="flex-1 text-xs font-medium border border-[#E5E3DA] rounded-full px-3 py-2 text-[#4B5563]">
+        <div className="md:hidden border-t border-[#E4E2DD] bg-white px-4 pb-4 pt-2 flex flex-col gap-1">
+          <Link to="/" className="py-2.5 text-sm font-medium text-[#111111]" onClick={() => setMenuOpen(false)}>Home</Link>
+          <Link to="/map" className="py-2.5 text-sm text-[#111111]" onClick={() => setMenuOpen(false)}>Map</Link>
+          <Link to="/leaderboard" className="py-2.5 text-sm text-[#111111]" onClick={() => setMenuOpen(false)}>Leaderboard</Link>
+          <a href="#how" className="py-2.5 text-sm text-[#111111]" onClick={() => setMenuOpen(false)}>How it works</a>
+          <div className="pt-2 border-t border-[#E4E2DD] flex gap-2">
+            <button onClick={toggleLang} className="flex-1 text-xs font-medium border border-[#E4E2DD] rounded-full px-3 py-2 text-[#4B5563]">
               {lang === 'en' ? 'EN | नेपाली' : 'नेपाली | EN'}
             </button>
             {!isLoggedIn && (
               <>
-                <Link to="/login" className="flex-1 text-center text-sm font-medium text-[#17231C] border border-[#E5E3DA] rounded-xl px-3 py-2" onClick={() => setMenuOpen(false)}>Log in</Link>
-                <Link to="/register" className="flex-1 text-center bg-[#15803D] text-white text-sm font-semibold px-3 py-2 rounded-xl" onClick={() => setMenuOpen(false)}>Sign up</Link>
+                <Link to="/login" className="flex-1 text-center text-sm font-medium text-[#111111] border border-[#E4E2DD] rounded-xl px-3 py-2" onClick={() => setMenuOpen(false)}>Log in</Link>
+                <Link to="/register" className="flex-1 text-center bg-[#C2410C] text-white text-sm font-semibold px-3 py-2 rounded-xl" onClick={() => setMenuOpen(false)}>Sign up</Link>
               </>
             )}
           </div>

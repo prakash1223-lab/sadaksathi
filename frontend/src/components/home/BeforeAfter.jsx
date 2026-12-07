@@ -38,7 +38,7 @@ function CompareSlider({ beforeUrl, afterUrl }) {
       {afterUrl ? (
         <img src={afterUrl} alt="After" className="absolute inset-0 w-full h-full object-cover" draggable={false} />
       ) : (
-        <div className="absolute inset-0 bg-[#D1E8D5]" />
+        <div className="absolute inset-0 bg-[#F4ECE6]" />
       )}
 
       {/* Before image (clipped) */}
@@ -63,7 +63,7 @@ function CompareSlider({ beforeUrl, afterUrl }) {
       >
         <div
           className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white shadow-xl flex items-center justify-center cursor-ew-resize"
-          style={{ color: '#15803D' }}
+          style={{ color: '#C2410C' }}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
             <path d="M5 8H11M5 8L7 6M5 8L7 10M11 8L9 6M11 8L9 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -102,10 +102,10 @@ export default function BeforeAfter({ stats, lang }) {
   return (
     <section className="py-8 md:py-16 bg-white">
       <div className="max-w-6xl mx-auto px-4">
-        <p className="text-xs font-semibold text-[#15803D] uppercase tracking-widest text-center mb-2">
+        <p className="text-xs font-semibold text-[#C2410C] uppercase tracking-widest text-center mb-2">
           {t('PROOF IT WORKS', 'प्रमाण')}
         </p>
-        <h2 className="text-2xl sm:text-3xl font-bold text-[#14532D] text-center mb-2 font-['Plus_Jakarta_Sans']">
+        <h2 className="text-2xl sm:text-3xl font-bold text-[#111111] text-center mb-2 font-['Plus_Jakarta_Sans']">
           {t('Before and after, from real reports', 'वास्तविक रिपोर्टबाट पहिले र पछि')}
         </h2>
         <p className="text-sm text-[#4B5563] text-center mb-5 md:mb-10 max-w-lg mx-auto">
@@ -119,27 +119,27 @@ export default function BeforeAfter({ stats, lang }) {
           {/* Info boxes */}
           <div>
             <div className="flex flex-col gap-3 mb-6">
-              <div className="flex items-center gap-3 p-4 bg-[#F7F6F1] rounded-xl border border-[#E5E3DA]">
-                <MapPin size={16} className="text-[#15803D] shrink-0" />
+              <div className="flex items-center gap-3 p-4 bg-[#FAFAF8] rounded-xl border border-[#E4E2DD]">
+                <MapPin size={16} className="text-[#C2410C] shrink-0" />
                 <div>
                   <p className="text-xs text-[#4B5563]">{t('Location', 'स्थान')}</p>
-                  <p className="text-sm font-semibold text-[#14532D]">
+                  <p className="text-sm font-semibold text-[#111111]">
                     {(lang === 'ne' ? ba.area_name_ne : null) || ba.area_name || ba.address || 'Kathmandu Valley'}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 p-4 bg-[#F7F6F1] rounded-xl border border-[#E5E3DA]">
-                <Calendar size={16} className="text-[#15803D] shrink-0" />
+              <div className="flex items-center gap-3 p-4 bg-[#FAFAF8] rounded-xl border border-[#E4E2DD]">
+                <Calendar size={16} className="text-[#C2410C] shrink-0" />
                 <div>
                   <p className="text-xs text-[#4B5563]">{t('Reported', 'रिपोर्ट गरिएको')}</p>
-                  <p className="text-sm font-semibold text-[#14532D]">{formatDate(ba.created_at)}</p>
+                  <p className="text-sm font-semibold text-[#111111]">{formatDate(ba.created_at)}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 p-4 bg-[#F7F6F1] rounded-xl border border-[#E5E3DA]">
-                <Clock size={16} className="text-[#15803D] shrink-0" />
+              <div className="flex items-center gap-3 p-4 bg-[#FAFAF8] rounded-xl border border-[#E4E2DD]">
+                <Clock size={16} className="text-[#C2410C] shrink-0" />
                 <div>
                   <p className="text-xs text-[#4B5563]">{t('Fixed in', 'समाधान भएको')}</p>
-                  <p className="text-sm font-semibold text-[#14532D]">
+                  <p className="text-sm font-semibold text-[#111111]">
                     {ba.days_to_fix != null
                       ? `${Number(ba.days_to_fix).toFixed(1)} ${t('days', 'दिन')}`
                       : '—'}
@@ -149,7 +149,7 @@ export default function BeforeAfter({ stats, lang }) {
             </div>
             <Link
               to="/map"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[#15803D] hover:text-[#14532D] transition-colors"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#C2410C] hover:text-[#111111] transition-colors"
             >
               {t('See all fixed roads', 'सबै ठिक भएका सडकहरू हेर्नुहोस्')} →
             </Link>

@@ -47,12 +47,12 @@ export default function HowItWorks({ lang }) {
   ]
 
   return (
-    <section id="how" className="py-8 md:py-16 bg-[#F7F6F1]">
+    <section id="how" className="py-8 md:py-16 bg-[#FAFAF8]">
       <div className="max-w-6xl mx-auto px-4">
-        <p className="text-xs font-semibold text-[#15803D] uppercase tracking-widest text-center mb-2">
+        <p className="text-xs font-semibold text-[#C2410C] uppercase tracking-widest text-center mb-2">
           {t('HOW IT WORKS', 'यसरी काम गर्छ')}
         </p>
-        <h2 className="text-2xl sm:text-3xl font-bold text-[#14532D] text-center mb-2 font-['Plus_Jakarta_Sans']">
+        <h2 className="text-2xl sm:text-3xl font-bold text-[#111111] text-center mb-2 font-['Plus_Jakarta_Sans']">
           {t('From pothole to fixed, and you see every step', 'खाल्डोबाट समाधानसम्म, हर कदम तपाईंसँगै')}
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mt-6 md:mt-10">
@@ -61,15 +61,15 @@ export default function HowItWorks({ lang }) {
               key={n}
               className="relative rounded-2xl p-5 pt-8"
               style={{
-                background: dark ? '#14532D' : 'white',
-                border: dark ? 'none' : '1px solid #E5E3DA',
+                background: dark ? '#111111' : 'white',
+                border: dark ? 'none' : '1px solid #E4E2DD',
               }}
             >
               {/* Step number circle */}
               <div
                 className="absolute -top-3.5 left-5 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shadow"
                 style={{
-                  background: dark ? '#E0A100' : '#15803D',
+                  background: dark ? '#E8590C' : '#C2410C',
                   color: 'white',
                 }}
               >
@@ -78,14 +78,14 @@ export default function HowItWorks({ lang }) {
 
               <div
                 className="w-9 h-9 rounded-xl flex items-center justify-center mb-3"
-                style={{ background: dark ? 'rgba(255,255,255,0.1)' : '#E3F1E6' }}
+                style={{ background: dark ? 'rgba(255,255,255,0.1)' : '#F4ECE6' }}
               >
-                <Icon size={18} style={{ color: dark ? 'white' : '#15803D' }} />
+                <Icon size={18} style={{ color: dark ? 'white' : '#C2410C' }} />
               </div>
 
               <p
                 className="font-semibold text-sm mb-1.5 font-['Plus_Jakarta_Sans']"
-                style={{ color: dark ? 'white' : '#14532D' }}
+                style={{ color: dark ? '#D4D4D4' : '#111111' }}
               >
                 {title}
               </p>
