@@ -357,7 +357,7 @@ export default function MapView() {
   const [catF,  setCat]  = useState(() => searchParams.get('category') || 'all')
   const [sevF,  setSev]  = useState(() => searchParams.get('severity') || 'all')
   const [staF,  setSta]  = useState(() => searchParams.get('status')   || 'all')
-  const [sortBy, setSort] = useState('newest')
+  const [sortBy, setSort] = useState(() => 'newest') // updated to 'nearest' once userLoc known
 
   const [allReports, setAll]       = useState([])
   const [heatPts,    setHeat]      = useState([])
@@ -384,6 +384,7 @@ export default function MapView() {
 
   const mapRef = useRef(null)
   const cardRefs = useRef({})
+  const mobileScrollRef = useRef(null)
 
   // Sync URL when filters change
   useEffect(() => {
@@ -454,6 +455,8 @@ export default function MapView() {
       pos => {
         setUserLoc({ lat: pos.coords.latitude, lng: pos.coords.longitude })
         setFly({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+        // Auto-switch to nearest sort when location first becomes known
+        setSort(prev => prev === 'newest' ? 'nearest' : prev)
       },
       () => {}
     )
@@ -523,9 +526,17 @@ export default function MapView() {
   const selectReport = (r) => {
     setSelected(r.id)
     setFly({ lat: r.latitude, lng: r.longitude })
-    // scroll card into view
+    // Scroll desktop sidebar card into view
     setTimeout(() => {
       cardRefs.current[r.id]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      // Scroll mobile card into view
+      const mobileCard = cardRefs.current[`mob_${r.id}`]
+      if (mobileCard && mobileScrollRef.current) {
+        mobileScrollRef.current.scrollTo({
+          left: mobileCard.offsetLeft - 16,
+          behavior: 'smooth',
+        })
+      }
     }, 100)
   }
 
@@ -545,7 +556,12 @@ export default function MapView() {
     dragStartY.current = null
   }
 
+  // Bottom nav height (mobile) — must match BottomNav.jsx
+  const BOTTOM_NAV_H = 64
+
   const sheetHeightPx = { peek: 200, half: '50vh', full: '90vh' }[sheetHeight]
+  // Computed sheet top position above nav
+  const sheetBottom = BOTTOM_NAV_H
 
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
@@ -803,7 +819,11 @@ export default function MapView() {
         </aside>
 
         {/* ── MAP AREA ── */}
-        <div className="relative flex-1">
+        <div className="relative flex-1" style={{ paddingBottom: 0 }}>
+          {/* On mobile, the bottom sheet (200px peek) + nav (64px) cover the map.
+              We don't pad the MapContainer itself — Leaflet handles that via its
+              own bounds, but we adjust the initial view center offset instead.
+              The sheet is transparent to touch events on the map portion above it. */}
           {switching && (
             <div className="absolute inset-0 z-[1500] bg-white/70 backdrop-blur-sm flex items-center justify-center">
               <div className="bg-white rounded-2xl shadow-lg px-5 py-3 text-sm font-medium text-[#17231C] flex items-center gap-2">
@@ -905,13 +925,14 @@ export default function MapView() {
             <Plus size={16} /> {lang === 'np' ? 'समस्या रिपोर्ट गर्नुस्' : 'Report an issue'}
           </button>
 
-          {/* ── Mobile My Location button ── */}
+          {/* ── Mobile My Location button — above sheet, above bottom nav ── */}
           <button
             onClick={locateMe}
-            className="md:hidden absolute z-[400] right-3 flex items-center gap-1.5 bg-white border border-[#E5E3DA] shadow-md text-[#4B5563] font-semibold px-3 py-2 rounded-full text-xs transition-all"
-            style={{ bottom: `calc(${typeof sheetHeightPx === 'number' ? sheetHeightPx + 'px' : sheetHeightPx} + 16px)` }}
+            className="md:hidden absolute z-[450] right-3 w-10 h-10 flex items-center justify-center bg-white border border-[#E5E3DA] shadow-md text-[#4B5563] rounded-xl transition-all"
+            style={{ bottom: `calc(${typeof sheetHeightPx === 'number' ? sheetHeightPx + 'px' : sheetHeightPx} + ${BOTTOM_NAV_H}px + 12px)` }}
+            title="My location"
           >
-            <Navigation size={14} /> My location
+            <Navigation size={16} />
           </button>
         </div>
       </div>
@@ -920,7 +941,7 @@ export default function MapView() {
       {mobileFiltersOpen && (
         <div className="md:hidden fixed inset-0 z-[3000] flex flex-col justify-end">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileFiltersOpen(false)} />
-          <div className="relative bg-white rounded-t-3xl px-4 pb-8 pt-5">
+          <div className="relative bg-white rounded-t-3xl px-4 pb-8 pt-5" style={{ marginBottom: BOTTOM_NAV_H }}>
             <div className="flex items-center justify-between mb-4">
               <p className="font-bold text-[#17231C]">{lang === 'np' ? 'फिल्टर' : 'Filters'}</p>
               <button onClick={() => setMobileFiltersOpen(false)}>
@@ -976,8 +997,11 @@ export default function MapView() {
       {/* ═══ MOBILE REPORT-LIST BOTTOM SHEET ═══ */}
       <div
         ref={sheetRef}
-        className="md:hidden fixed left-0 right-0 bottom-0 z-[400] bg-white rounded-t-2xl shadow-2xl sheet-transition"
-        style={{ height: typeof sheetHeightPx === 'number' ? `${sheetHeightPx}px` : sheetHeightPx }}
+        className="md:hidden fixed left-0 right-0 z-[400] bg-white rounded-t-2xl shadow-2xl sheet-transition"
+        style={{
+          bottom: BOTTOM_NAV_H,
+          height: typeof sheetHeightPx === 'number' ? `${sheetHeightPx}px` : sheetHeightPx,
+        }}
       >
         {/* Drag handle */}
         <div
@@ -990,9 +1014,10 @@ export default function MapView() {
           <div className="w-10 h-1 rounded-full bg-[#E5E3DA]" />
         </div>
         {/* Header row */}
-        <div className="flex items-center justify-between px-4 py-2">
+        <div className="flex items-center justify-between px-4 py-1.5">
           <p className="text-sm font-bold text-[#17231C]">
-            {visibleFiltered.length} {lang === 'np' ? 'नजिकका रिपोर्टहरू' : 'reports nearby'}
+            <span>{visibleFiltered.length}</span>{' '}
+            {lang === 'np' ? 'नजिकका रिपोर्टहरू' : 'reports nearby'}
           </p>
           <select
             value={sortBy}
@@ -1004,10 +1029,11 @@ export default function MapView() {
             <option value="newest">Newest</option>
           </select>
         </div>
-        {/* Swipeable card row */}
+        {/* Swipeable card row — horizontal layout matching design */}
         <div
-          className="overflow-x-auto flex gap-3 px-4 pb-safe"
-          style={{ scrollSnapType: 'x mandatory', paddingBottom: '70px' }}
+          ref={mobileScrollRef}
+          className="overflow-x-auto flex gap-3 px-4 pb-3"
+          style={{ scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch' }}
         >
           {visibleFiltered.map(r => {
             const badgeClass = STA_STYLE[r.status] || STA_STYLE.pending
@@ -1015,46 +1041,78 @@ export default function MapView() {
             const dist = userLoc
               ? haversineKm(userLoc.lat, userLoc.lng, r.latitude, r.longitude)
               : null
+            const distStr = dist !== null
+              ? (dist < 1 ? `${Math.round(dist * 1000)} m` : `${dist.toFixed(1)} km`)
+              : null
+            const area = r.area_name || r.address || ''
+            const catObj = r.category ? getCategory(r.category) : null
+            const subObj = r.category && r.subcategory ? getSubtype(r.category, r.subcategory) : null
+            const catLine = catObj
+              ? `${catObj.labelEn}${subObj ? ' · ' + subObj.labelEn : ''}`
+              : (r.damage_type ? r.damage_type.replace(/_/g, ' ') : 'Report')
+            const isSel = selected === r.id
 
             return (
               <button
                 key={r.id}
+                ref={el => { cardRefs.current[`mob_${r.id}`] = el }}
                 onClick={() => selectReport(r)}
-                className="shrink-0 bg-white border border-[#E5E3DA] rounded-2xl overflow-hidden shadow-sm text-left"
-                style={{ width: 220, scrollSnapAlign: 'start' }}
+                className="shrink-0 bg-white border rounded-2xl overflow-hidden shadow-sm text-left flex transition-all"
+                style={{
+                  width: 280,
+                  scrollSnapAlign: 'start',
+                  borderColor: isSel ? '#15803D' : '#E5E3DA',
+                  boxShadow: isSel ? '0 0 0 2px #15803D33' : undefined,
+                  minHeight: 100,
+                }}
               >
-                {r.photo_url && (
-                  <img
-                    src={getPhotoUrl(r.photo_url)}
-                    alt=""
-                    className="w-full h-28 object-cover"
-                    onError={e => { e.target.style.display = 'none' }}
-                  />
-                )}
-                <div className="p-3">
-                  <p className="text-xs font-semibold text-[#17231C] truncate">{categoryLabel(r)}</p>
-                  {(r.area_name || r.address) && (
-                    <p className="text-xs text-[#4B5563] truncate mt-0.5">{r.area_name || r.address}</p>
+                {/* Photo — 84×100 */}
+                <div
+                  className="shrink-0 bg-[#F7F6F1] relative overflow-hidden rounded-l-2xl"
+                  style={{ width: 84, height: 100 }}
+                >
+                  {r.photo_url ? (
+                    <img
+                      src={getPhotoUrl(r.photo_url)}
+                      alt=""
+                      className="w-full h-full object-cover"
+                      onError={e => { e.target.style.display = 'none' }}
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <MapPinIcon size={20} className="text-[#9CA3AF]" />
+                    </div>
                   )}
-                  <div className="flex items-center gap-2 mt-2 flex-wrap">
-                    <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${badgeClass}`}>
-                      {STA_LBL[r.status]}
+                </div>
+                {/* Content */}
+                <div className="flex-1 min-w-0 p-2.5 flex flex-col justify-between">
+                  {/* Top: status pill */}
+                  <span className={`self-start text-[10px] px-2 py-0.5 rounded-full border font-semibold ${badgeClass}`}>
+                    {STA_LBL[r.status] || r.status}
+                  </span>
+                  {/* Category · Subcategory */}
+                  <p className="text-xs font-semibold text-[#17231C] mt-1 leading-tight line-clamp-2">{catLine}</p>
+                  {/* Area · distance */}
+                  <p className="text-[10px] text-[#4B5563] mt-0.5 truncate">
+                    {area}{distStr ? ` · ${distStr}` : ''}
+                  </p>
+                  {/* Severity + upvotes */}
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-[10px] font-semibold" style={{ color: sevColor }}>
+                      {SEV_LBL[r.severity] || r.severity}
                     </span>
-                    <span className="text-xs font-medium" style={{ color: sevColor }}>
-                      {SEV_LBL[r.severity]}
+                    <span className="text-[10px] text-[#4B5563]">
+                      <ThumbsUp size={9} className="inline mr-0.5" />{r.upvotes}
                     </span>
                   </div>
-                  {dist !== null && (
-                    <p className="text-xs text-[#4B5563] mt-1">
-                      {dist < 1 ? `${Math.round(dist * 1000)}m` : `${dist.toFixed(1)}km`} away
-                    </p>
-                  )}
                 </div>
               </button>
             )
           })}
           {visibleFiltered.length === 0 && (
-            <p className="text-xs text-[#4B5563] py-4 px-2">No reports match current filters</p>
+            <p className="text-xs text-[#4B5563] py-4 px-2 shrink-0">
+              {lang === 'np' ? 'फिल्टर मिल्ने रिपोर्ट छैन' : 'No reports match current filters'}
+            </p>
           )}
         </div>
       </div>
