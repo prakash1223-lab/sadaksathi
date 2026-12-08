@@ -110,44 +110,36 @@ async def describe_report(
     on failure (always HTTP 200, never 500).
     """
     import re as _re
-    from core.config import settings
+    from ai.classifier import _get_key, _is_valid_key, _call_gemini
 
-    api_key = settings.gemini_key or settings.GEMINI_API_KEY
-    if not api_key:
+    api_key = _get_key()
+    if not _is_valid_key(api_key):
         return {"description": None, "error": "Could not generate description"}
 
     try:
-        from google import genai
-
-        client = genai.Client(api_key=api_key)
-
         lang_instruction = (
             "Write the description in Nepali." if body.language == "np" else "Write the description in English."
         )
 
-        parts = [
+        parts_text = [
             f"Category: {body.category}",
             f"Subcategory: {body.subcategory}",
             f"Severity: {body.severity}",
         ]
         if body.user_text and body.user_text.strip():
-            parts.append(f"User notes: {body.user_text.strip()}")
+            parts_text.append(f"User notes: {body.user_text.strip()}")
 
         prompt = (
             "You are a civic issue reporting assistant for the SadakSathi app in Nepal. "
             "Write 1-2 clear, factual sentences describing the civic issue based only on the "
             "information given below. Do NOT invent details, locations, times, or names not provided. "
             f"{lang_instruction}\n\n"
-            + "\n".join(parts)
+            + "\n".join(parts_text)
             + "\n\nReturn only the description text, no labels or JSON."
         )
 
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=[prompt],
-        )
-
-        text = (response.text or "").strip()
+        text = _call_gemini(api_key, [{"text": prompt}])
+        text = text.strip()
         if not text:
             return {"description": None, "error": "Could not generate description"}
 

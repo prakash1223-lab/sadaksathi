@@ -97,18 +97,31 @@ def _jpeg_bytes(image_bytes: bytes) -> bytes:
 def _call_gemini(key: str, parts: list) -> str:
     """POST to the Gemini generateContent REST endpoint, return response text.
 
-    Raises httpx.HTTPStatusError on 4xx/5xx, httpx.TimeoutException on timeout.
+    Retries once on 503 (overloaded) with a 2-second pause.
+    Raises httpx.HTTPStatusError on other 4xx/5xx, httpx.TimeoutException on timeout.
     """
+    import time
+
     url = f"{_GEMINI_BASE}/{_MODEL}:generateContent"
     headers = {
         "x-goog-api-key": key,
         "Content-Type": "application/json",
     }
     body = {"contents": [{"parts": parts}]}
-    resp = httpx.post(url, headers=headers, json=body, timeout=_TIMEOUT)
+
+    for attempt in range(2):
+        resp = httpx.post(url, headers=headers, json=body, timeout=_TIMEOUT)
+        if resp.status_code == 503 and attempt == 0:
+            print("[AI] Gemini 503 — retrying in 3s...", flush=True)
+            time.sleep(3)
+            continue
+        resp.raise_for_status()
+        data = resp.json()
+        return data["candidates"][0]["content"]["parts"][0]["text"]
+
+    # Should not reach here, but raise if it does
     resp.raise_for_status()
-    data = resp.json()
-    return data["candidates"][0]["content"]["parts"][0]["text"]
+    return ""
 
 
 # ---------------------------------------------------------------------------
