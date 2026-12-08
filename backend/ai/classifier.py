@@ -46,8 +46,13 @@ Rules:
 
 
 def _is_valid_gemini_key(key: str) -> bool:
-    """Accept AIza... (AI Studio) or AQ... (Vertex Express) keys."""
-    return bool(key and len(key) > 20 and (key.startswith("AIza") or key.startswith("AQ.")))
+    """Accept only AIza... (AI Studio) keys.
+
+    AQ. keys are Vertex AI Express keys — they require vertexai=True plus
+    project/location config that is not set here, so they silently hang.
+    Treat them as invalid so the fallback kicks in immediately.
+    """
+    return bool(key and len(key) > 20 and key.startswith("AIza"))
 
 
 def _fallback_analysis(image_path: str) -> dict:
@@ -202,14 +207,24 @@ def analyze_civic_photo_bytes(image_bytes: bytes) -> dict:
 
     api_key = os.environ.get("GEMINI_API_KEY", "") or (settings.GEMINI_API_KEY or "") or (settings.gemini_key or "")
     if not _is_valid_gemini_key(api_key):
-        print("[AI] GEMINI_API_KEY not valid — civic analysis returning nulls")
+        prefix = api_key[:6] if api_key else "(empty)"
+        if api_key.startswith("AQ."):
+            print(f"[AI] GEMINI_API_KEY starts with 'AQ.' — this is a Vertex AI Express key. "
+                  f"It requires vertexai=True + project/location config. "
+                  f"Get an AI Studio key (AIza...) from https://aistudio.google.com instead.")
+        else:
+            print(f"[AI] GEMINI_API_KEY not valid (prefix: {prefix}) — civic analysis returning nulls")
         return dict(_NULL_CIVIC_RESULT)
 
     try:
         from google import genai
+        from google.genai import types as _gtypes
         import PIL.Image as _PIL
 
-        client = genai.Client(api_key=api_key)
+        client = genai.Client(
+            api_key=api_key,
+            http_options=_gtypes.HttpOptions(timeout=20000),  # 20 s timeout
+        )
         image = _PIL.open(io.BytesIO(image_bytes)).convert("RGB")
 
         response = client.models.generate_content(
@@ -265,14 +280,22 @@ def analyze_road_image_bytes(image_bytes: bytes) -> dict:
 
     # Use fallback if key is missing or clearly invalid
     if not _is_valid_gemini_key(api_key):
-        print("[AI] GEMINI_API_KEY not valid — using fallback analysis")
+        prefix = api_key[:6] if api_key else "(empty)"
+        if api_key.startswith("AQ."):
+            print("[AI] GEMINI_API_KEY is a Vertex Express key (AQ.) — using fallback")
+        else:
+            print(f"[AI] GEMINI_API_KEY not valid (prefix: {prefix}) — using fallback analysis")
         return _fallback_analysis_bytes(image_bytes)
 
     try:
         from google import genai
+        from google.genai import types as _gtypes
         import PIL.Image as _PIL
 
-        client = genai.Client(api_key=api_key)
+        client = genai.Client(
+            api_key=api_key,
+            http_options=_gtypes.HttpOptions(timeout=20000),  # 20 s timeout
+        )
         image = _PIL.open(io.BytesIO(image_bytes)).convert("RGB")
 
         response = client.models.generate_content(
