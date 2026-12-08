@@ -45,7 +45,7 @@ def get_current_user(
     payload = decode_token(token)
     if not payload:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-    user = db.query(User).filter(User.id == payload.get("sub")).first()
+    user = _user_from_payload(db, payload)
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
     return user
@@ -55,6 +55,21 @@ def get_current_admin(user=Depends(get_current_user)):
     if not user.is_admin:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required")
     return user
+
+
+def _user_from_payload(db, payload):
+    """Look up the user by the 'sub' claim, tolerating str/int type drift
+    across sqlite and postgres."""
+    from models.user import User
+
+    sub = payload.get("sub")
+    if sub is None:
+        return None
+    try:
+        sub = int(sub)
+    except (TypeError, ValueError):
+        pass  # fall through: query with whatever type we got
+    return db.query(User).filter(User.id == sub).first()
 
 
 def get_optional_user(
@@ -70,6 +85,4 @@ def get_optional_user(
     payload = decode_token(token)
     if not payload:
         return None
-    from models.user import User
-    user = db.query(User).filter(User.id == payload.get("sub")).first()
-    return user
+    return _user_from_payload(db, payload)

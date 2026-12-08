@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
@@ -13,6 +13,14 @@ from core.storage import upload_photo, delete_photo
 from core.limiter import ip_limiter, user_limiter
 from core.photo import process_photo
 from core.categories import LEGACY_TYPE_MAP, CATEGORIES
+from core.privacy import (
+    is_privileged,
+    coords_for,
+    serialize_report,
+    exclude_anonymous,
+    sql_exclude_anonymous,
+    BLUR_PAD_DEGREES,
+)
 from models.report import Report, SeverityEnum, StatusEnum
 from models.user import User
 from models.upvote import Upvote
@@ -23,19 +31,6 @@ AFFECTED_ALLOWED = {'motorbikes', 'pedestrians', 'vehicles', 'cyclists', 'school
 
 # Build reverse map: (category, subcategory) -> damage_type key
 _REVERSE_LEGACY_MAP = {v: k for k, v in LEGACY_TYPE_MAP.items()}
-
-
-# ── Anonymous masking helper ──────────────────────────────────────────────────
-
-def _mask_reporter(report, current_user=None):
-    """Return (reporter_id, reporter_name, reporter_phone) masked if anonymous and viewer is not admin/owner."""
-    is_owner = current_user and current_user.id == report.reporter_id
-    is_admin = current_user and getattr(current_user, 'is_admin', False)
-    if getattr(report, 'is_anonymous', False) and not is_admin:
-        if is_owner:
-            return report.reporter_id, "You (anonymous)", ""
-        return None, "Anonymous citizen", ""
-    return report.reporter_id, report.reporter.name, report.reporter.phone
 
 
 # ── Schemas ───────────────────────────────────────────────────────────────────
@@ -187,49 +182,45 @@ def list_reports(
         "medium":    ["serious",   "medium"],
         "low":       ["minor",     "low"],
     }
-    q = db.query(Report)
+    q = db.query(Report).options(joinedload(Report.reporter))
     if status:   q = q.filter(Report.status == status)
     if severity:
         allowed = _SEV_ALIASES.get(severity, [severity])
         q = q.filter(Report.severity.in_(allowed))
-    # Bbox filter: apply when any bbox param is provided
-    if min_lat is not None and max_lat is not None and min_lng is not None and max_lng is not None:
+    # Anonymous reports are invisible to everyone except the owner (profile)
+    # and admins (admin views).
+    if not (current_user and current_user.is_admin):
+        q = exclude_anonymous(q)
+    # Bbox filter: apply when any bbox param is provided.
+    #
+    # The SQL query only fetches a PADDED SUPERSET (each bound widened by
+    # ~550 m, more than the max 500 m blur). Membership is then decided in
+    # Python on the coordinates the viewer is allowed to *see* (blurred for
+    # public viewers of blur-enabled reports). This matters: filtering on
+    # the exact stored coordinates would let a caller binary-search the box
+    # boundaries and recover the true position of a blurred report, even
+    # though the returned pin is blurred. Filtering on the displayed
+    # position leaks nothing beyond what the response itself shows.
+    has_bbox = (
+        min_lat is not None and max_lat is not None
+        and min_lng is not None and max_lng is not None
+    )
+    if has_bbox:
         q = q.filter(
-            Report.latitude.between(min_lat, max_lat),
-            Report.longitude.between(min_lng, max_lng),
+            Report.latitude.between(min_lat - BLUR_PAD_DEGREES, max_lat + BLUR_PAD_DEGREES),
+            Report.longitude.between(min_lng - BLUR_PAD_DEGREES, max_lng + BLUR_PAD_DEGREES),
         )
-    reports = q.order_by(Report.created_at.desc()).offset(skip).limit(limit).all()
+        rows = q.order_by(Report.created_at.desc()).all()
+        in_box = []
+        for report in rows:
+            dlat, dlng = coords_for(report, current_user)
+            if min_lat <= dlat <= max_lat and min_lng <= dlng <= max_lng:
+                in_box.append(report)
+        reports = in_box[skip: skip + limit]
+    else:
+        reports = q.order_by(Report.created_at.desc()).offset(skip).limit(limit).all()
 
-    result = []
-    for report in reports:
-        rid, rname, rphone = _mask_reporter(report, current_user)
-        from copy import copy as _copy
-        # Build a dict-based ReportOut with masked reporter
-        result.append(ReportOut(
-            id=report.id,
-            title=report.title,
-            description=report.description,
-            latitude=report.latitude,
-            longitude=report.longitude,
-            address=report.address,
-            area_name=report.area_name,
-            area_name_ne=report.area_name_ne,
-            severity=report.severity,
-            status=report.status,
-            damage_type=report.damage_type,
-            category=report.category,
-            subcategory=report.subcategory,
-            is_anonymous=bool(getattr(report, 'is_anonymous', False)),
-            photo_url=report.photo_url,
-            after_photo_url=report.after_photo_url,
-            upvotes=report.upvotes,
-            ai_confidence=report.ai_confidence,
-            reporter_id=rid if rid is not None else 0,
-            reporter=ReporterOut(id=rid if rid is not None else 0, name=rname, phone=rphone or ""),
-            created_at=report.created_at,
-            updated_at=report.updated_at,
-        ))
-    return result
+    return [serialize_report(report, current_user) for report in reports]
 
 
 class HeatmapPoint(BaseModel):
@@ -247,8 +238,23 @@ def get_heatmap(request: Request, db: Session = Depends(get_db)):
         "low": 0.3, "medium": 0.6, "high": 1.0,
         "minor": 0.3, "serious": 0.6, "dangerous": 1.0,
     }
-    reports = db.query(Report.latitude, Report.longitude, Report.severity).all()
-    return [{"lat": r.latitude, "lng": r.longitude, "intensity": intensity_map.get(r.severity, 0.5)} for r in reports]
+    reports = (
+        db.query(Report)
+        .options(joinedload(Report.reporter))
+        .filter(sql_exclude_anonymous())
+        .all()
+    )
+    points = []
+    for r in reports:
+        lat, lng = coords_for(r, None)
+        points.append(
+            {
+                "lat": lat,
+                "lng": lng,
+                "intensity": intensity_map.get(r.severity, 0.5),
+            }
+        )
+    return points
 
 
 @router.get("/nearby")
@@ -258,18 +264,27 @@ async def get_nearby_reports(
     lat: float = Query(...),
     lng: float = Query(...),
     category: str = Query(...),
-    radius: float = Query(50),
+    radius: float = Query(50, gt=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Returns up to 3 pending/in_progress reports of the same category within radius metres."""
-    lat_delta = radius / 111320
-    lng_delta = radius / (111320 * math.cos(lat * math.pi / 180))
+    """Returns up to 3 pending/in_progress reports of the same category within radius metres.
+
+    Distances are computed from the *displayed* (privacy-blurred where
+    applicable) coordinates, so public callers can never sort or filter by
+    the exact distance, and blurred pins never reveal the true position.
+    """
+    # Widen the candidate window by the blur radius so reports whose exact
+    # position lies just outside still enter the candidate set.
+    lat_delta = (radius + 500) / 111320
+    lng_delta = (radius + 500) / (111320 * math.cos(lat * math.pi / 180))
 
     candidates = (
         db.query(Report)
+        .options(joinedload(Report.reporter))
         .filter(
             Report.status.in_([StatusEnum.pending, StatusEnum.in_progress]),
+            sql_exclude_anonymous(),
             Report.latitude.between(lat - lat_delta, lat + lat_delta),
             Report.longitude.between(lng - lng_delta, lng + lng_delta),
         )
@@ -299,7 +314,10 @@ async def get_nearby_reports(
     for report in candidates:
         if not matches_category(report):
             continue
-        dist = haversine(lat, lng, report.latitude, report.longitude)
+        # Distance is always measured from the coordinates this viewer is
+        # allowed to see (blurred for public when privacy_blur_location).
+        display_lat, display_lng = coords_for(report, current_user)
+        dist = haversine(lat, lng, display_lat, display_lng)
         if dist <= radius:
             already_upvoted = (
                 db.query(Upvote)
@@ -330,34 +348,27 @@ def get_report(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_user),
 ):
-    report = db.query(Report).filter(Report.id == report_id).first()
-    if not report:
-        raise HTTPException(status_code=404, detail="Report not found")
-    rid, rname, rphone = _mask_reporter(report, current_user)
-    return ReportOut(
-        id=report.id,
-        title=report.title,
-        description=report.description,
-        latitude=report.latitude,
-        longitude=report.longitude,
-        address=report.address,
-        area_name=report.area_name,
-        area_name_ne=report.area_name_ne,
-        severity=report.severity,
-        status=report.status,
-        damage_type=report.damage_type,
-        category=report.category,
-        subcategory=report.subcategory,
-        is_anonymous=bool(getattr(report, 'is_anonymous', False)),
-        photo_url=report.photo_url,
-        after_photo_url=report.after_photo_url,
-        upvotes=report.upvotes,
-        ai_confidence=report.ai_confidence,
-        reporter_id=rid if rid is not None else 0,
-        reporter=ReporterOut(id=rid if rid is not None else 0, name=rname, phone=rphone or ""),
-        created_at=report.created_at,
-        updated_at=report.updated_at,
+    # Try to find a non-anonymous report first (the common path).
+    report = (
+        db.query(Report)
+        .options(joinedload(Report.reporter))
+        .filter(Report.id == report_id, sql_exclude_anonymous())
+        .first()
     )
+    if report:
+        return serialize_report(report, current_user)
+
+    # Row exists but is anonymous — allow owner and admin.
+    report = (
+        db.query(Report)
+        .options(joinedload(Report.reporter))
+        .filter(Report.id == report_id)
+        .first()
+    )
+    if report and is_privileged(current_user, report):
+        return serialize_report(report, current_user)
+
+    raise HTTPException(status_code=404, detail="Report not found")
 
 
 @router.post("/analyze")
@@ -553,6 +564,10 @@ def upvote_report(
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
+    # Anonymous reports are invisible to the public — 404 like the detail
+    # endpoint so the report cannot be confirmed or surfaced that way.
+    if report.is_anonymous and not is_privileged(current_user, report):
+        raise HTTPException(status_code=404, detail="Report not found")
     if report.reporter_id == current_user.id:
         raise HTTPException(status_code=400, detail="Cannot upvote your own report")
     existing = db.query(Upvote).filter(Upvote.user_id==current_user.id, Upvote.report_id==report_id).first()
@@ -567,7 +582,9 @@ def upvote_report(
             f"👍 {report.upvotes} people confirmed your report on {loc}!")
     db.commit()
     db.refresh(report)
-    return report
+    # Serialized with privacy rules — never leak the reporter's phone or
+    # exact location to a public viewer.
+    return serialize_report(report, current_user)
 
 
 @router.patch("/{report_id}", response_model=ReportOut)
@@ -584,7 +601,7 @@ def update_report(
         setattr(report, field, value)
     db.commit()
     db.refresh(report)
-    return report
+    return serialize_report(report, admin)
 
 
 @router.post("/v2", response_model=ReportV2Out, status_code=201)

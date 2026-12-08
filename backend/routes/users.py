@@ -82,7 +82,7 @@ class ProfileResponse(BaseModel):
 
 class LeaderboardEntry(BaseModel):
     rank: int
-    user_id: int
+    user_id: int = 0   # always 0 in responses — real user ids are never public
     name: str
     avatar_initials: str
     total_reports: int
@@ -217,20 +217,32 @@ def get_profile(
 
 @router.get("/leaderboard", response_model=List[LeaderboardEntry])
 def get_leaderboard(db: Session = Depends(get_db)):
-    """Top 10 reporters by impact score. Anonymous reports are excluded from scoring."""
-    all_users = db.query(User).all()
+    """Top 10 reporters by impact score.
+
+    Only users who opted into the leaderboard (privacy_leaderboard) AND show
+    their name (privacy_show_name) appear; anonymous reports are excluded
+    from scoring; user ids are never exposed.
+    """
+    from core.privacy import author_label, sql_leaderboard_eligible, sql_exclude_anonymous
+
+    eligible_users = (
+        db.query(User)
+        .filter(*sql_leaderboard_eligible())
+        .all()
+    )
     entries = []
-    for u in all_users:
+    for u in eligible_users:
         # Exclude anonymous reports from public leaderboard impact score
         reports = db.query(Report).filter(
             Report.reporter_id == u.id,
-            Report.is_anonymous == False  # noqa: E712
+            sql_exclude_anonymous(),
         ).all()
         s = compute_stats(reports)
+        label = author_label(u, None, is_anonymous=False)
         entries.append({
-            "user_id": u.id,
-            "name": u.name,
-            "avatar_initials": get_initials(u.name),
+            "user_id": 0,
+            "name": label,
+            "avatar_initials": get_initials(label),
             "total_reports": s.total_reports,
             "fixed": s.fixed,
             "impact_score": s.impact_score,

@@ -1,0 +1,219 @@
+"""
+Privacy enforcement helpers — single owner of every privacy rule.
+
+Rules implemented here:
+1. Anonymous reports are invisible to the public (see exclude_anonymous).
+2. Author labels: display_name (fallback name) only when privacy_show_name,
+   otherwise "A citizen"; never phone/email/user id in public responses.
+3. Approximate location: deterministic per-report offset (<= 500 m, seeded by
+   report id) whenever the owner has privacy_blur_location and the viewer is
+   not the owner or an admin.
+
+NULL safety
+───────────
+All privacy columns may be NULL in the database (Postgres has no DEFAULT
+clause on these columns; SQLite rows pre-dating the column also have NULL).
+The in-Python helpers below apply the model defaults explicitly rather than
+relying on truthiness, so NULL is never accidentally treated as a restrictive
+value. The SQL filters use ``OR col IS NULL`` / ``OR col IS NOT NULL`` instead
+of a bare ``== False`` / ``== True`` comparison, which would exclude NULL rows
+on most databases.
+
+  Column                  NULL treated as (model default)
+  ──────────────────────  ────────────────────────────────
+  is_anonymous            False   (not anonymous)
+  privacy_show_name       True    (show name)
+  privacy_anonymous       False   (not anonymous)
+  privacy_blur_location   False   (do not blur)
+  privacy_exact_location  True    (exact OK)
+  privacy_leaderboard     True    (on leaderboard)
+"""
+
+import hashlib
+import math
+
+from sqlalchemy import or_
+from models.report import Report
+from models.user import User
+
+BLUR_RADIUS_MIN_M = 250.0
+BLUR_RADIUS_MAX_M = 500.0
+
+# ~550 m in degrees; used to widen bbox/nearby candidate windows so blurred
+# pins do not silently vanish from filtered queries.
+BLUR_PAD_DEGREES = 0.005
+
+M_PER_DEG_LAT = 111320.0
+
+
+# ── NULL-safe attribute readers ───────────────────────────────────────────────
+
+def _is_anonymous(report) -> bool:
+    """report.is_anonymous — NULL treated as False."""
+    v = report.is_anonymous
+    return bool(v) if v is not None else False
+
+
+def _privacy_show_name(user) -> bool:
+    """user.privacy_show_name — NULL treated as True."""
+    v = user.privacy_show_name
+    return bool(v) if v is not None else True
+
+
+def _privacy_blur_location(user) -> bool:
+    """user.privacy_blur_location — NULL treated as False."""
+    v = user.privacy_blur_location
+    return bool(v) if v is not None else False
+
+
+def _privacy_leaderboard(user) -> bool:
+    """user.privacy_leaderboard — NULL treated as True."""
+    v = user.privacy_leaderboard
+    return bool(v) if v is not None else True
+
+
+# ── Core helpers ──────────────────────────────────────────────────────────────
+
+def is_privileged(viewer, report) -> bool:
+    """True if the viewer is the report's owner or an admin."""
+    if viewer is None:
+        return False
+    if viewer.is_admin:
+        return True
+    return viewer.id == report.reporter_id
+
+
+def blur_offset_m(report_id: int):
+    """Deterministic (angle_rad, radius_m) for a report id.
+
+    radius_m is in [250, 500) so the offset is never near-zero and never
+    exceeds 500 m. Pure function of report_id — repeated requests always
+    produce the same displayed position.
+    """
+    d = hashlib.sha256(f"blur:{report_id}".encode()).digest()
+    angle = (int.from_bytes(d[:8], "big") / 2**64) * 2 * math.pi
+    radius = BLUR_RADIUS_MIN_M + (int.from_bytes(d[8:16], "big") / 2**64) * (
+        BLUR_RADIUS_MAX_M - BLUR_RADIUS_MIN_M
+    )
+    return angle, radius
+
+
+def blurred_coords(report):
+    """Deterministically blurred (lat, lng) for a report, 6-decimal floats."""
+    lat, lng = report.latitude, report.longitude
+    angle, r = blur_offset_m(report.id)
+    dlat = (r * math.cos(angle)) / M_PER_DEG_LAT
+    # Haversine-correct longitude scaling at this latitude.
+    dlng = (r * math.sin(angle)) / (M_PER_DEG_LAT * math.cos(math.radians(lat)))
+    return round(lat + dlat, 6), round(lng + dlng, 6)
+
+
+def coords_for(report, viewer):
+    """Coordinates a given viewer is allowed to see for this report."""
+    if is_privileged(viewer, report):
+        return report.latitude, report.longitude
+    reporter = getattr(report, "reporter", None)
+    if reporter is not None and _privacy_blur_location(reporter):
+        return blurred_coords(report)
+    return report.latitude, report.longitude
+
+
+def author_label(user, viewer, is_anonymous: bool = False) -> str:
+    """Public-safe author label for a user.
+
+    Privileged viewer (the user themself or an admin) always gets the real
+    display name. Anonymous report or privacy_show_name off → "A citizen"
+    for everyone else.
+
+    NULL safety: privacy_show_name NULL is treated as True (show name).
+    display_name is a real Column; None means unset, fall back to name.
+    """
+    if user is None:
+        return "A citizen"
+    # display_name is a proper column — no getattr fallback needed.
+    name = user.display_name or user.name
+    if viewer is not None and (viewer.is_admin or viewer.id == user.id):
+        return name
+    if is_anonymous:
+        return "A citizen"
+    if not _privacy_show_name(user):
+        return "A citizen"
+    return name
+
+
+def serialize_report(report, viewer) -> dict:
+    """Full ReportOut-shaped dict with all privacy rules applied."""
+    lat, lng = coords_for(report, viewer)
+    privileged = is_privileged(viewer, report)
+    if privileged:
+        reporter = {
+            "id": report.reporter_id,
+            # display_name is a real column; None falls back to name.
+            "name": report.reporter.display_name or report.reporter.name,
+            "phone": report.reporter.phone or "",
+        }
+        reporter_id = report.reporter_id
+    else:
+        reporter = {
+            "id": 0,
+            "name": author_label(
+                report.reporter, viewer, _is_anonymous(report)
+            ),
+            "phone": "",
+        }
+        reporter_id = 0
+    return {
+        "id": report.id,
+        "title": report.title,
+        "description": report.description,
+        "latitude": lat,
+        "longitude": lng,
+        "address": report.address,
+        "area_name": report.area_name,
+        "area_name_ne": report.area_name_ne,
+        "severity": report.severity,
+        "status": report.status,
+        "damage_type": report.damage_type,
+        "category": report.category,
+        "subcategory": report.subcategory,
+        "is_anonymous": _is_anonymous(report),
+        "photo_url": report.photo_url,
+        "after_photo_url": report.after_photo_url,
+        "upvotes": report.upvotes,
+        "ai_confidence": report.ai_confidence,
+        "reporter_id": reporter_id,
+        "reporter": reporter,
+        "created_at": report.created_at,
+        "updated_at": report.updated_at,
+    }
+
+
+# ── NULL-safe SQL filter helpers ──────────────────────────────────────────────
+
+def exclude_anonymous(q):
+    """Filter query to non-anonymous reports.
+
+    NULL-safe: treats NULL as False (not anonymous), so rows without
+    is_anonymous set remain visible to the public.
+    """
+    return q.filter(
+        or_(Report.is_anonymous == False, Report.is_anonymous.is_(None))  # noqa: E712
+    )
+
+
+def sql_leaderboard_eligible():
+    """SQLAlchemy filter expressions for users eligible for the leaderboard.
+
+    A user is eligible when privacy_leaderboard is True (or NULL → True)
+    AND privacy_show_name is True (or NULL → True).
+    Returns a list of filter expressions suitable for .filter(*exprs).
+    """
+    return [
+        or_(User.privacy_leaderboard == True, User.privacy_leaderboard.is_(None)),   # noqa: E712
+        or_(User.privacy_show_name == True, User.privacy_show_name.is_(None)),       # noqa: E712
+    ]
+
+
+def sql_exclude_anonymous():
+    """SQLAlchemy expression that is True for non-anonymous reports (NULL-safe)."""
+    return or_(Report.is_anonymous == False, Report.is_anonymous.is_(None))  # noqa: E712

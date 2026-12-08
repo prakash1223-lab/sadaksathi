@@ -24,7 +24,7 @@ export default function TopContributors({ stats, lang }) {
       <div className="flex flex-col gap-2">
         {top.map((c, idx) => (
           <div
-            key={c.id}
+            key={idx}
             className="flex items-center gap-3 p-3 rounded-xl"
             style={{
               borderLeft: idx === 0 ? '3px solid #E8590C' : '3px solid transparent',

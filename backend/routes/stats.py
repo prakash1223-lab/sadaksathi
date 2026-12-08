@@ -33,10 +33,13 @@ from pydantic import BaseModel
 
 from core.database import get_db
 from core.limiter import ip_limiter
+from core.privacy import coords_for, sql_exclude_anonymous, sql_leaderboard_eligible
 from models.report import Report, StatusEnum
 from models.user import User
 from models.upvote import Upvote
 from models.comment import Comment
+
+from sqlalchemy.orm import joinedload
 
 router = APIRouter(prefix="/stats", tags=["stats"])
 
@@ -73,16 +76,21 @@ def _badge(reports_count: int, fixed_count: int) -> str:
     return "Newcomer"
 
 
-def _report_dict(r: Report, extra: Optional[dict] = None) -> dict:
-    """Serialise a Report row to the compact home-page shape."""
+def _report_dict(r: Report, extra: Optional[dict] = None, viewer=None) -> dict:
+    """Serialise a Report row to the compact home-page shape.
+
+    Coordinates always go through coords_for() so reports whose owner has
+    privacy_blur_location show the deterministic blurred position.
+    """
+    lat, lng = coords_for(r, viewer)
     d = {
         "id":           r.id,
         "damage_type":  r.damage_type,
         "address":      r.address,
         "area_name":    r.area_name,
         "area_name_ne": r.area_name_ne,
-        "latitude":     r.latitude,
-        "longitude":    r.longitude,
+        "latitude":     lat,
+        "longitude":    lng,
         "photo_url":    r.photo_url,
         "status":       r.status,
         "upvotes":      r.upvotes,
@@ -108,11 +116,20 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
 
     # ── 1. Scalar counters ────────────────────────────────────────────────
 
-    total_reports = db.query(func.count(Report.id)).scalar() or 0
+    # Public viewers never see anonymous reports — every counter below
+    # therefore filters them out so counts match visible data.
+    total_reports = (
+        db.query(func.count(Report.id))
+        .filter(sql_exclude_anonymous())
+        .scalar()
+    ) or 0
 
     fixed_reports = (
         db.query(func.count(Report.id))
-        .filter(Report.status == StatusEnum.fixed)
+        .filter(
+            Report.status == StatusEnum.fixed,
+            sql_exclude_anonymous(),
+        )
         .scalar()
     ) or 0
 
@@ -120,7 +137,10 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
     # in the last 30 days.  Three cheap subqueries unioned in SQL.
     reporters_30d = (
         db.query(Report.reporter_id)
-        .filter(Report.created_at >= thirty_days_ago)
+        .filter(
+            Report.created_at >= thirty_days_ago,
+            sql_exclude_anonymous(),
+        )
         .distinct()
     )
     # Upvote model has no created_at, so we use reports those upvotes are on
@@ -154,6 +174,7 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
         .filter(
             Report.status == StatusEnum.fixed,
             Report.fixed_at.isnot(None),
+            sql_exclude_anonymous(),
         )
         .scalar()
     )
@@ -162,6 +183,8 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
     # ── 3. Latest report ──────────────────────────────────────────────────
     latest_row = (
         db.query(Report)
+        .options(joinedload(Report.reporter))
+        .filter(sql_exclude_anonymous())
         .order_by(Report.created_at.desc())
         .first()
     )
@@ -170,6 +193,8 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
     # ── 4. Recent (3 newest) ──────────────────────────────────────────────
     recent_rows = (
         db.query(Report)
+        .options(joinedload(Report.reporter))
+        .filter(sql_exclude_anonymous())
         .order_by(Report.created_at.desc())
         .limit(3)
         .all()
@@ -179,7 +204,11 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
     # ── 5. Most-upvoted open/in-progress (top 3) ──────────────────────────
     open_rows = (
         db.query(Report)
-        .filter(Report.status.in_([StatusEnum.pending, StatusEnum.in_progress]))
+        .options(joinedload(Report.reporter))
+        .filter(
+            Report.status.in_([StatusEnum.pending, StatusEnum.in_progress]),
+            sql_exclude_anonymous(),
+        )
         .order_by(Report.upvotes.desc())
         .limit(3)
         .all()
@@ -194,7 +223,11 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
     # ── 6. Recently fixed (3 latest) ──────────────────────────────────────
     fixed_rows = (
         db.query(Report)
-        .filter(Report.status == StatusEnum.fixed)
+        .options(joinedload(Report.reporter))
+        .filter(
+            Report.status == StatusEnum.fixed,
+            sql_exclude_anonymous(),
+        )
         .order_by(Report.fixed_at.desc().nullslast(), Report.updated_at.desc())
         .limit(3)
         .all()
@@ -211,8 +244,10 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
     # Latest fixed report that has BOTH photo_url and after_photo_url.
     ba_row = (
         db.query(Report)
+        .options(joinedload(Report.reporter))
         .filter(
             Report.status == StatusEnum.fixed,
+            sql_exclude_anonymous(),
             Report.photo_url.isnot(None),
             Report.after_photo_url.isnot(None),
         )
@@ -221,13 +256,14 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
     )
     before_after = None
     if ba_row:
+        ba_lat, ba_lng = coords_for(ba_row, None)
         before_after = {
             "id":             ba_row.id,
             "address":        ba_row.address,
             "area_name":      ba_row.area_name,
             "area_name_ne":   ba_row.area_name_ne,
-            "latitude":       ba_row.latitude,
-            "longitude":      ba_row.longitude,
+            "latitude":       ba_lat,
+            "longitude":      ba_lng,
             "photo_url":      ba_row.photo_url,
             "after_photo_url": ba_row.after_photo_url,
             "created_at":     ba_row.created_at.isoformat() if ba_row.created_at else None,
@@ -250,21 +286,15 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
             func.sum(case((Report.status == StatusEnum.fixed, 1), else_=0)).label("fixed_count"),
             func.sum(Report.upvotes).label("upvotes_received"),
         )
-        .filter(Report.created_at >= month_start, Report.is_anonymous == False)  # noqa: E712
+        .filter(Report.created_at >= month_start, sql_exclude_anonymous())
         .group_by(Report.reporter_id)
         .subquery()
     )
 
     top_rows = (
-        db.query(
-            User.id,
-            User.name,
-            report_stats.c.report_count,
-            report_stats.c.fixed_count,
-            report_stats.c.upvotes_received,
-        )
+        db.query(User)
         .join(report_stats, User.id == report_stats.c.user_id)
-        .filter(User.privacy_leaderboard == True)   # noqa: E712 — SQLAlchemy requires ==
+        .filter(*sql_leaderboard_eligible())
         .order_by(
             (
                 report_stats.c.fixed_count * 20
@@ -292,19 +322,27 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
             day -= timedelta(days=1)
         return streak
 
-    top_contributors = [
-        {
-            "id":          row.id,
-            "name":        row.name,
-            "initials":    _get_initials(row.name),
-            "points":      (row.fixed_count * 20)
-                           + (row.upvotes_received * 2)
-                           + (row.report_count * 5),
-            "top_badge":   _badge(row.report_count, row.fixed_count),
-            "streak":      _streak(row.id),
-        }
-        for row in top_rows
-    ]
+    top_contributors = []
+    for u in top_rows:
+        # Name rule: display_name (fallback name). User ids are never
+        # exposed in public responses.
+        label = u.display_name or u.name
+        stats_row = (
+            db.query(report_stats)
+            .filter(report_stats.c.user_id == u.id)
+            .first()
+        )
+        top_contributors.append(
+            {
+                "name":        label,
+                "initials":    _get_initials(label),
+                "points":      (stats_row.fixed_count * 20)
+                               + (stats_row.upvotes_received * 2)
+                               + (stats_row.report_count * 5),
+                "top_badge":   _badge(stats_row.report_count, stats_row.fixed_count),
+                "streak":      _streak(u.id),
+            }
+        )
 
     # ── Assemble response ──────────────────────────────────────────────────
     return {

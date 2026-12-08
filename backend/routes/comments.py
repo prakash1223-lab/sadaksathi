@@ -5,7 +5,8 @@ from typing import Optional, List
 from datetime import datetime, timezone
 
 from core.database import get_db
-from core.security import get_current_user
+from core.security import get_current_user, get_optional_user
+from core.privacy import author_label, is_privileged, _is_anonymous
 from core.limiter import ip_limiter, user_limiter
 from models.comment import Comment
 from models.review import Review
@@ -95,20 +96,21 @@ class ReviewsResponse(BaseModel):
 
 # ── Comment endpoints ─────────────────────────────────────────────────────────
 
+
 @router.get("/reports/{report_id}/comments", response_model=List[CommentOut])
 @ip_limiter.limit("120/minute")
 def list_comments(
     request: Request,
     report_id: int,
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(
-        # Optional auth — guests can read comments
-        lambda: None
-    ),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     """Return all comments for a report, newest first."""
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    # Anonymous reports are invisible to the public.
+    if _is_anonymous(report) and not is_privileged(current_user, report):
         raise HTTPException(status_code=404, detail="Report not found")
 
     comments = (
@@ -122,12 +124,12 @@ def list_comments(
             id=c.id,
             content=c.content,
             user=UserMinOut(
-                name=c.user.name,
-                avatar_initials=_initials(c.user.name),
+                name=author_label(c.user, current_user, is_anonymous=False),
+                avatar_initials=_initials(author_label(c.user, current_user, is_anonymous=False)),
             ),
             created_at=c.created_at,
             time_ago=_time_ago(c.created_at),
-            is_mine=False,   # guest view — always False
+            is_mine=(current_user is not None and c.user_id == current_user.id),
         )
         for c in comments
     ]
@@ -145,6 +147,9 @@ def list_comments_authed(
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
+    # Anonymous reports are invisible to the public.
+    if _is_anonymous(report) and not is_privileged(current_user, report):
+        raise HTTPException(status_code=404, detail="Report not found")
 
     comments = (
         db.query(Comment)
@@ -157,8 +162,8 @@ def list_comments_authed(
             id=c.id,
             content=c.content,
             user=UserMinOut(
-                name=c.user.name,
-                avatar_initials=_initials(c.user.name),
+                name=author_label(c.user, current_user, is_anonymous=False),
+                avatar_initials=_initials(author_label(c.user, current_user, is_anonymous=False)),
             ),
             created_at=c.created_at,
             time_ago=_time_ago(c.created_at),
@@ -184,6 +189,9 @@ def add_comment(
     """Add a comment to a report (login required)."""
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    # Anonymous reports are invisible to the public.
+    if _is_anonymous(report) and not is_privileged(current_user, report):
         raise HTTPException(status_code=404, detail="Report not found")
 
     comment = Comment(
@@ -238,10 +246,14 @@ def list_reviews(
     request: Request,
     report_id: int,
     db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     """Return all reviews and average rating for a report."""
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    # Anonymous reports are invisible to the public.
+    if _is_anonymous(report) and not is_privileged(current_user, report):
         raise HTTPException(status_code=404, detail="Report not found")
 
     reviews = (
@@ -266,8 +278,8 @@ def list_reviews(
                 rating=r.rating,
                 content=r.content,
                 user=UserMinOut(
-                    name=r.user.name,
-                    avatar_initials=_initials(r.user.name),
+                    name=author_label(r.user, current_user, is_anonymous=False),
+                    avatar_initials=_initials(author_label(r.user, current_user, is_anonymous=False)),
                 ),
                 created_at=r.created_at,
                 time_ago=_time_ago(r.created_at),
@@ -297,6 +309,9 @@ def add_review(
     """
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    # Anonymous reports are invisible to the public.
+    if _is_anonymous(report) and not is_privileged(current_user, report):
         raise HTTPException(status_code=404, detail="Report not found")
 
     if report.status != StatusEnum.fixed:

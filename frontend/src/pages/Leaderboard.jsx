@@ -62,7 +62,7 @@ export default function Leaderboard() {
 
             return (
               <div
-                key={entry.user_id}
+                key={entry.rank}
                 className={`flex items-center gap-4 border rounded-2xl px-4 py-3 shadow-sm transition-all ${style.bg} ${isMe ? 'ring-2 ring-[#C2410C]' : ''}`}
               >
                 {/* Rank badge */}

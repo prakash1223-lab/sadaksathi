@@ -156,11 +156,30 @@ def get_stats():
     from core.database import SessionLocal
     from models.report import Report, StatusEnum
     from models.user import User
+    from core.privacy import sql_exclude_anonymous
     db = SessionLocal()
     try:
-        total   = db.query(Report).count()
-        fixed   = db.query(Report).filter(Report.status == StatusEnum.fixed).count()
-        pending = db.query(Report).filter(Report.status == StatusEnum.pending).count()
+        total = (
+            db.query(Report)
+            .filter(sql_exclude_anonymous())
+            .count()
+        )
+        fixed = (
+            db.query(Report)
+            .filter(
+                Report.status == StatusEnum.fixed,
+                sql_exclude_anonymous(),
+            )
+            .count()
+        )
+        pending = (
+            db.query(Report)
+            .filter(
+                Report.status == StatusEnum.pending,
+                sql_exclude_anonymous(),
+            )
+            .count()
+        )
         users   = db.query(User).count()
         return {
             "total_reports": total,

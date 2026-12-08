@@ -24,6 +24,7 @@ backend/sadaksathi.db
 
 # ── Uploads (user photos, local dev only) ────────────────────────────────────
 backend/uploads/
+backend/tests/uploads/
 
 # ── Frontend ─────────────────────────────────────────────────────────────────
 frontend/node_modules/
