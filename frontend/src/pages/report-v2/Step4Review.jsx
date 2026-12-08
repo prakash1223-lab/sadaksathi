@@ -45,7 +45,13 @@ export default function Step4Review() {
   const [successData, setSuccessData] = useState(null)
   const [showDiscard, setShowDiscard] = useState(false)
 
-  // Create a stable object URL for the first photo and revoke it on cleanup.
+  // Guard: if wizard context was lost (page refresh wipes in-memory state),
+  // send the user back to the beginning rather than showing a broken review.
+  useEffect(() => {
+    if (!photos.length || !selectedCategory || !lat || !lng) {
+      navigate('/report/new', { replace: true })
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // Depend on name+size (not the File reference) so StrictMode double-invoke
   // and array re-creations don't revoke the URL before the img loads.
   const photoKey = photos[0] ? `${photos[0].name}-${photos[0].size}` : null
@@ -66,6 +72,15 @@ export default function Step4Review() {
 
   const handleSubmit = async () => {
     if (submitting) return
+
+    // If context was lost (page refresh) or location step was skipped,
+    // lat/lng will be null — sending "null" to the server causes a 422.
+    // Redirect back to the location step so the user can set coordinates.
+    if (lat == null || lng == null) {
+      navigate('/report/new/location')
+      return
+    }
+
     setSubmitting(true)
     setSubmitError(null)
     try {
