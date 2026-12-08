@@ -6,7 +6,8 @@ python-multipart>=0.0.9
 sqlalchemy>=2.0.30,<2.1
 psycopg2-binary>=2.9.9
 python-dotenv>=1.0.1
-google-genai>=2.0.0
+google-genai>=3.8.0
+# google-generativeai must NOT be installed: it conflicts with google-genai on Python 3.14+
 Pillow>=10.0.0
 aiofiles>=23.2.1
 pydantic-settings>=2.3.1
