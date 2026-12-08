@@ -95,7 +95,7 @@ function ConfirmModal({ report, onConfirm, onCancel }) {
                 className="absolute top-2 right-2 bg-white/80 rounded-full w-6 h-6 flex items-center justify-center text-gray-600 hover:text-red-600 text-xs font-bold">✕</button>
             </div>
           ) : (
-            <label className="flex items-center justify-center gap-2 border-2 border-dashed border-gray-200 rounded-xl py-4 cursor-pointer hover:border-green-400 hover:bg-green-50 transition-colors">
+            <label className="flex items-center justify-center gap-2 border-2 border-dashed border-gray-200 rounded-xl py-4 cursor-pointer hover:border-[#C2410C] hover:bg-[#F4ECE6] transition-colors">
               <span className="text-xl">📸</span>
               <span className="text-xs text-gray-500 font-medium">Upload after photo</span>
               <input type="file" accept="image/*" className="hidden" onChange={handleFile}/>

@@ -1,0 +1,14 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "B1",
+      "file": "backend/routes/reports.py",
+      "lines": "66, 206, 336",
+      "summary": "ReportOut.severity typed as SeverityEnum (low/medium/high only) rejects v2 severity strings 'dangerous'/'serious'/'minor' at Pydantic v2 validation time, causing HTTP 500 for every request that includes a v2 report.",
+      "consequence": "GET /reports and GET /reports/{id} return 500 whenever any v2 report is in the result set. The map shows zero reports despite the SQL migration and JS normalization, leaving the root-cause bug unfixed.",
+      "correction": "Change `severity: SeverityEnum` in ReportOut to `severity: str` (or `Optional[str]`), or extend SeverityEnum to include the members 'dangerous', 'serious', and 'minor'."
+    }
+  ],
+  "reviewDoc": "c:\\Users\\acer\\OneDrive\\Desktop\\kiro\\road\\sadaksathi\\.agents\\tasks\\map-redesign\\review.md"
+}

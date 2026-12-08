@@ -8,11 +8,13 @@ import WizardLayout from './WizardLayout'
 import DiscardDialog from './DiscardDialog'
 import { useLang, tr } from './i18n'
 import { CATEGORIES, getSubtype } from '../../constants/categories'
+import WizardTile from '../../components/wizard/WizardTile'
+import WizardPrimaryButton from '../../components/wizard/WizardPrimaryButton'
 
 const SEVERITY_PILL = {
-  minor:     { backgroundColor: '#E5E7EB', color: '#374151' },
-  serious:   { backgroundColor: '#FFF1CC', color: '#7A5200' },
-  dangerous: { backgroundColor: '#FDE7E5', color: '#8A1C12' },
+  minor:     { backgroundColor: '#F4ECE6', color: '#C2410C' },
+  serious:   { backgroundColor: '#F4ECE6', color: '#C2410C' },
+  dangerous: { backgroundColor: '#F4ECE6', color: '#C2410C' },
 }
 
 export default function Step4Review() {
@@ -107,7 +109,7 @@ export default function Step4Review() {
   if (successData) {
     return (
       <div className="min-h-screen bg-sadak-bg flex flex-col items-center justify-center px-6 text-center gap-6">
-        <CheckCircle size={72} className="text-sadak-green" />
+        <CheckCircle size={72} style={{ color: '#C2410C' }} />
         <div>
           <h1 className="text-2xl font-bold text-sadak-text">{t('reportSent')}</h1>
           <p className="text-sadak-muted mt-2 text-sm">{t('notifyWhenChanged')}</p>
@@ -116,7 +118,8 @@ export default function Step4Review() {
           {successData.id && (
             <button
               onClick={() => navigate(`/reports/${successData.id}`)}
-              className="w-full h-12 rounded-2xl bg-sadak-green text-white font-bold"
+              className="w-full h-12 rounded-2xl text-white font-bold"
+              style={{ background: '#C2410C' }}
             >
               {t('viewMyReport')}
             </button>
@@ -149,30 +152,29 @@ export default function Step4Review() {
           {submitError && (
             <p className="text-red-600 text-sm text-center">{submitError}</p>
           )}
-          <button
+          <WizardPrimaryButton
             onClick={handleSubmit}
             disabled={submitting}
-            className="w-full h-12 rounded-xl bg-sadak-green text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {submitting ? (
-              <>
+              <span className="flex items-center justify-center gap-2">
                 <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 {t('uploadingPhotos')}
-              </>
+              </span>
             ) : submitError ? (
               t('tryAgain')
             ) : (
-              <>
+              <span className="flex items-center justify-center gap-2">
                 <Send size={18} />
                 {t('sendReport')}
-              </>
+              </span>
             )}
-          </button>
+          </WizardPrimaryButton>
         </div>
       }
     >
       {/* Heading */}
-      <h1 className="text-xl font-bold text-sadak-green mb-4">{t('checkAndSend')}</h1>
+      <h1 className="text-xl font-bold mb-4" style={{ color: '#C2410C' }}>{t('checkAndSend')}</h1>
 
       {/* Summary card */}
       <div className="bg-white border border-sadak-card rounded-2xl p-4">
@@ -221,19 +223,22 @@ export default function Step4Review() {
         <div className="flex gap-3 mt-3 pt-3 border-t border-sadak-card">
           <button
             onClick={() => navigate('/report/new')}
-            className="text-sadak-green text-xs underline"
+            className="text-xs underline"
+            style={{ color: '#C2410C' }}
           >
             {t('edit')} photo
           </button>
           <button
             onClick={() => navigate('/report/new/details')}
-            className="text-sadak-green text-xs underline"
+            className="text-xs underline"
+            style={{ color: '#C2410C' }}
           >
             {t('edit')} details
           </button>
           <button
             onClick={() => navigate('/report/new/location')}
-            className="text-sadak-green text-xs underline"
+            className="text-xs underline"
+            style={{ color: '#C2410C' }}
           >
             {t('edit')} location
           </button>
@@ -247,27 +252,25 @@ export default function Step4Review() {
           { value: false, title: t('showMyName'),     sub: t('showMyNameSub') },
           { value: true,  title: t('anonymousCitizen'), sub: t('anonymousCitizenSub') },
         ].map((opt) => (
-          <button
+          <WizardTile
             key={String(opt.value)}
+            selected={isAnonymous === opt.value}
             onClick={() => setIsAnonymous(opt.value)}
-            className={`flex-1 text-left p-4 rounded-2xl border-2 transition-colors ${
-              isAnonymous === opt.value
-                ? 'border-sadak-green bg-sadak-green/5'
-                : 'border-sadak-card bg-white'
-            }`}
+            className="flex-1 text-left p-4 rounded-2xl min-h-0 items-start gap-0"
           >
             <div className="flex items-center gap-2 mb-0.5">
               <span
-                className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${
+                className="w-4 h-4 rounded-full border-2 flex-shrink-0"
+                style={
                   isAnonymous === opt.value
-                    ? 'border-sadak-green bg-sadak-green'
-                    : 'border-sadak-card'
-                }`}
+                    ? { borderColor: '#C2410C', background: '#C2410C' }
+                    : { borderColor: '#E4E2DD' }
+                }
               />
               <span className="text-sm font-semibold text-sadak-text">{opt.title}</span>
             </div>
             <p className="text-xs text-sadak-muted pl-6">{opt.sub}</p>
-          </button>
+          </WizardTile>
         ))}
       </div>
 

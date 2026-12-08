@@ -40,7 +40,7 @@ function ToastList({ toasts }) {
           className={`pointer-events-auto px-4 py-3.5 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-3 min-w-[260px] border backdrop-blur-sm transition-all
             ${t.type === 'error' ? 'bg-red-600/95 border-red-500 text-white' : 
               t.type === 'warn' ? 'bg-amber-500/95 border-amber-400 text-white' : 
-              'bg-emerald-600/95 border-emerald-500 text-white'}`}
+              'bg-[#C2410C]/95 border-[#C2410C] text-white'}`}
           style={{ animation: 'toastSlide .35s cubic-bezier(0.16, 1, 0.3, 1)' }}
         >
           <span className="text-base leading-none">
@@ -68,7 +68,7 @@ function Toggle({ value, onChange, label, sub }) {
         {sub && <p className="text-[13px] text-slate-500 mt-1 leading-relaxed">{sub}</p>}
       </div>
       <div className="flex items-center gap-3 shrink-0 mt-1">
-        <span className={`text-xs font-semibold transition-all duration-300 ${saved ? 'opacity-100 translate-y-0 text-emerald-600' : 'opacity-0 -translate-y-1'}`}>
+        <span className={`text-xs font-semibold transition-all duration-300 ${saved ? 'opacity-100 translate-y-0 text-[#C2410C]' : 'opacity-0 -translate-y-1'}`}>
           Saved
         </span>
         <button 

@@ -1,4 +1,5 @@
 import { ArrowLeft, X } from 'lucide-react'
+import WizardProgressBar from '../../components/wizard/WizardProgressBar'
 
 /**
  * Shared wizard header for the report flow (v2).
@@ -31,8 +32,8 @@ export default function WizardHeader({ step, title, onClose, onBack, ariaLabel }
         )}
         {/* Title */}
         <h2 className="flex-1 text-center text-sm font-semibold text-sadak-text">{title}</h2>
-        {/* Step count */}
-        <span className="text-sm font-medium text-sadak-muted mr-1 shrink-0">{step}/4</span>
+        {/* Step count — visible to sighted users; WizardProgressBar has sr-only for screen readers */}
+        <span className="text-sm font-medium text-sadak-muted mr-1 shrink-0" aria-hidden="true">{step}/4</span>
         {/* X close */}
         <button
           onClick={onClose}
@@ -43,14 +44,7 @@ export default function WizardHeader({ step, title, onClose, onBack, ariaLabel }
         </button>
       </div>
       {/* Progress bar */}
-      <div className="flex gap-1.5 px-4 pb-3">
-        {[1, 2, 3, 4].map((s) => (
-          <div
-            key={s}
-            className={`h-1.5 flex-1 rounded-full ${s <= step ? 'bg-sadak-green' : 'bg-sadak-card'}`}
-          />
-        ))}
-      </div>
+      <WizardProgressBar step={step} />
     </header>
   )
 }

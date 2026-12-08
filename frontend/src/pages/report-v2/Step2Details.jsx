@@ -9,6 +9,9 @@ import { useLang, tr } from './i18n'
 import WizardHeader from './WizardHeader'
 import WizardLayout from './WizardLayout'
 import DiscardDialog from './DiscardDialog'
+import WizardTile from '../../components/wizard/WizardTile'
+import WizardChip from '../../components/wizard/WizardChip'
+import WizardPrimaryButton from '../../components/wizard/WizardPrimaryButton'
 
 /**
  * Report wizard (v2) — Step 2: Category + Details.
@@ -168,12 +171,6 @@ export default function Step2Details() {
 
   const canProceed = selectedCategory && selectedSubcategory && severity
 
-  const SEVERITY_SELECTED_STYLES = {
-    minor:     { backgroundColor: '#E5E7EB', color: '#374151' },
-    serious:   { backgroundColor: '#FFF1CC', color: '#7A5200' },
-    dangerous: { backgroundColor: '#FDE7E5', color: '#8A1C12' },
-  }
-
   const catKeys = CATEGORY_KEYS
 
   return (
@@ -200,13 +197,12 @@ export default function Step2Details() {
                 : null}
             </p>
           )}
-          <button
+          <WizardPrimaryButton
             disabled={!canProceed}
             onClick={() => navigate('/report/new/location')}
-            className="w-full min-h-[48px] rounded-2xl bg-sadak-green text-white font-bold text-base disabled:opacity-40 disabled:cursor-not-allowed active:bg-sadak-dark-green transition-colors"
           >
             {t('nextLocation')}
-          </button>
+          </WizardPrimaryButton>
         </>
       }
     >
@@ -224,17 +220,14 @@ export default function Step2Details() {
               const label = lang === 'ne' ? cat.labelNp : cat.labelEn
               const selected = selectedCategory === catKey
               return (
-                <button
+                <WizardTile
                   key={catKey}
+                  selected={selected}
                   onClick={() => handleCategoryClick(catKey)}
-                  className={`flex flex-col items-center justify-center gap-2 p-3 rounded-2xl border-2 min-h-[80px] transition-colors active:scale-95
-                    ${selected
-                      ? 'border-sadak-green bg-sadak-green/10 text-sadak-green'
-                      : 'border-sadak-card bg-white text-sadak-text'}`}
                 >
-                  {Icon && <Icon size={22} className={selected ? 'text-sadak-green' : 'text-sadak-muted'} />}
+                  {Icon && <Icon size={22} style={{ color: selected ? '#C2410C' : '#4B5563' }} />}
                   <span className="text-xs font-semibold text-center leading-tight">{label}</span>
-                </button>
+                </WizardTile>
               )
             })}
             {/* Last row: 2 tiles centered */}
@@ -245,17 +238,15 @@ export default function Step2Details() {
                 const label = lang === 'ne' ? cat.labelNp : cat.labelEn
                 const selected = selectedCategory === catKey
                 return (
-                  <button
+                  <WizardTile
                     key={catKey}
+                    selected={selected}
                     onClick={() => handleCategoryClick(catKey)}
-                    className={`flex flex-col items-center justify-center gap-2 p-3 rounded-2xl border-2 min-h-[80px] w-[calc(33.33%-6px)] transition-colors active:scale-95
-                      ${selected
-                        ? 'border-sadak-green bg-sadak-green/10 text-sadak-green'
-                        : 'border-sadak-card bg-white text-sadak-text'}`}
+                    className="w-[calc(33.33%-6px)]"
                   >
-                    {Icon && <Icon size={22} className={selected ? 'text-sadak-green' : 'text-sadak-muted'} />}
+                    {Icon && <Icon size={22} style={{ color: selected ? '#C2410C' : '#4B5563' }} />}
                     <span className="text-xs font-semibold text-center leading-tight">{label}</span>
-                  </button>
+                  </WizardTile>
                 )
               })}
             </div>
@@ -271,16 +262,13 @@ export default function Step2Details() {
                 const label = lang === 'ne' ? sub.labelNp : sub.labelEn
                 const selected = selectedSubcategory === sub.key
                 return (
-                  <button
+                  <WizardChip
                     key={sub.key}
+                    selected={selected}
                     onClick={() => handleSubcategoryClick(sub.key)}
-                    className={`min-h-[44px] px-4 py-2 rounded-full border text-sm font-medium transition-colors
-                      ${selected
-                        ? 'bg-sadak-green border-sadak-green text-white'
-                        : 'bg-white border-sadak-card text-sadak-text active:bg-sadak-bg'}`}
                   >
                     {label}
-                  </button>
+                  </WizardChip>
                 )
               })}
             </div>
@@ -297,10 +285,14 @@ export default function Step2Details() {
                 <button
                   key={opt.key}
                   onClick={() => handleSeverityClick(opt.key)}
-                  style={selected ? SEVERITY_SELECTED_STYLES[opt.key] : {}}
+                  style={
+                    selected
+                      ? { background: '#F4ECE6', color: '#111111', borderColor: '#C2410C' }
+                      : { background: '#FFFFFF', color: '#111111' }
+                  }
                   className={`flex-1 min-h-[44px] text-sm font-semibold transition-colors
                     ${i > 0 ? 'border-l border-sadak-card' : ''}
-                    ${selected ? '' : 'bg-white text-sadak-text active:bg-sadak-bg'}`}
+                    ${selected ? 'border-2' : 'active:bg-sadak-bg'}`}
                 >
                   {t(opt.labelKey)}
                 </button>
@@ -324,7 +316,7 @@ export default function Step2Details() {
               onChange={(e) => setDescription(e.target.value.slice(0, 500))}
               placeholder={t('descriptionPlaceholder')}
               rows={4}
-              className="w-full bg-white border border-sadak-card rounded-2xl px-4 py-3 text-sm text-sadak-text placeholder-sadak-muted resize-none focus:outline-none focus:border-sadak-green transition-colors"
+              className="w-full bg-white border border-sadak-card rounded-2xl px-4 py-3 text-sm text-sadak-text placeholder-sadak-muted resize-none focus:outline-none focus:border-sadak-brand transition-colors"
             />
             <span className="absolute bottom-3 right-3 text-xs text-sadak-muted">
               {description.length}/500
@@ -334,10 +326,11 @@ export default function Step2Details() {
             onClick={handleHelpMeWrite}
             disabled={describeButtonDisabled || !selectedCategory}
             title={!selectedCategory ? t('helpMeWriteDisabledTitle') : undefined}
-            className="mt-2 flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-2xl border-2 border-sadak-green text-sadak-green font-semibold text-sm disabled:opacity-40 disabled:cursor-not-allowed active:bg-sadak-green/10 transition-colors"
+            className="mt-2 flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-2xl border-2 font-semibold text-sm disabled:opacity-40 disabled:cursor-not-allowed active:opacity-80 transition-colors"
+            style={{ borderColor: '#C2410C', color: '#C2410C' }}
           >
             {describeLoading ? (
-              <span className="w-4 h-4 border-2 border-sadak-green border-t-transparent rounded-full animate-spin" />
+              <span className="w-4 h-4 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: '#C2410C', borderTopColor: 'transparent' }} />
             ) : (
               <Sparkles size={16} />
             )}
@@ -356,16 +349,13 @@ export default function Step2Details() {
               const label = t(opt.enKey)
               const selected = affected.includes(opt.key)
               return (
-                <button
+                <WizardChip
                   key={opt.key}
+                  selected={selected}
                   onClick={() => toggleAffected(opt.key)}
-                  className={`min-h-[44px] px-4 py-2 rounded-full border text-sm font-medium transition-colors
-                    ${selected
-                      ? 'bg-sadak-green border-sadak-green text-white'
-                      : 'bg-white border-sadak-card text-sadak-text active:bg-sadak-bg'}`}
                 >
                   {label}
-                </button>
+                </WizardChip>
               )
             })}
           </div>

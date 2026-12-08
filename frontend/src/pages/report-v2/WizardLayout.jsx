@@ -3,6 +3,9 @@
  *
  * Mobile  : full-screen, fixed footer at bottom of viewport.
  * Desktop : centered 640 px white card, footer in-card (not fixed).
+ *
+ * The footer element sets --footer-h so the scroll area can pad itself
+ * enough to avoid content being hidden behind the fixed footer.
  */
 export default function WizardLayout({ children, header, footer, mapSlot, gpsWarning }) {
   return (
@@ -18,12 +21,19 @@ export default function WizardLayout({ children, header, footer, mapSlot, gpsWar
 
         {gpsWarning && gpsWarning}
 
-        <div className="flex-1 px-4 pt-4 pb-32 md:px-6 md:pt-5 md:pb-6">
+        {/* Scroll area — bottom padding leaves room for the fixed footer + phone safe area */}
+        <div
+          className="flex-1 px-4 pt-4 md:px-6 md:pt-5 md:pb-6"
+          style={{ paddingBottom: 'calc(var(--footer-h, 80px) + env(safe-area-inset-bottom, 0px))' }}
+        >
           {children}
         </div>
 
         {footer && (
-          <div className="fixed bottom-0 left-0 right-0 bg-sadak-bg border-t border-sadak-card px-4 py-3 md:static md:bottom-auto md:bg-white md:px-6 md:py-4 md:border-t md:border-sadak-card">
+          <div
+            className="fixed bottom-0 left-0 right-0 z-20 bg-sadak-bg border-t border-sadak-card px-4 py-3 md:static md:bottom-auto md:bg-white md:px-6 md:py-4 md:border-t md:border-sadak-card"
+            style={{ '--footer-h': '80px' }}
+          >
             {footer}
           </div>
         )}

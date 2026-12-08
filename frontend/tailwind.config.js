@@ -21,6 +21,11 @@ export default {
           'status-open': '#B42318',
           'status-progress': '#E0A100',
           'status-fixed': '#15803D',
+          // Aliases — legacy token names still used in wizard components
+          green: '#C2410C',
+          'dark-green': '#9A3412',
+          card: '#E4E2DD',
+          text: '#111111',
         },
       },
     },

@@ -8,6 +8,7 @@ import WizardHeader from './WizardHeader'
 import WizardLayout from './WizardLayout'
 import DiscardDialog from './DiscardDialog'
 import { useLang, tr } from './i18n'
+import WizardPrimaryButton from '../../components/wizard/WizardPrimaryButton'
 
 const LazyMap = lazy(() => import('./MapPanel'))
 
@@ -211,17 +212,12 @@ export default function Step3Location() {
         </>
       }
       footer={
-        <button
+        <WizardPrimaryButton
           onClick={handleNext}
           disabled={!locationSet}
-          className={`w-full h-12 rounded-xl text-white text-sm font-semibold transition-opacity ${
-            locationSet
-              ? 'bg-sadak-green cursor-pointer'
-              : 'bg-sadak-green opacity-50 pointer-events-none cursor-not-allowed'
-          }`}
         >
           {t('nextReview')}
-        </button>
+        </WizardPrimaryButton>
       }
     >
       {/* Below-map content */}
@@ -229,7 +225,7 @@ export default function Step3Location() {
         {/* Area name */}
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">
-            <MapPin size={16} className="text-sadak-green shrink-0" />
+            <MapPin size={16} style={{ color: '#C2410C' }} className="shrink-0" />
             <span className="text-sadak-text text-sm font-medium">
               {findingPlace
                 ? t('findingPlace')
@@ -260,7 +256,7 @@ export default function Step3Location() {
             onChange={(e) => setLandmark(e.target.value)}
             maxLength={120}
             placeholder={t('landmarkPlaceholder')}
-            className="w-full min-h-[44px] px-3 py-2.5 bg-white border border-sadak-card rounded-xl text-sadak-text text-sm placeholder:text-sadak-muted focus:outline-none focus:ring-2 focus:ring-sadak-green"
+            className="w-full min-h-[44px] px-3 py-2.5 bg-white border border-sadak-card rounded-xl text-sadak-text text-sm placeholder:text-sadak-muted focus:outline-none focus:ring-2 focus:ring-sadak-brand"
           />
         </div>
 
@@ -279,7 +275,8 @@ export default function Step3Location() {
             {!showMoreNearby ? (
               <button
                 onClick={() => setShowMoreNearby(true)}
-                className="text-sadak-green text-sm font-medium underline"
+                className="text-xs underline font-medium"
+              style={{ color: '#C2410C' }}
               >
                 {t('seeMoreNearby').replace('{n}', extraReports.length)}
               </button>
@@ -314,7 +311,7 @@ function DuplicateCard({ report, lang, onUpvote, onDismiss, onNavigate }) {
   const t = (key) => tr(key, lang)
   const canOnlyView = report.already_upvoted || report.is_own
   return (
-    <div className="border-2 border-sadak-marigold rounded-xl p-3 flex flex-col gap-3 bg-white">
+    <div className="border-2 rounded-xl p-3 flex flex-col gap-3 bg-white" style={{ borderColor: '#E0A100' }}>
       <div className="flex gap-3 items-start">
         {/* Thumbnail */}
         <div
@@ -326,7 +323,7 @@ function DuplicateCard({ report, lang, onUpvote, onDismiss, onNavigate }) {
             : <MapPin size={20} className="text-sadak-muted" />}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sadak-marigold text-sm font-semibold leading-snug">
+          <p className="text-sm font-semibold leading-snug" style={{ color: '#E0A100' }}>
             {t('alreadyReported').replace('{n}', report.distance_m)}
           </p>
           <p className="text-sadak-muted text-xs mt-0.5">
@@ -346,7 +343,8 @@ function DuplicateCard({ report, lang, onUpvote, onDismiss, onNavigate }) {
           <>
             <button
               onClick={onUpvote}
-              className="flex-1 h-11 rounded-xl bg-sadak-green text-white text-sm font-semibold"
+              className="flex-1 h-11 rounded-xl text-white text-sm font-semibold"
+              style={{ background: '#C2410C' }}
             >
               {t('sameIssueUpvote')}
             </button>

@@ -9,6 +9,7 @@ import { useLang, tr } from './i18n'
 import WizardHeader from './WizardHeader'
 import WizardLayout from './WizardLayout'
 import DiscardDialog from './DiscardDialog'
+import WizardPrimaryButton from '../../components/wizard/WizardPrimaryButton'
 
 /**
  * Report wizard (v2) — Step 1: Photo + AI suggestion.
@@ -26,7 +27,8 @@ function UploadArea({ onFiles, t }) {
     <div className="space-y-3">
       <button
         onClick={onFiles.camera}
-        className="w-full min-h-[44px] flex items-center justify-center gap-2.5 bg-sadak-green text-white font-semibold text-sm py-3.5 rounded-2xl active:bg-sadak-dark-green transition-colors"
+        className="w-full min-h-[44px] flex items-center justify-center gap-2.5 font-semibold text-sm py-3.5 rounded-2xl active:opacity-80 transition-colors text-white"
+        style={{ background: '#C2410C' }}
       >
         <Camera size={20} />
         {t('takePhoto')}
@@ -101,8 +103,8 @@ function AiCard({ onRetry, retryAfter, retryNow }) {
     return (
       <div className="bg-white rounded-3xl border border-sadak-card p-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-sadak-green/10 flex items-center justify-center shrink-0">
-            <Sparkles size={20} className="text-sadak-green" />
+          <div className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" style={{ background: '#F4ECE6' }}>
+            <Sparkles size={20} style={{ color: '#C2410C' }} />
           </div>
           <div className="min-w-0">
             <p className="text-[11px] font-medium text-sadak-muted leading-tight">
@@ -267,26 +269,24 @@ export default function Step1Photo() {
       <WizardLayout
         header={<WizardHeader step={1} title={t('reportAnIssue')} onClose={onClose} ariaLabel={t('discardReport')} />}
         footer={
-          <button
+          <WizardPrimaryButton
             disabled={!canProceed}
             onClick={() => navigate('/report/new/details')}
-            className="w-full min-h-[48px] rounded-2xl bg-sadak-green text-white font-bold text-base disabled:opacity-40 disabled:cursor-not-allowed active:bg-sadak-dark-green transition-colors"
           >
             {aiResult?.category != null ? t('useSuggestion') : t('next')}
-          </button>
+          </WizardPrimaryButton>
         }
       >
-        <h1 className="text-[26px] leading-tight font-bold text-sadak-green mb-1.5">
+        <h1 className="text-[26px] leading-tight font-bold mb-1.5" style={{ color: '#C2410C' }}>
           {t('whatDidYouSee')}
         </h1>
         <p className="text-sm text-sadak-muted mb-6 leading-relaxed">{t('startWithPhoto')}</p>
 
         {photos.length === 0 ? (
-          <div
-            className="rounded-3xl border-2 border-dashed border-sadak-card bg-white/60 px-6 py-12 flex flex-col items-center gap-6 mb-6"
+          <div className="rounded-3xl border-2 border-dashed border-sadak-card bg-white/60 px-6 py-12 flex flex-col items-center gap-6 mb-6"
           >
-            <div className="w-16 h-16 rounded-3xl bg-sadak-green/10 flex items-center justify-center">
-              <Camera size={28} className="text-sadak-green" />
+            <div className="w-16 h-16 rounded-3xl flex items-center justify-center" style={{ background: '#F4ECE6' }}>
+              <Camera size={28} style={{ color: '#C2410C' }} />
             </div>
             <UploadArea
               onFiles={{ camera: () => cameraRef.current?.click(), gallery: () => galleryRef.current?.click() }}
@@ -312,7 +312,7 @@ export default function Step1Photo() {
             </div>
 
             {/* EXIF-stripped chip */}
-            <div className="inline-flex items-center gap-1.5 bg-sadak-green/10 text-sadak-green text-xs font-medium px-3 py-1.5 rounded-full">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full" style={{ background: '#F4ECE6', color: '#C2410C' }}>
               <ShieldCheck size={13} />
               {t('hiddenLocationRemoved')}
             </div>
