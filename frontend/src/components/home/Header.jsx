@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Mountain, Bell, Menu, X } from 'lucide-react'
+import { Bell, Menu, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useSettings } from '../../context/SettingsContext'
+import AppLogo from '../AppLogo'
 
 export default function Header({ onLangChange, activeNav }) {
   const { isLoggedIn, user } = useAuth()
@@ -29,15 +30,7 @@ export default function Header({ onLangChange, activeNav }) {
     <header className="sticky top-0 z-50 bg-white border-b border-[#E4E2DD]">
       <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 shrink-0">
-          <span className="w-8 h-8 rounded-lg bg-[#C2410C] flex items-center justify-center">
-            <Mountain size={16} className="text-white" />
-          </span>
-          <span className="font-bold text-[#111111] text-sm leading-tight">
-            SadakSathi{' '}
-            <span className="font-['Mukta'] text-[#4B5563] font-normal">सडक साथी</span>
-          </span>
-        </Link>
+        <AppLogo variant="light" size="sm" />
 
         {/* Desktop nav */}
         <nav className="hidden md:flex items-center gap-6 text-sm text-[#111111]">

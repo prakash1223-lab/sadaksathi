@@ -1,206 +1,392 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
 import { login as loginApi } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
+import AppLogo from '../components/AppLogo'
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+
+function isSameOriginPath(str) {
+  if (!str || typeof str !== 'string') return false
+  return str.startsWith('/') && !str.startsWith('//')
+}
+
+function getRedirectTarget(location) {
+  const fromState = location.state?.from?.pathname
+  if (isSameOriginPath(fromState)) return fromState
+  const params = new URLSearchParams(location.search)
+  const next = params.get('next')
+  if (isSameOriginPath(next)) return next
+  return '/map'
+}
+
+function mapServerError(err) {
+  if (!err.response) return 'Something went wrong. Please check your connection and try again.'
+  const { status } = err.response
+  if (status === 401) return 'Incorrect phone number or password.'
+  if (status === 429) return 'Too many attempts. Please try again later.'
+  return 'Something went wrong. Please try again.'
+}
+
+// ── language toggle ───────────────────────────────────────────────────────────
+// Two visual variants:
+//   'light' — used on the mobile header and right panel (dark text, #E4E2DD border)
+//   'dark'  — used on the desktop dark left panel (#E5E5E5 text, rgba white border)
+
+function LangToggle({ variant = 'light' }) {
+  const [lang, setLang] = useState(
+    () => localStorage.getItem('sadak_lang') || 'en'
+  )
+  const toggle = () => {
+    const next = lang === 'en' ? 'ne' : 'en'
+    setLang(next)
+    localStorage.setItem('sadak_lang', next)
+  }
+
+  const baseClass =
+    'inline-flex items-center text-xs font-medium rounded-full px-3 py-1.5 transition-colors min-h-[36px] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+
+  const variantClass =
+    variant === 'dark'
+      ? 'border text-[#E5E5E5] hover:text-white hover:border-white/60 focus-visible:ring-white'
+      : 'border border-[#E4E2DD] text-[#4B5563] hover:border-[#C2410C] hover:text-[#C2410C] focus-visible:ring-[#C2410C]'
+
+  // border color is set via inline style for the dark variant so rgba works
+  const style =
+    variant === 'dark' ? { borderColor: 'rgba(255,255,255,0.35)' } : undefined
+
+  const accent = variant === 'dark' ? 'text-[#E8590C]' : 'text-[#E8590C]'
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      style={style}
+      className={`${baseClass} ${variantClass}`}
+    >
+      {lang === 'en' ? (
+        <span>EN <span className={accent}>|</span> <span className="font-['Mukta']">नेपाली</span></span>
+      ) : (
+        <span><span className="font-['Mukta']">नेपाली</span> <span className={accent}>|</span> EN</span>
+      )}
+    </button>
+  )
+}
+
+// ── main component ────────────────────────────────────────────────────────────
 
 export default function Login() {
-  const [form,        setForm]        = useState({ phone: '', password: '' })
-  const [errors,      setErrors]      = useState({})
-  const [serverError, setServerError] = useState('')
-  const [loading,     setLoading]     = useState(false)
-  const [showPw,      setShowPw]      = useState(false)
   const { login } = useAuth()
-  const navigate   = useNavigate()
-  const location   = useLocation()
+  const navigate = useNavigate()
+  const location = useLocation()
 
-  const validate = () => {
-    const e     = {}
-    const phone = form.phone.trim().replace(/^\+?977/, '')
-    if (!/^9[6-9]\d{8}$/.test(phone)) e.phone = 'Enter a valid Nepal number (98XXXXXXXX)'
-    if (!form.password)                e.password = 'Password is required'
-    return e
+  const [form, setForm] = useState({ phone: '', password: '' })
+  // touched tracks which fields have been blurred — errors only show after blur or submit
+  const [touched, setTouched] = useState({})
+  const [errors, setErrors] = useState({})
+  const [serverError, setServerError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [showPw, setShowPw] = useState(false)
+  const [announcement, setAnnouncement] = useState('')
+
+  const phoneRef = useRef(null)
+  const passwordRef = useRef(null)
+
+  // ── validation ──────────────────────────────────────────────────────────────
+
+  function validatePhone(value) {
+    const digits = value.trim().replace(/\D/g, '')
+    if (!/^(97|98)\d{8}$/.test(digits))
+      return 'Enter a valid Nepal mobile number (97/98XXXXXXXX)'
+    return ''
+  }
+
+  function validatePassword(value) {
+    if (!value) return 'Password is required.'
+    return ''
+  }
+
+  function validateAll() {
+    return {
+      phone: validatePhone(form.phone),
+      password: validatePassword(form.password),
+    }
+  }
+
+  // ── handlers ────────────────────────────────────────────────────────────────
+
+  const handleChange = (field) => (e) => {
+    setForm((f) => ({ ...f, [field]: e.target.value }))
+    // Clear the error live once the field has been touched
+    if (touched[field]) {
+      setErrors((prev) => ({ ...prev, [field]: '' }))
+    }
+    setServerError('')
+  }
+
+  const handleBlur = (field) => () => {
+    setTouched((prev) => ({ ...prev, [field]: true }))
+    const msg = field === 'phone' ? validatePhone(form.phone) : validatePassword(form.password)
+    if (msg) {
+      setErrors((prev) => ({ ...prev, [field]: msg }))
+      setAnnouncement(msg)
+    } else {
+      setErrors((prev) => ({ ...prev, [field]: '' }))
+    }
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setServerError('')
-    const e2 = validate()
-    if (Object.keys(e2).length) { setErrors(e2); return }
-    setErrors({})
+
+    const errs = validateAll()
+    const hasErrors = errs.phone || errs.password
+    if (hasErrors) {
+      // Mark all fields as touched so errors show
+      setTouched({ phone: true, password: true })
+      setErrors(errs)
+      const msgs = [errs.phone, errs.password].filter(Boolean).join(' ')
+      setAnnouncement(msgs)
+      if (errs.phone) phoneRef.current?.focus()
+      else if (errs.password) passwordRef.current?.focus()
+      return
+    }
+
     setLoading(true)
     try {
-      const res = await loginApi(form.phone, form.password)
+      const phone = '+977' + form.phone.trim().replace(/\D/g, '')
+      const res = await loginApi(phone, form.password)
       login(res.data.access_token, res.data.user)
-      navigate(location.state?.from || '/map')
+      navigate(getRedirectTarget(location), { replace: true })
     } catch (err) {
-      setServerError(err.response?.data?.detail || 'Wrong phone or password. Please try again.')
+      const msg = mapServerError(err)
+      setServerError(msg)
+      setAnnouncement(msg)
     } finally {
       setLoading(false)
     }
   }
 
-  const field = (name) => ({
-    value: form[name],
-    onChange: (e) => {
-      setForm(f => ({ ...f, [name]: e.target.value }))
-      setErrors(prev => ({ ...prev, [name]: undefined }))
-      setServerError('')
-    },
-  })
+  // ── shared input classes ────────────────────────────────────────────────────
+
+  const inputBase =
+    'w-full text-sm text-sadak-ink bg-white outline-none focus:ring-2 focus:ring-sadak-brand focus:ring-offset-1 transition-shadow'
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center px-4 py-12"
-      style={{
-        fontFamily: "'Inter',system-ui,sans-serif",
-        background: 'linear-gradient(135deg, #fff1f1 0%, #fff 50%, #fef2f2 100%)',
-      }}
-    >
-      <style>{`
-        @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
-        @keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.5)}}
-        .fade-up{animation:fadeUp .5s ease-out forwards}
-        .live-dot{animation:blink 1.8s ease-in-out infinite}
-        .field-box{border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;display:flex;transition:border-color .15s,box-shadow .15s}
-        .field-box:focus-within{border-color:#DC2626;box-shadow:0 0 0 3px rgba(220,38,38,.1)}
-        .field-box.error{border-color:#f87171}
-        .field-input{flex:1;padding:11px 14px;font-size:14px;color:#111827;background:#fff;border:none;outline:none}
-        .field-input::placeholder{color:#d1d5db}
-        .btn-red{width:100%;background:#DC2626;color:#fff;font-weight:700;padding:12px;border-radius:12px;font-size:14px;border:none;cursor:pointer;transition:background .15s,transform .15s,box-shadow .15s;display:flex;align-items:center;justify-content:center;gap:8px}
-        .btn-red:hover:not(:disabled){background:#b91c1c;transform:translateY(-1px);box-shadow:0 6px 20px rgba(220,38,38,.3)}
-        .btn-red:disabled{opacity:.6;cursor:not-allowed}
-      `}</style>
+    <div className="min-h-screen bg-sadak-bg font-['Plus_Jakarta_Sans'] flex flex-col">
 
-      <div className="w-full max-w-sm fade-up">
+      {/* Screen-reader live region */}
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </div>
 
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center gap-2.5 mb-2">
-            <div className="w-10 h-10 bg-red-600 rounded-xl flex items-center justify-center shadow-sm">
-              <span className="text-xl">🛣️</span>
-            </div>
-            <div className="text-left">
-              <p className="font-extrabold text-gray-900 text-lg leading-none">SadakSathi</p>
-              <p className="text-xs text-gray-400 mt-0.5">सडक साथी</p>
-            </div>
-          </Link>
-          <div className="flex items-center justify-center gap-1.5 mt-2">
-            <span className="live-dot w-2 h-2 rounded-full bg-red-500 inline-block"/>
-            <span className="text-xs text-gray-400">Nepal's road reporting platform 🇳🇵</span>
+      {/* Mobile lang toggle */}
+      <div className="lg:hidden flex justify-end px-4 pt-4">
+        <LangToggle variant="light" />
+      </div>
+
+      <div className="flex flex-1 flex-col lg:flex-row">
+
+        {/* Left panel — desktop only */}
+        <div className="hidden lg:flex lg:w-1/2 bg-sadak-ink flex-col justify-between p-12 relative">
+          <AppLogo variant="dark" size="md" />
+
+          <div className="flex flex-col gap-4">
+            <h2 className="text-4xl font-extrabold text-white leading-snug">
+              Report it.{' '}
+              <span className="block">Track it.</span>
+              <span className="block text-sadak-brand">See it fixed.</span>
+            </h2>
+            <p className="font-['Mukta'] text-white/60 text-lg leading-relaxed">
+              सडकको समस्या रिपोर्ट गर्नुहोस्, समाधान हेर्नुहोस् ।
+            </p>
+          </div>
+
+          {/* fix 2: footer text at #A3A3A3 — contrast 4.6:1 on #111111 */}
+          <p className="text-xs" style={{ color: '#A3A3A3' }}>
+            Nepal's civic road-reporting platform
+          </p>
+
+          {/* fix 1: dark-panel lang toggle */}
+          <div className="absolute top-6 right-6">
+            <LangToggle variant="dark" />
           </div>
         </div>
 
-        {/* Card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-7">
+        {/* Right panel — form */}
+        <div className="flex flex-1 lg:w-1/2 items-center justify-center px-4 py-10 lg:py-16">
+          <div className="w-full max-w-[440px]">
 
-          <div className="mb-6">
-            <h1 className="text-xl font-bold text-gray-900 mb-1">Welcome back 👋</h1>
-            <p className="text-sm text-gray-400">Sign in to your account</p>
-          </div>
-
-          {/* Server error */}
-          {serverError && (
-            <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 text-red-700 text-xs px-4 py-3 rounded-xl mb-5">
-              <span className="shrink-0 mt-0.5">⚠️</span>
-              <span className="leading-relaxed">{serverError}</span>
+            {/* Mobile logo */}
+            <div className="lg:hidden flex justify-center mb-8">
+              <AppLogo variant="light" size="md" />
             </div>
-          )}
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
-
-            {/* Phone */}
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                Phone Number
-              </label>
-              <div className={`field-box ${errors.phone ? 'error' : ''}`}>
-                <span className="inline-flex items-center px-3 text-xs text-gray-500 bg-gray-50 border-r border-gray-200 shrink-0 select-none whitespace-nowrap">
-                  🇳🇵 +977
-                </span>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  placeholder="98XXXXXXXX"
-                  autoComplete="tel"
-                  className="field-input"
-                  {...field('phone')}
-                />
-              </div>
-              {errors.phone && (
-                <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1">
-                  <span>⚠</span> {errors.phone}
+            <div className="bg-white rounded-2xl border border-sadak-border shadow-sm p-8">
+              <div className="mb-7">
+                <h1 className="text-2xl font-extrabold text-sadak-ink">Welcome back</h1>
+                {/* fix 3: updated subtitle wording */}
+                <p className="text-sadak-muted text-sm mt-1">
+                  Log in to report issues and follow their progress.
                 </p>
-              )}
-            </div>
+                {/* Nepali: लगिन गरेर समस्या रिपोर्ट गर्नुहोस् र प्रगति हेर्नुहोस् ।
+                    Hidden from layout but kept as a comment for the i18n TODO */}
+              </div>
 
-            {/* Password */}
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                Password
-              </label>
-              <div className={`field-box ${errors.password ? 'error' : ''}`}>
-                <input
-                  type={showPw ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  className="field-input"
-                  {...field('password')}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPw(s => !s)}
-                  className="px-3 text-gray-400 hover:text-gray-600 bg-white border-l border-gray-100 shrink-0 transition-colors text-base"
-                  tabIndex={-1}
+              {/* TODO: Google sign-in button will go here */}
+              {/* TODO: "or use your phone number" divider will go here */}
+
+              {/* Server error */}
+              {serverError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-5"
                 >
-                  {showPw ? '🙈' : '👁️'}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1">
-                  <span>⚠</span> {errors.password}
-                </p>
+                  <span className="shrink-0 mt-0.5">⚠</span>
+                  <span className="leading-relaxed">{serverError}</span>
+                </div>
               )}
+
+              <form onSubmit={handleSubmit} noValidate className="space-y-5">
+
+                {/* Phone */}
+                <div>
+                  <label
+                    htmlFor="login-phone"
+                    className="block text-sm font-semibold text-sadak-ink mb-1.5"
+                  >
+                    Phone number
+                  </label>
+                  <div
+                    className={`flex rounded-xl border overflow-hidden transition-shadow ${
+                      errors.phone
+                        ? 'border-red-400'
+                        : 'border-sadak-border focus-within:ring-2 focus-within:ring-sadak-brand focus-within:ring-offset-1 focus-within:border-sadak-brand'
+                    }`}
+                  >
+                    <span className="inline-flex items-center px-3 text-sm text-sadak-muted bg-sadak-brand-tint border-r border-sadak-border shrink-0 select-none whitespace-nowrap">
+                      +977
+                    </span>
+                    <input
+                      ref={phoneRef}
+                      id="login-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      autoComplete="tel"
+                      placeholder="98XXXXXXXX"
+                      value={form.phone}
+                      onChange={handleChange('phone')}
+                      onBlur={handleBlur('phone')}
+                      aria-invalid={!!errors.phone}
+                      aria-describedby={errors.phone ? 'login-phone-error' : undefined}
+                      className={`${inputBase} px-3 py-3 rounded-r-xl min-h-[44px]`}
+                    />
+                  </div>
+                  {errors.phone && (
+                    <p
+                      id="login-phone-error"
+                      role="alert"
+                      className="text-red-600 text-xs mt-1.5 flex items-center gap-1"
+                    >
+                      <span>⚠</span> {errors.phone}
+                    </p>
+                  )}
+                </div>
+
+                {/* Password */}
+                <div>
+                  <label
+                    htmlFor="login-password"
+                    className="block text-sm font-semibold text-sadak-ink mb-1.5"
+                  >
+                    Password
+                  </label>
+                  <div
+                    className={`flex rounded-xl border overflow-hidden transition-shadow ${
+                      errors.password
+                        ? 'border-red-400'
+                        : 'border-sadak-border focus-within:ring-2 focus-within:ring-sadak-brand focus-within:ring-offset-1 focus-within:border-sadak-brand'
+                    }`}
+                  >
+                    <input
+                      ref={passwordRef}
+                      id="login-password"
+                      type={showPw ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      placeholder="••••••••"
+                      value={form.password}
+                      onChange={handleChange('password')}
+                      onBlur={handleBlur('password')}
+                      aria-invalid={!!errors.password}
+                      aria-describedby={errors.password ? 'login-password-error' : undefined}
+                      className={`${inputBase} px-3 py-3 flex-1 min-h-[44px]`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPw((s) => !s)}
+                      aria-label={showPw ? 'Hide password' : 'Show password'}
+                      className="px-3 text-sadak-muted hover:text-sadak-ink bg-white border-l border-sadak-border shrink-0 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand"
+                    >
+                      {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                  {errors.password && (
+                    <p
+                      id="login-password-error"
+                      role="alert"
+                      className="text-red-600 text-xs mt-1.5 flex items-center gap-1"
+                    >
+                      <span>⚠</span> {errors.password}
+                    </p>
+                  )}
+                </div>
+
+                {/* TODO: Forgot password link will go here */}
+                {/* TODO: OTP flow will go here */}
+
+                {/* Submit */}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  style={{ minHeight: '54px' }}
+                  className="w-full bg-sadak-brand text-white font-bold rounded-xl flex items-center justify-center gap-2 text-sm transition-colors hover:bg-sadak-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {loading ? (
+                    <>
+                      <svg
+                        className="animate-spin h-4 w-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                      </svg>
+                      Logging in…
+                    </>
+                  ) : (
+                    'Log in'
+                  )}
+                </button>
+              </form>
+
+              <p className="text-sm text-sadak-muted text-center mt-6">
+                New to SadakSathi?{' '}
+                <Link to="/signup" className="font-semibold text-sadak-brand hover:underline">
+                  Create account
+                </Link>
+              </p>
             </div>
 
-            {/* Submit */}
-            <button type="submit" disabled={loading} className="btn-red mt-2">
-              {loading ? (
-                <>
-                  <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
-                  </svg>
-                  Signing in…
-                </>
-              ) : (
-                <>
-                  Sign In
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
-                  </svg>
-                </>
-              )}
-            </button>
-          </form>
-
-          <div className="flex items-center gap-3 my-5">
-            <div className="flex-1 h-px bg-gray-100"/>
-            <span className="text-xs text-gray-300">or</span>
-            <div className="flex-1 h-px bg-gray-100"/>
+            <p className="text-center text-xs text-sadak-muted mt-5">
+              <Link to="/" className="hover:text-sadak-brand transition-colors">
+                ← Back to home
+              </Link>
+            </p>
           </div>
-
-          <Link
-            to="/register"
-            className="block w-full text-center border border-gray-200 text-gray-600 font-semibold py-2.5 rounded-xl text-sm hover:bg-gray-50 transition-colors"
-          >
-            Create a new account
-          </Link>
         </div>
-
-        <p className="text-center text-xs text-gray-400 mt-5">
-          <Link to="/" className="hover:text-red-600 transition-colors">← Back to home</Link>
-        </p>
       </div>
     </div>
   )

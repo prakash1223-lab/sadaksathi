@@ -8,6 +8,9 @@ import ReportForm from './pages/ReportForm'
 import ReportDetail from './pages/ReportDetail'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import Signup from './pages/Signup'
+import Terms from './pages/Terms'
+import Privacy from './pages/Privacy'
 import AdminDashboard from './pages/AdminDashboard'
 import Profile from './pages/Profile'
 import MyReports from './pages/MyReports'
@@ -82,7 +85,7 @@ function GuestRoute({ children }) {
 
 // Pages with their own full-screen layout (no shared Navbar)
 // /report/new* is the new wizard — full-screen, no Navbar or BottomNav.
-const STANDALONE = ['/login', '/register', '/map', '/admin', '/', '/my-reports']
+const STANDALONE = ['/login', '/register', '/signup', '/terms', '/privacy', '/map', '/admin', '/', '/my-reports']
 const isStandalone = (pathname) =>
   STANDALONE.includes(pathname) || pathname.startsWith('/report/new')
 
@@ -105,6 +108,9 @@ export default function App() {
         {/* Auth */}
         <Route path="/login"    element={<GuestRoute><Login /></GuestRoute>} />
         <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
+        <Route path="/signup"   element={<GuestRoute><Signup /></GuestRoute>} />
+        <Route path="/terms"    element={<Terms />} />
+        <Route path="/privacy"  element={<Privacy />} />
 
         {/* Report wizard (new 4-step flow). A single ReportWizardProvider wraps
             the whole wizard so photos and the AI result survive navigation between
