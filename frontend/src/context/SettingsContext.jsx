@@ -33,7 +33,7 @@ export function SettingsProvider({ children }) {
       setSettings(s)
       applyTheme(s.account?.theme || 'system')
     } catch (e) {
-      console.log('Settings load failed', e)
+      // silently fall back to defaults
     }
   }, [])
 

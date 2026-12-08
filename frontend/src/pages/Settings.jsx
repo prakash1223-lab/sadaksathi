@@ -592,7 +592,7 @@ export default function Settings() {
                 <button 
                   onClick={() => doExport('csv')} 
                   disabled={exporting.csv}
-                  className="flex-1 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-lg shadow-emerald-100 disabled:opacity-50 disabled:shadow-none"
+                  className="flex-1 flex items-center justify-center gap-2 bg-sadak-brand hover:bg-[#9A3510] active:bg-[#7A2B0D] text-white font-bold py-3 rounded-xl text-sm transition-all shadow-lg shadow-orange-100 disabled:opacity-50 disabled:shadow-none"
                 >
                   {exporting.csv ? <><Spin /> Exporting…</> : <><span className="text-base">📊</span> Download CSV</>}
                 </button>
