@@ -167,7 +167,7 @@ async def describe_report(
 def list_reports(
     request: Request,
     status: Optional[StatusEnum] = None,
-    severity: Optional[SeverityEnum] = None,
+    severity: Optional[str] = None,
     min_lat: Optional[float] = Query(None),
     max_lat: Optional[float] = Query(None),
     min_lng: Optional[float] = Query(None),
@@ -177,9 +177,21 @@ def list_reports(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_user),
 ):
+    # Map v2 severity names to their legacy equivalents so a single filter
+    # value catches both old (high/medium/low) and new (dangerous/serious/minor) rows.
+    _SEV_ALIASES: dict[str, list[str]] = {
+        "dangerous": ["dangerous", "high"],
+        "serious":   ["serious",   "medium"],
+        "minor":     ["minor",     "low"],
+        "high":      ["dangerous", "high"],
+        "medium":    ["serious",   "medium"],
+        "low":       ["minor",     "low"],
+    }
     q = db.query(Report)
-    if status:   q = q.filter(Report.status   == status)
-    if severity: q = q.filter(Report.severity == severity)
+    if status:   q = q.filter(Report.status == status)
+    if severity:
+        allowed = _SEV_ALIASES.get(severity, [severity])
+        q = q.filter(Report.severity.in_(allowed))
     # Bbox filter: apply when any bbox param is provided
     if min_lat is not None and max_lat is not None and min_lng is not None and max_lng is not None:
         q = q.filter(

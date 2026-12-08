@@ -338,7 +338,7 @@ export default function ReportDetail() {
 
         {/* ── Main Card ── */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mb-4">
-          <div className="h-1" style={{background: report.severity==='high'?'#ef4444':report.severity==='medium'?'#f59e0b':'#22c55e'}}/>
+          <div className="h-1" style={{background: {'dangerous':'#8A1C12','high':'#8A1C12','serious':'#7A5200','medium':'#7A5200','minor':'#4B5563','low':'#4B5563'}[report.severity] ?? '#4B5563'}}/>
           <div className="p-5">
             <div className="flex items-start justify-between gap-3 mb-3">
               <h1 className="text-lg font-bold text-gray-900 leading-tight flex-1">{report.title}</h1>
@@ -349,10 +349,11 @@ export default function ReportDetail() {
               ) : (
                 <button onClick={handleUpvote} disabled={!user || upvoting || upvoted}
                   className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold border transition-all shrink-0
-                    ${upvoted ? 'bg-green-50 text-green-700 border-green-200 cursor-default'
-                              : 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100 active:scale-95'
+                    ${upvoted
+                      ? 'bg-[#F4ECE6] text-[#C2410C] border-[#C2410C] cursor-default'
+                      : 'bg-white text-[#4B5563] border-[#E4E2DD] hover:border-[#C2410C] hover:text-[#C2410C] active:scale-95'
                     } disabled:opacity-60`}>
-                  {upvoting ? <span className="animate-spin w-3 h-3 border-2 border-red-600 border-t-transparent rounded-full"/> : upvoted ? '✅' : '👍'}
+                  {upvoting ? <span className="animate-spin w-3 h-3 border-2 border-[#C2410C] border-t-transparent rounded-full"/> : upvoted ? '✓' : '👍'}
                   {report.upvotes}
                 </button>
               )}
@@ -383,12 +384,12 @@ export default function ReportDetail() {
             <div className="space-y-2.5">
               {report.address && (
                 <div className="flex items-center gap-2.5 text-sm text-gray-600">
-                  <span className="w-7 h-7 bg-red-50 rounded-lg flex items-center justify-center text-base shrink-0">📍</span>
+                  <span className="w-7 h-7 bg-[#F4ECE6] rounded-lg flex items-center justify-center text-base shrink-0">📍</span>
                   {report.address}
                 </div>
               )}
               <div className="flex items-center gap-2.5 text-sm text-gray-600">
-                <span className="w-7 h-7 bg-blue-50 rounded-lg flex items-center justify-center text-base shrink-0">🕐</span>
+                <span className="w-7 h-7 bg-[#F4ECE6] rounded-lg flex items-center justify-center text-base shrink-0">🕐</span>
                 {timeAgo(report.created_at)} · {formatDateTime(report.created_at)}
               </div>
               <div className="flex items-center gap-2.5 text-sm text-gray-600">
@@ -460,7 +461,7 @@ export default function ReportDetail() {
                   </div>
                   <p className={`text-sm ${done ? 'text-gray-800 font-medium' : 'text-gray-400'}`}>{step.label}</p>
                   {report.status === step.key && (
-                    <span className="text-xs bg-blue-50 text-blue-600 border border-blue-100 px-2 py-0.5 rounded-full ml-auto">Current</span>
+                    <span className="text-xs bg-[#F4ECE6] text-[#C2410C] border border-[#C2410C] px-2 py-0.5 rounded-full ml-auto">Current</span>
                   )}
                 </div>
               )
@@ -474,7 +475,7 @@ export default function ReportDetail() {
             <p className="text-sm font-semibold text-gray-800 flex items-center gap-2"><span>🗺️</span> Location</p>
             <a href={`https://www.google.com/maps?q=${report.latitude},${report.longitude}`}
               target="_blank" rel="noreferrer"
-              className="text-xs text-red-600 font-medium hover:underline flex items-center gap-1">
+              className="text-xs text-[#C2410C] font-medium hover:underline flex items-center gap-1">
               Open in Google Maps ↗
             </a>
           </div>
@@ -569,7 +570,7 @@ export default function ReportDetail() {
           className="w-full bg-white rounded-2xl border border-gray-100 shadow-sm px-5 py-4 flex items-center justify-between hover:bg-gray-50 active:scale-[0.99] transition-all mt-0 mb-2"
         >
           <div className="flex items-center gap-3">
-            <span className="w-9 h-9 bg-red-50 rounded-xl flex items-center justify-center text-base shrink-0">💬</span>
+            <span className="w-9 h-9 bg-[#F4ECE6] rounded-xl flex items-center justify-center text-base shrink-0">💬</span>
             <div className="text-left">
               <p className="text-sm font-semibold text-gray-800">Comments &amp; Reviews</p>
               <p className="text-xs text-gray-400 mt-0.5">
@@ -581,7 +582,7 @@ export default function ReportDetail() {
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs text-red-600 font-semibold">{showComments ? 'Hide' : 'Show'}</span>
+            <span className="text-xs text-[#C2410C] font-semibold">{showComments ? 'Hide' : 'Show'}</span>
             <svg
               className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${showComments ? 'rotate-180' : ''}`}
               fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -600,11 +601,11 @@ export default function ReportDetail() {
                 onClick={() => setActiveTab('comments')}
                 className={`flex-1 flex items-center justify-center gap-2 py-3.5 text-sm font-semibold transition-colors
                   ${activeTab === 'comments'
-                    ? 'text-red-600 border-b-2 border-red-600 bg-red-50/40'
+                    ? 'text-[#C2410C] border-b-2 border-[#C2410C] bg-[#F4ECE6]/40'
                     : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}>
                 💬 Comments
                 <span className={`text-xs px-2 py-0.5 rounded-full font-bold
-                  ${activeTab === 'comments' ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-500'}`}>
+                  ${activeTab === 'comments' ? 'bg-[#F4ECE6] text-[#C2410C]' : 'bg-gray-100 text-gray-500'}`}>
                   {comments.length}
                 </span>
               </button>
@@ -612,11 +613,11 @@ export default function ReportDetail() {
                 onClick={() => setActiveTab('reviews')}
                 className={`flex-1 flex items-center justify-center gap-2 py-3.5 text-sm font-semibold transition-colors
                   ${activeTab === 'reviews'
-                    ? 'text-red-600 border-b-2 border-red-600 bg-red-50/40'
+                    ? 'text-[#C2410C] border-b-2 border-[#C2410C] bg-[#F4ECE6]/40'
                     : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}>
                 ⭐ Reviews
                 <span className={`text-xs px-2 py-0.5 rounded-full font-bold
-                  ${activeTab === 'reviews' ? 'bg-red-100 text-red-600' : 'bg-gray-100 text-gray-500'}`}>
+                  ${activeTab === 'reviews' ? 'bg-[#F4ECE6] text-[#C2410C]' : 'bg-gray-100 text-gray-500'}`}>
                   {reviews.length}
                 </span>
               </button>
@@ -641,7 +642,7 @@ export default function ReportDetail() {
                           placeholder="Add a comment… e.g. Still not fixed! Road is getting worse."
                           maxLength={500}
                           rows={2}
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-red-400 bg-white transition-all"
+                          className="w-full border border-[#E4E2DD] rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#C2410C]/50 focus:border-[#C2410C] bg-white transition-all"
                         />
                         <div className="flex items-center justify-between mt-1.5">
                           <span className="text-xs text-gray-400">{newComment.length}/500</span>
@@ -658,7 +659,7 @@ export default function ReportDetail() {
                 ) : (
                   <div className="p-4 border-b border-gray-100 text-center">
                     <p className="text-sm text-gray-500">
-                      <button onClick={() => navigate('/login')} className="text-red-600 font-semibold hover:underline">Login</button>
+                      <button onClick={() => navigate('/login')} className="text-[#C2410C] font-semibold hover:underline">Login</button>
                       {' '}to join the conversation
                     </p>
                   </div>
@@ -763,7 +764,7 @@ export default function ReportDetail() {
                       placeholder="How was the repair quality? (optional)"
                       maxLength={300}
                       rows={2}
-                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:border-red-400 bg-white transition-all"
+                      className="w-full border border-[#E4E2DD] rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#C2410C]/50 focus:border-[#C2410C] bg-white transition-all"
                     />
                     <button
                       onClick={handleAddReview}
@@ -790,7 +791,7 @@ export default function ReportDetail() {
                 {!user && report?.status === 'fixed' && (
                   <div className="p-4 border-b border-gray-100 text-center">
                     <p className="text-sm text-gray-500">
-                      <button onClick={() => navigate('/login')} className="text-red-600 font-semibold hover:underline">Login</button>
+                      <button onClick={() => navigate('/login')} className="text-[#C2410C] font-semibold hover:underline">Login</button>
                       {' '}to leave a review
                     </p>
                   </div>

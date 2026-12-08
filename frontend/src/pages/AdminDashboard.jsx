@@ -32,9 +32,14 @@ function HeatLayer({ points }) {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const SEV_STYLE = {
-  low:    { bg:'bg-green-100',  text:'text-green-700',  dot:'🟢', label:'Low'    },
-  medium: { bg:'bg-yellow-100', text:'text-yellow-700', dot:'🟡', label:'Medium' },
-  high:   { bg:'bg-red-100',    text:'text-red-700',    dot:'🔴', label:'High'   },
+  // v2 values
+  dangerous: { bg:'bg-[#FEF2F2]', text:'text-[#8A1C12]', dot:'▲', label:'Dangerous' },
+  serious:   { bg:'bg-[#FFFBEB]', text:'text-[#7A5200]', dot:'●', label:'Serious'   },
+  minor:     { bg:'bg-[#F9FAFB]', text:'text-[#4B5563]', dot:'○', label:'Minor'     },
+  // legacy fallbacks
+  high:      { bg:'bg-[#FEF2F2]', text:'text-[#8A1C12]', dot:'▲', label:'Dangerous' },
+  medium:    { bg:'bg-[#FFFBEB]', text:'text-[#7A5200]', dot:'●', label:'Serious'   },
+  low:       { bg:'bg-[#F9FAFB]', text:'text-[#4B5563]', dot:'○', label:'Minor'     },
 }
 const STA_STYLE = {
   pending:     { bg:'bg-gray-100',  text:'text-gray-600',  label:'Pending'     },
@@ -42,7 +47,7 @@ const STA_STYLE = {
   fixed:       { bg:'bg-[#F0FDF4]', text:'text-[#15803D]', label:'Fixed'       },
 }
 
-function StatCard({ value, label, sub, color = 'text-red-600', icon }) {
+function StatCard({ value, label, sub, color = 'text-[#111111]', icon }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3">
       {icon && <span className="text-2xl">{icon}</span>}
@@ -84,9 +89,9 @@ function ConfirmModal({ report, onConfirm, onCancel }) {
         <div className="mb-5">
           <p className="text-xs font-semibold text-gray-700 mb-2">After photo <span className="font-normal text-gray-400">(optional — show the repair)</span></p>
           {compressing ? (
-            <div className="flex items-center gap-2 border border-blue-200 bg-blue-50 rounded-xl py-4 px-4">
+            <div className="flex items-center gap-2 border border-[#E4E2DD] bg-[#FAFAF8] rounded-xl py-4 px-4">
               <span className="text-lg animate-pulse">📦</span>
-              <span className="text-xs text-blue-700 font-medium">Compressing photo...</span>
+              <span className="text-xs text-[#4B5563] font-medium">Compressing photo...</span>
             </div>
           ) : preview ? (
             <div className="relative rounded-xl overflow-hidden border border-gray-200 mb-2" style={{height:120}}>
@@ -183,7 +188,7 @@ export default function AdminDashboard() {
   }
 
   // Top 5 critical reports — (severity_score × 2) + upvotes
-  const sevScore = { high: 3, medium: 2, low: 1 }
+  const sevScore = { dangerous: 3, serious: 2, minor: 1, high: 3, medium: 2, low: 1 }
   const topProblems = [...reports]
     .sort((a, b) =>
       ((sevScore[b.severity] || 0) * 2 + b.upvotes) -
@@ -219,7 +224,7 @@ export default function AdminDashboard() {
             <span className="text-gray-500">|</span>
             <span className="text-gray-300">👤 {user?.name}</span>
             <button onClick={() => { logout(); navigate('/login') }}
-              className="text-red-400 hover:text-red-300 transition-colors">Logout</button>
+              className="text-gray-400 hover:text-white transition-colors">Logout</button>
           </div>
         </div>
       </header>
@@ -245,17 +250,17 @@ export default function AdminDashboard() {
 
           {/* Severity breakdown */}
           <div className="grid grid-cols-3 gap-3 mt-3">
-            <div className="bg-red-50 border border-red-200 rounded-2xl p-3 text-center">
-              <p className="text-2xl font-extrabold text-red-600">{stats?.high_severity}</p>
-              <p className="text-xs font-semibold text-red-700">🔴 High Severity</p>
+            <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-2xl p-3 text-center">
+              <p className="text-2xl font-extrabold text-[#8A1C12]">{stats?.dangerous_severity ?? stats?.high_severity}</p>
+              <p className="text-xs font-semibold text-[#8A1C12]">▲ Dangerous</p>
             </div>
-            <div className="bg-yellow-50 border border-yellow-200 rounded-2xl p-3 text-center">
-              <p className="text-2xl font-extrabold text-yellow-600">{stats?.medium_severity}</p>
-              <p className="text-xs font-semibold text-yellow-700">🟡 Medium Severity</p>
+            <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-2xl p-3 text-center">
+              <p className="text-2xl font-extrabold text-[#7A5200]">{stats?.serious_severity ?? stats?.medium_severity}</p>
+              <p className="text-xs font-semibold text-[#7A5200]">● Serious</p>
             </div>
-            <div className="bg-green-50 border border-green-200 rounded-2xl p-3 text-center">
-              <p className="text-2xl font-extrabold text-green-600">{stats?.low_severity}</p>
-              <p className="text-xs font-semibold text-green-700">🟢 Low Severity</p>
+            <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-2xl p-3 text-center">
+              <p className="text-2xl font-extrabold text-[#4B5563]">{stats?.minor_severity ?? stats?.low_severity}</p>
+              <p className="text-xs font-semibold text-[#4B5563]">○ Minor</p>
             </div>
           </div>
 
@@ -295,7 +300,7 @@ export default function AdminDashboard() {
               <h2 className="font-bold text-gray-900 text-sm mr-2">All Reports</h2>
 
               {/* Severity filter */}
-              {[['','All'],['high','High'],['medium','Medium'],['low','Low']].map(([v,l]) => (
+              {[['','All'],['dangerous','Dangerous'],['serious','Serious'],['minor','Minor']].map(([v,l]) => (
                 <button key={v} onClick={() => { setSevFilter(v); setPage(1) }}
                   className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
                     sevFilter === v ? 'bg-[#C2410C] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'

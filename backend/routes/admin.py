@@ -59,6 +59,10 @@ class AdminStatsOut(BaseModel):
     pending: int
     in_progress: int
     fixed: int
+    dangerous_severity: int
+    serious_severity: int
+    minor_severity: int
+    # Legacy field aliases so the frontend can read either name
     high_severity: int
     medium_severity: int
     low_severity: int
@@ -87,9 +91,17 @@ def admin_stats(
     in_progress = sum(1 for r in all_r if r.status == StatusEnum.in_progress)
     fixed_list  = [r for r in all_r if r.status == StatusEnum.fixed]
     fixed       = len(fixed_list)
-    high        = sum(1 for r in all_r if r.severity == SeverityEnum.high)
-    medium      = sum(1 for r in all_r if r.severity == SeverityEnum.medium)
-    low         = sum(1 for r in all_r if r.severity == SeverityEnum.low)
+    high        = sum(1 for r in all_r if r.severity in ('high',   SeverityEnum.high))
+    medium      = sum(1 for r in all_r if r.severity in ('medium', SeverityEnum.medium))
+    low         = sum(1 for r in all_r if r.severity in ('low',    SeverityEnum.low))
+    # v2 severity values
+    dangerous   = sum(1 for r in all_r if r.severity == 'dangerous')
+    serious     = sum(1 for r in all_r if r.severity == 'serious')
+    minor       = sum(1 for r in all_r if r.severity == 'minor')
+    # Combined counts: v2 + legacy
+    total_dangerous = dangerous + high
+    total_serious   = serious   + medium
+    total_minor     = minor     + low
     total_users = db.query(User).count()
 
     def aware(dt):
@@ -123,7 +135,8 @@ def admin_stats(
 
     return AdminStatsOut(
         total_reports=total, pending=pending, in_progress=in_progress, fixed=fixed,
-        high_severity=high, medium_severity=medium, low_severity=low,
+        dangerous_severity=total_dangerous, serious_severity=total_serious, minor_severity=total_minor,
+        high_severity=total_dangerous, medium_severity=total_serious, low_severity=total_minor,
         total_users=total_users, reports_today=reports_today, reports_this_week=reports_week,
         most_affected_area=most_affected, avg_fix_time_days=avg_fix,
     )
@@ -131,7 +144,7 @@ def admin_stats(
 
 @router.get("/reports", response_model=List[AdminReportOut])
 def admin_reports(
-    severity: Optional[SeverityEnum] = None,
+    severity: Optional[str]          = None,
     status:   Optional[StatusEnum]   = None,
     search:   Optional[str]          = None,
     sort:     str = Query("newest", pattern="^(newest|oldest|most_upvoted|highest_severity)$"),
@@ -140,18 +153,30 @@ def admin_reports(
     admin=Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
+    # Map v2 severity names to their legacy equivalents so a single filter
+    # value catches both old and new rows.
+    SEV_ALIASES: dict[str, list[str]] = {
+        "dangerous": ["dangerous", "high"],
+        "serious":   ["serious",   "medium"],
+        "minor":     ["minor",     "low"],
+        # accept legacy names too
+        "high":      ["dangerous", "high"],
+        "medium":    ["serious",   "medium"],
+        "low":       ["minor",     "low"],
+    }
     q = db.query(Report)
-    if severity: q = q.filter(Report.severity == severity)
+    if severity:
+        allowed = SEV_ALIASES.get(severity, [severity])
+        q = q.filter(Report.severity.in_(allowed))
     if status:   q = q.filter(Report.status == status)
     if search:
         q = q.filter(Report.address.ilike(f"%{search}%") | Report.title.ilike(f"%{search}%"))
 
-    SEV_ORDER = {"high": 3, "medium": 2, "low": 1}
+    SEV_ORDER = {"dangerous": 3, "high": 3, "serious": 2, "medium": 2, "minor": 1, "low": 1}
     if sort == "newest":           q = q.order_by(desc(Report.created_at))
     elif sort == "oldest":         q = q.order_by(asc(Report.created_at))
     elif sort == "most_upvoted":   q = q.order_by(desc(Report.upvotes))
     elif sort == "highest_severity":
-        # Sort by severity score then upvotes
         all_r = q.all()
         all_r.sort(key=lambda r: (SEV_ORDER.get(r.severity, 0), r.upvotes), reverse=True)
         start = (page - 1) * limit
@@ -230,11 +255,14 @@ def export_csv(
         "Date Reported", "Date Fixed",
     ])
 
+    _SEV_NORM = {'high':'dangerous','medium':'serious','low':'minor'}
     for r in reports:
+        sev_label = _SEV_NORM.get(r.severity, r.severity) if isinstance(r.severity, str) else str(r.severity)
         writer.writerow([
             r.id, r.title, r.description or "", r.address or "",
             r.latitude, r.longitude,
-            r.severity.value, r.status.value,
+            sev_label,
+            r.status.value if hasattr(r.status,'value') else r.status,
             r.damage_type or "", r.ai_confidence or "",
             r.upvotes,
             r.reporter.name if r.reporter else "",

@@ -57,7 +57,7 @@ export default function ReportCard({ report, onUpvote }) {
             <h3 className="font-semibold text-gray-900 text-sm leading-snug">{report.title}</h3>
             <button
               onClick={handleUpvote}
-              className="flex items-center gap-1 text-xs text-gray-500 hover:text-red-600 transition-colors shrink-0"
+              className="flex items-center gap-1 text-xs text-[#4B5563] hover:text-[#C2410C] transition-colors shrink-0"
             >
               👍 {report.upvotes}
             </button>

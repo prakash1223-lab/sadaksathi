@@ -321,9 +321,13 @@ def export_reports(
         w.writerow(["ID","Title","Description","Address","Latitude","Longitude",
                     "Severity","Status","Damage Type","Upvotes","Date Reported","Date Fixed"])
         for r in reports:
+            # r.severity is a plain string column; may be old ('high'/'medium'/'low')
+            # or new ('dangerous'/'serious'/'minor'). Normalise for the export.
+            _SEV_NORM = {'high':'dangerous','medium':'serious','low':'minor'}
+            sev_label = _SEV_NORM.get(r.severity, r.severity) if isinstance(r.severity, str) else str(r.severity)
             w.writerow([
                 r.id, r.title, r.description or "", r.address or "",
-                r.latitude, r.longitude, r.severity.value, r.status.value,
+                r.latitude, r.longitude, sev_label, r.status.value if hasattr(r.status,'value') else r.status,
                 r.damage_type or "", r.upvotes,
                 r.created_at.strftime("%Y-%m-%d %H:%M") if r.created_at else "",
                 r.fixed_at.strftime("%Y-%m-%d %H:%M") if getattr(r,"fixed_at",None) else "",
@@ -355,13 +359,15 @@ def export_reports(
 
     headers = ["#","Title","Address","Severity","Status","Upvotes","Date"]
     rows = [headers]
+    _SEV_NORM = {'high':'dangerous','medium':'serious','low':'minor'}
     for r in reports:
+        sev_label = _SEV_NORM.get(r.severity, r.severity) if isinstance(r.severity, str) else str(r.severity)
         rows.append([
             str(r.id),
             (r.title[:35]+"…") if len(r.title)>35 else r.title,
             (r.address or "—")[:30],
-            r.severity.value,
-            r.status.value.replace("_"," "),
+            sev_label,
+            (r.status.value if hasattr(r.status,'value') else r.status).replace("_"," "),
             str(r.upvotes),
             r.created_at.strftime("%Y-%m-%d") if r.created_at else "",
         ])

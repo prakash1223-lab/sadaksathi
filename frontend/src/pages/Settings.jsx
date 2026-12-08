@@ -20,13 +20,9 @@ import {
 } from '../api/settings'
 
 // ── Version from package.json ─────────────────────────────────────────────────
-// Vite exposes __APP_VERSION__ if defined in vite.config; fall back to import.
-// TODO: wire __APP_VERSION__ in vite.config.js for a build-time constant.
-let APP_VERSION = '0.1.0'
-try {
-  // Dynamic import not available at module init, use the known value.
-  APP_VERSION = '0.1.0'
-} catch {}
+// __APP_VERSION__ is injected at build time by vite.config.js (define plugin).
+// eslint-disable-next-line no-undef
+const APP_VERSION = (typeof __APP_VERSION__ !== 'undefined') ? __APP_VERSION__ : '1.1.1'
 
 // ── i18n strings ──────────────────────────────────────────────────────────────
 const I18N = {
@@ -1140,15 +1136,17 @@ export default function Settings() {
                 <ChevronRight size={16} className="text-[#4B5563] shrink-0" />
               </Link>
 
-              {/* TODO: replace mailto placeholder with a contact page when available */}
-              <a
-                href="mailto:hello@sadaksathi.com"
-                className="flex items-center justify-between py-3.5 text-sm text-[#111111] hover:text-[#C2410C] transition-colors min-h-[44px]
-                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] rounded-lg"
-              >
-                <span className="font-medium">{t('contactUs')}</span>
-                <ChevronRight size={16} className="text-[#4B5563] shrink-0" />
-              </a>
+              {/* Contact us — only shown when VITE_CONTACT_EMAIL is set in the environment */}
+              {import.meta.env.VITE_CONTACT_EMAIL && (
+                <a
+                  href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL}`}
+                  className="flex items-center justify-between py-3.5 text-sm text-[#111111] hover:text-[#C2410C] transition-colors min-h-[44px]
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] rounded-lg"
+                >
+                  <span className="font-medium">{t('contactUs')}</span>
+                  <ChevronRight size={16} className="text-[#4B5563] shrink-0" />
+                </a>
+              )}
 
               <div className="flex items-center justify-between py-3.5 min-h-[44px]">
                 <span className="text-sm font-medium text-[#111111]">{t('appVersion')}</span>

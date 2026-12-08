@@ -24,9 +24,14 @@ const STA = {
   fixed:       { bg:'bg-green-100',  text:'text-green-700',  dot:'bg-green-500',  label:'Fixed',     icon:'✅' },
 }
 const SEV = {
-  high:   { bar:'bg-red-500',    badge:'bg-red-100 text-red-700',    label:'High'   },
-  medium: { bar:'bg-amber-500',  badge:'bg-amber-100 text-amber-700', label:'Medium' },
-  low:    { bar:'bg-green-500',  badge:'bg-green-100 text-green-700', label:'Low'    },
+  // v2 values
+  dangerous: { bar:'bg-[#8A1C12]', badge:'bg-[#FEF2F2] text-[#8A1C12]', label:'Dangerous' },
+  serious:   { bar:'bg-[#7A5200]', badge:'bg-[#FFFBEB] text-[#7A5200]', label:'Serious'   },
+  minor:     { bar:'bg-[#4B5563]', badge:'bg-[#F9FAFB] text-[#4B5563]', label:'Minor'     },
+  // legacy fallbacks
+  high:      { bar:'bg-[#8A1C12]', badge:'bg-[#FEF2F2] text-[#8A1C12]', label:'Dangerous' },
+  medium:    { bar:'bg-[#7A5200]', badge:'bg-[#FFFBEB] text-[#7A5200]', label:'Serious'   },
+  low:       { bar:'bg-[#4B5563]', badge:'bg-[#F9FAFB] text-[#4B5563]', label:'Minor'     },
 }
 const TABS = ['all','pending','in_progress','fixed']
 const TAB_LABEL = { all:'All', pending:'Pending', in_progress:'Working', fixed:'Fixed' }
@@ -89,7 +94,7 @@ export default function MyReports() {
       {/* Toast */}
       {toast && (
         <div className={`fixed bottom-6 right-6 z-[9999] px-4 py-3 rounded-2xl shadow-2xl text-sm font-medium text-white
-          ${toast.type === 'error' ? 'bg-red-600' : 'bg-gray-900'}`}
+          ${toast.type === 'error' ? 'bg-[#B42318]' : 'bg-gray-900'}`}
           style={{animation:'slideUp .3s ease-out'}}>
           {toast.msg}
         </div>

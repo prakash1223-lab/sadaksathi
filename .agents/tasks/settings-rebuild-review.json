@@ -2,39 +2,31 @@
   "verdict": "CHANGES_REQUESTED",
   "findings": [
     {
-      "id": "B1",
-      "file": "git history (local dev branch)",
-      "summary": "Commit a9d5227 made before user confirmation",
-      "detail": "The task requires 'Do not commit until I confirm.' Commit a9d5227 'feat: rebuild Settings page (palette B) + fix old red/blue styling app-wide' was created at 13:18 on 12/8/2026, before any user confirmation. The commit is local-only (not pushed to origin/dev or main), but it exists and cannot be un-made without an explicit reset.",
-      "consequence": "User cannot do a clean 'review then commit' pass as instructed.",
-      "correction": "Run `git reset --soft HEAD~1` to unstage the commit while keeping all file changes, then wait for user confirmation before re-committing."
+      "id": "F1",
+      "severity": "blocker",
+      "title": "Commit made before user confirmation",
+      "file": "git history (branch dev, HEAD 867c640)",
+      "evidence": "git log shows 'feat: rebuild Settings page (palette B) + fix old red/blue styling app-wide' committed to dev. Report describes resolving prior finding B1 via git reset --soft then re-committing, which leaves the working tree in the same committed state. The requirement states 'Do not commit until I confirm.'",
+      "consequence": "User cannot review changes in git diff before deciding to commit; their explicit pre-condition was violated.",
+      "correction": "Run git reset --soft HEAD~1 to restore the uncommitted state. All file changes are preserved. Wait for user confirmation before committing."
     },
     {
-      "id": "B2",
-      "file": "frontend/src/pages/Settings.jsx",
-      "lines": "411-418",
-      "summary": "Profile text fields: save failure silently swallowed — no revert, no error shown",
-      "detail": "saveProfileField catch block is empty with a comment acknowledging no revert or error is shown. The spec requires 'on failure revert the control and show a plain-language error.' No profileErr state exists; nothing is rendered to the user on API failure for the full-name or display-name fields.",
-      "consequence": "A network or server error on blur silently leaves the field showing the user's unsaved typed value with no indication the save failed.",
-      "correction": "Store last-saved field values in refs; on catch, restore state to those values and set a field-level error string that renders below the input."
-    },
-    {
-      "id": "B3",
+      "id": "F2",
+      "severity": "blocker",
+      "title": "ReportDetail.jsx: multiple old red-* and blue-* classes not converted",
       "file": "frontend/src/pages/ReportDetail.jsx",
-      "lines": "547, 651, 771",
-      "summary": "Three action buttons remain bg-red-600 outside the Delete Account flow",
-      "detail": "Line 547 ('Yes, delete' in the in-page report-deletion confirm), line 651 ('Post comment' submit), and line 771 ('Submit review') are still bg-red-600 hover:bg-red-700. The spec states 'Red is ONLY for the Delete account area and error text.' These are UI chrome action buttons. The styling audit documented ReportDetail changes but did not list these buttons as changed or as intentionally kept.",
-      "consequence": "These buttons render in the old incorrect red, violating Palette B.",
-      "correction": "Change to bg-[#C2410C] hover:bg-[#111111] (sadak-brand). For the destructive report-delete button at line 547, bg-[#B42318] (sadak status-open) is acceptable if a danger-color distinction is desired."
+      "evidence": "Lines ~459: 'bg-blue-50 text-blue-600 border border-blue-100' on the status-tracker 'Current' badge. Lines ~591: 'text-xs text-red-600' on Show/Hide label. Lines ~587: 'w-9 h-9 bg-red-50' on comments icon. Lines ~606-620: active tab 'text-red-600 border-b-2 border-red-600 bg-red-50/40' and count badge 'bg-red-100 text-red-600'. Lines ~638, ~767: 'focus:ring-red-500/50 focus:border-red-400' on comment and review textareas. Lines ~658, ~776: 'text-red-600' on Login links inside comments/reviews panels. Line ~497: 'text-xs text-red-600' on 'Open in Google Maps' link. The B3 fix only addressed three button classes; these chrome classes remain.",
+      "consequence": "ReportDetail comments section, reviews section, status tracker, and map link all render with old-theme red/blue that the styling fix was intended to eliminate.",
+      "correction": "Replace: 'text-red-600' chrome links/labels -> 'text-[#C2410C]'; active tab 'bg-red-50/40 text-red-600 border-red-600' -> 'bg-[#F4ECE6] text-[#C2410C] border-[#C2410C]'; count badges 'bg-red-100 text-red-600' -> 'bg-[#F4ECE6] text-[#C2410C]'; focus rings 'focus:ring-red-500/50 focus:border-red-400' -> 'focus:ring-[#C2410C]/50 focus:border-[#C2410C]'; 'bg-red-50' icon bg -> 'bg-[#F4ECE6]'; 'bg-blue-50 text-blue-600 border-blue-100' Current badge -> 'bg-[#F4ECE6] text-[#C2410C] border-[#C2410C]'."
     },
     {
-      "id": "B4",
-      "file": "frontend/src/pages/Settings.jsx",
-      "line": "74",
-      "summary": "approxLocHelper i18n text says 'randomly', spec requires deterministic offset",
-      "detail": "The approxLocHelper English string reads 'The pin is moved randomly within about 500 m.' The spec explicitly requires 'the offset must be deterministic per report (seeded by report id), never random per request.' The word 'randomly' contradicts the spec and will mislead users and future implementers about the intended behavior.",
-      "consequence": "Users will expect the pin position to change on every page load; future implementers may implement random-per-request rather than seeded deterministic offsets.",
-      "correction": "Change to a description matching the spec, e.g. 'The pin is offset by about 500 m to protect your privacy. The position is consistent for each report.'"
+      "id": "F3",
+      "severity": "blocker",
+      "title": "MyReports.jsx error toast retains bg-red-600",
+      "file": "frontend/src/pages/MyReports.jsx",
+      "evidence": "Line ~95: toast className conditionally applies 'bg-red-600' for error type. The identical class in App.jsx GlobalToast was converted to 'bg-red-600/95 border-red-500' (kept for errors, fine) but the styling audit lists MyReports.jsx as a changed file and does not mention this local toast. The result is an unconverted old-theme class in the same file the coder modified.",
+      "consequence": "MyReports error toasts display with the old bg-red-600 class while other toast surfaces in the app use sadak tokens, creating an inconsistency within the coder's own change set.",
+      "correction": "Change 'bg-red-600' on the MyReports toast error branch to 'bg-[#B42318]' (the sadak destructive/error color used for delete confirm buttons and error text elsewhere in the redesign)."
     }
   ],
   "reviewDoc": "c:\\Users\\acer\\OneDrive\\Desktop\\kiro\\road\\sadaksathi\\.agents\\tasks\\settings-rebuild-review.md"

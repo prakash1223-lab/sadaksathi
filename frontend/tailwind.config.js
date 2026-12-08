@@ -21,6 +21,17 @@ export default {
           'status-open': '#B42318',
           'status-progress': '#E0A100',
           'status-fixed': '#15803D',
+          // Severity colors — Minor grey, Serious dark amber, Dangerous dark red
+          // These are for text; pair with sadak-sev-*-bg for backgrounds
+          'sev-dangerous': '#8A1C12',
+          'sev-dangerous-bg': '#FEF2F2',
+          'sev-dangerous-border': '#FECACA',
+          'sev-serious': '#7A5200',
+          'sev-serious-bg': '#FFFBEB',
+          'sev-serious-border': '#FDE68A',
+          'sev-minor': '#4B5563',
+          'sev-minor-bg': '#F9FAFB',
+          'sev-minor-border': '#E5E7EB',
           // Aliases — legacy token names still used in wizard components
           green: '#C2410C',
           'dark-green': '#9A3412',
