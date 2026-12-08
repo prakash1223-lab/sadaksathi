@@ -1,99 +1,203 @@
+/**
+ * Settings.jsx — SadakSathi Settings page (Palette B / sadak.* tokens)
+ *
+ * Sections: Profile · Privacy · Notifications · My data · Account · (Delete) · About
+ * Desktop: sticky left sidebar with scroll-spy, content max-w-[720px]
+ * Mobile:  back arrow header, stacked cards, BottomNav active on /settings
+ */
+
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import {
+  ChevronLeft, ChevronRight, Lock, Check,
+  AlertTriangle, User as UserIcon,
+} from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import {
-  getSettings, updateNotifications, updateMap, updateReporting,
-  updatePrivacy, updateAccount, exportReports, deleteAccount,
-  getSosContacts, addSosContact, getContributions,
+  getProfile, updateProfile, updatePassword,
+  updateNotifications, updatePrivacy, updateAccount,
+  getContributions, deleteAccount,
 } from '../api/settings'
 
-// ── Utilities ─────────────────────────────────────────────────────────────────
-function avatarCol(n = '') {
-  const c = ['#ef4444', '#f97316', '#f59e0b', '#16a34a', '#0284c7', '#6366f1', '#9333ea']
-  let h = 0
-  for (let i = 0; i < n.length; i++) h = n.charCodeAt(i) + ((h << 5) - h)
-  return c[Math.abs(h) % c.length]
+// ── Version from package.json ─────────────────────────────────────────────────
+// Vite exposes __APP_VERSION__ if defined in vite.config; fall back to import.
+// TODO: wire __APP_VERSION__ in vite.config.js for a build-time constant.
+let APP_VERSION = '0.1.0'
+try {
+  // Dynamic import not available at module init, use the known value.
+  APP_VERSION = '0.1.0'
+} catch {}
+
+// ── i18n strings ──────────────────────────────────────────────────────────────
+const I18N = {
+  settings:            { en: 'Settings',              ne: 'सेटिङ' },
+  profile:             { en: 'Profile',               ne: 'प्रोफाइल' },
+  privacy:             { en: 'Privacy',               ne: 'गोपनीयता' },
+  notifications:       { en: 'Notifications',         ne: 'सूचनाहरू' },
+  mydata:              { en: 'My data',               ne: 'मेरो डेटा' },
+  account:             { en: 'Account',               ne: 'खाता' },
+  about:               { en: 'About',                 ne: 'बारेमा' },
+  profileSub:          { en: 'Your name and contact details.',
+                         ne: 'तपाईंको नाम र सम्पर्क विवरण।' },
+  privacySub:          { en: 'You decide what other people can see.',
+                         ne: 'अरूले के देख्न सक्छन् भनेर तपाईं निर्णय गर्नुहुन्छ।' },
+  notifSub:            { en: 'Updates about your own reports.',
+                         ne: 'आफ्नै रिपोर्टका अपडेटहरू।' },
+  mydataSub:           { en: 'What you have contributed so far.',
+                         ne: 'अहिलेसम्म तपाईंले योगदान गर्नुभएको।' },
+  accountSub:          { en: 'Language and sign-in.',
+                         ne: 'भाषा र साइन-इन।' },
+  aboutSub:            { en: 'App info and legal links.',
+                         ne: 'एपको जानकारी र कानुनी लिङ्कहरू।' },
+  fullName:            { en: 'Full name',             ne: 'पूरा नाम' },
+  displayName:         { en: 'Display name',          ne: 'प्रदर्शन नाम' },
+  displayNameHelper:   { en: 'optional — shown on your reports if you choose to show your name',
+                         ne: 'वैकल्पिक — नाम देखाउन छनौट गर्दा रिपोर्टमा देखिन्छ' },
+  phone:               { en: 'Phone number',          ne: 'फोन नम्बर' },
+  phoneHelper:         { en: 'To change your number we will need to send a verification code. This is coming later.',
+                         ne: 'नम्बर परिवर्तन गर्न प्रमाणीकरण कोड आवश्यक हुन्छ। यो पछि आउँदैछ।' },
+  email:               { en: 'Email',                 ne: 'इमेल' },
+  emailOptional:       { en: 'Optional',              ne: 'वैकल्पिक' },
+  emailErr:            { en: 'Enter a valid email',   ne: 'मान्य इमेल हाल्नुस्' },
+  saved:               { en: 'Saved',                 ne: 'सेभ' },
+  saving:              { en: 'Saving…',               ne: 'सेभ गर्दै…' },
+  showName:            { en: 'Show my name',          ne: 'मेरो नाम देखाउनुस्' },
+  showNameHelper:      { en: 'Your display name appears on reports you submit.',
+                         ne: 'तपाईंले पठाएका रिपोर्टमा प्रदर्शन नाम देखिन्छ।' },
+  stayAnon:            { en: 'Stay anonymous',        ne: 'गुमनाम रहनुस्' },
+  stayAnonHelper:      { en: 'Anonymous reports are hidden from the public. Only moderators can see them.',
+                         ne: 'गुमनाम रिपोर्टहरू सार्वजनिकबाट लुकाइन्छन्। केवल मोडेरेटरले मात्र देख्न सक्छन्।' },
+  exactLoc:            { en: 'Exact location',        ne: 'सटीक स्थान' },
+  exactLocHelper:      { en: 'The pin is placed where you marked it.',
+                         ne: 'पिन तपाईंले चिन्ह लगाएको ठाँउमा राखिन्छ।' },
+  approxLoc:           { en: 'Approximate location',  ne: 'अनुमानित स्थान' },
+  approxLocHelper:     { en: 'The pin is offset by about 500 m to protect your privacy. The position is consistent for each report.',
+                         ne: 'तपाईंको गोपनीयता सुरक्षित गर्न पिन लगभग ५०० मिटर सार्दिन्छ। प्रत्येक रिपोर्टको स्थान स्थिर रहन्छ।' },
+  leaderboard:         { en: 'Show me on the leaderboard', ne: 'लिडरबोर्डमा देखाउनुस्' },
+  leaderboardHelper:   { en: 'Others can see how many reports you have sent.',
+                         ne: 'अरूले तपाईंले कति रिपोर्ट पठाउनुभएको देख्न सक्छन्।' },
+  statusUpdates:       { en: 'Status updates',        ne: 'स्थिति अपडेट' },
+  statusUpdatesHelper: { en: 'When one of your reports changes to In Progress or Fixed.',
+                         ne: 'तपाईंको कुनै रिपोर्ट In Progress वा Fixed भयो भने।' },
+  moreAlerts:          { en: 'More alerts, such as new reports near you, will appear here when they are available.',
+                         ne: 'तपाईंको नजिकका नयाँ रिपोर्टहरू जस्ता थप अलर्टहरू उपलब्ध हुँदा यहाँ देखिनेछन्।' },
+  reports:             { en: 'Reports',               ne: 'रिपोर्टहरू' },
+  upvotesRcv:          { en: 'Upvotes received',      ne: 'अपभोट प्राप्त' },
+  fixed:               { en: 'Fixed',                 ne: 'ठीक गरिएका' },
+  english:             { en: 'English',               ne: 'English' },
+  nepali:              { en: 'नेपाली',                ne: 'नेपाली' },
+  changePassword:      { en: 'Change password',       ne: 'पासवर्ड परिवर्तन गर्नुस्' },
+  currentPwd:          { en: 'Current password',      ne: 'हालको पासवर्ड' },
+  newPwd:              { en: 'New password',           ne: 'नयाँ पासवर्ड' },
+  confirmPwd:          { en: 'Confirm new password',  ne: 'नयाँ पासवर्ड पुष्टि गर्नुस्' },
+  pwdMin8:             { en: 'Minimum 8 characters',  ne: 'कम्तीमा ८ अक्षर' },
+  pwdMismatch:         { en: 'Passwords do not match', ne: 'पासवर्ड मेल खाएन' },
+  pwdIncorrect:        { en: 'Current password is incorrect', ne: 'हालको पासवर्ड गलत छ' },
+  updatePassword:      { en: 'Update password',       ne: 'पासवर्ड अपडेट गर्नुस्' },
+  cancel:              { en: 'Cancel',                ne: 'रद्द गर्नुस्' },
+  logOut:              { en: 'Log out',               ne: 'लग आउट' },
+  deleteAccount:       { en: 'Delete account',        ne: 'खाता मेट्नुस्' },
+  deleteDesc:          { en: 'This permanently deletes your account and your reports, and removes you from the leaderboard. This cannot be undone.',
+                         ne: 'यसले तपाईंको खाता र रिपोर्टहरू स्थायी रूपमा मेट्छ र तपाईंलाई लिडरबोर्डबाट हटाउँछ। यो पूर्ववत् गर्न सकिँदैन।' },
+  deleteBtn:           { en: 'Delete my account',     ne: 'मेरो खाता मेट्नुस्' },
+  deleteForever:       { en: 'Delete forever',        ne: 'सधैंका लागि मेट्नुस्' },
+  confirmWithPwd:      { en: 'Confirm with password', ne: 'पासवर्डसँग पुष्टि गर्नुस्' },
+  typeDelete:          { en: 'Type DELETE to confirm', ne: 'पुष्टि गर्न DELETE टाइप गर्नुस्' },
+  cancelBtn:           { en: 'Cancel',                ne: 'रद्द गर्नुस्' },
+  privacyPolicy:       { en: 'Privacy policy',        ne: 'गोपनीयता नीति' },
+  termsOfUse:          { en: 'Terms of use',          ne: 'प्रयोगका शर्तहरू' },
+  contactUs:           { en: 'Contact us',            ne: 'हामीलाई सम्पर्क गर्नुस्' },
+  appVersion:          { en: 'App version',           ne: 'एप संस्करण' },
+  footerNote:          { en: 'SadakSathi reports are shared by citizens and are not official government complaints.',
+                         ne: 'सडकसाथीका रिपोर्टहरू नागरिकहरूले साझा गर्छन् र सरकारी उजुरी होइनन्।' },
+  deleteAccountQ:      { en: 'Delete your account?',  ne: 'खाता मेटाउने?' },
+  deleteModal:         { en: 'This will permanently delete your account, all reports, and remove you from the leaderboard.',
+                         ne: 'यसले तपाईंको खाता, सबै रिपोर्टहरू मेट्छ र लिडरबोर्डबाट हटाउँछ।' },
+  cannotUndo:          { en: 'This cannot be undone.', ne: 'यो पूर्ववत् गर्न सकिँदैन।' },
+  connectionErr:       { en: 'Connection error, try again.', ne: 'कनेक्शन त्रुटि, फेरि प्रयास गर्नुस्।' },
+  profileSaveErr:      { en: 'Could not save. Check your connection.',
+                         ne: 'सेभ गर्न सकिएन। कनेक्शन जाँच्नुस्।' },
 }
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
 function inits(n = '') {
-  const p = n.trim().split(' ')
-  return p.length >= 2 ? (p[0][0] + p[p.length - 1][0]).toUpperCase() : n.slice(0, 2).toUpperCase()
+  const p = n.trim().split(' ').filter(Boolean)
+  if (p.length >= 2) return (p[0][0] + p[p.length - 1][0]).toUpperCase()
+  return n.slice(0, 2).toUpperCase() || '?'
 }
 
-// ── Toast System ────────────────────────────────────────────────────────────────
-function useToast() {
-  const [toasts, setToasts] = useState([])
-  const add = useCallback((msg, type = 'success') => {
-    const id = Date.now()
-    setToasts(p => [...p, { id, msg, type }])
-    setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), 3500)
-  }, [])
-  return { toasts, add }
+function isValidEmail(v) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
 }
 
-function ToastList({ toasts }) {
-  if (!toasts.length) return null
+// ── Saved pill ────────────────────────────────────────────────────────────────
+function SavedPill({ visible }) {
   return (
-    <div className="fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 pointer-events-none w-full max-w-sm">
-      {toasts.map(t => (
-        <div
-          key={t.id}
-          className={`pointer-events-auto px-4 py-3.5 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-3 min-w-[260px] border backdrop-blur-sm transition-all
-            ${t.type === 'error' ? 'bg-red-600/95 border-red-500 text-white' : 
-              t.type === 'warn' ? 'bg-amber-500/95 border-amber-400 text-white' : 
-              'bg-[#C2410C]/95 border-[#C2410C] text-white'}`}
-          style={{ animation: 'toastSlide .35s cubic-bezier(0.16, 1, 0.3, 1)' }}
+    <span
+      className={`inline-flex items-center gap-1 text-[#C2410C] bg-[#F4ECE6] text-sm font-medium px-2.5 py-0.5 rounded-full transition-opacity duration-300 ${
+        visible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+      }`}
+      aria-live="polite"
+    >
+      <Check size={12} strokeWidth={2.5} />
+      Saved
+    </span>
+  )
+}
+
+// ── Toggle (role="switch") ─────────────────────────────────────────────────────
+function Toggle({ value, onChange, label, helper, id }) {
+  const handleClick = () => onChange(!value)
+  return (
+    <div className="flex items-start justify-between py-4 border-b border-[#E4E2DD] last:border-0 gap-4">
+      <div className="flex-1 min-w-0">
+        <label
+          htmlFor={id}
+          className="block text-[15px] font-semibold text-[#111111] cursor-pointer"
         >
-          <span className="text-base leading-none">
-            {t.type === 'error' ? '✕' : t.type === 'warn' ? '!' : '✓'}
-          </span>
-          <span className="leading-tight">{t.msg}</span>
-        </div>
-      ))}
+          {label}
+        </label>
+        {helper && (
+          <p className="text-sm text-[#4B5563] mt-0.5 leading-relaxed">{helper}</p>
+        )}
+      </div>
+      <button
+        id={id}
+        role="switch"
+        aria-checked={value}
+        onClick={handleClick}
+        className={`relative shrink-0 w-11 h-6 rounded-full transition-colors duration-200 mt-0.5
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] focus-visible:ring-offset-2
+          ${value ? 'bg-[#C2410C]' : 'bg-[#E4E2DD]'}`}
+        style={{ minHeight: 44, minWidth: 44 }}
+      >
+        <span
+          className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform duration-200
+            ${value ? 'translate-x-5' : ''}`}
+        />
+      </button>
     </div>
   )
 }
 
-// ── Professional Toggle ─────────────────────────────────────────────────────────
-function Toggle({ value, onChange, label, sub }) {
-  const [saved, setSaved] = useState(false)
-  const handle = async () => {
-    await onChange(!value)
-    setSaved(true)
-    setTimeout(() => setSaved(false), 1500)
-  }
+// ── Card ──────────────────────────────────────────────────────────────────────
+function Card({ id, title, titleNe, subtitle, subtitleNe, children, lang, border, className = '' }) {
+  const t = (en, ne) => lang === 'ne' ? ne : en
   return (
-    <div className="flex items-start justify-between py-4 group border-b border-slate-100 last:border-0">
-      <div className="flex-1 pr-6">
-        <p className="text-[15px] font-semibold text-slate-800 tracking-tight">{label}</p>
-        {sub && <p className="text-[13px] text-slate-500 mt-1 leading-relaxed">{sub}</p>}
-      </div>
-      <div className="flex items-center gap-3 shrink-0 mt-1">
-        <span className={`text-xs font-semibold transition-all duration-300 ${saved ? 'opacity-100 translate-y-0 text-[#C2410C]' : 'opacity-0 -translate-y-1'}`}>
-          Saved
-        </span>
-        <button 
-          onClick={handle} 
-          role="switch" 
-          aria-checked={value}
-          className={`relative w-12 h-7 rounded-full transition-all duration-300 ease-spring focus:outline-none focus:ring-4 focus:ring-red-100 
-            ${value ? 'bg-red-600 shadow-lg shadow-red-200' : 'bg-slate-200 hover:bg-slate-300'}`}
-        >
-          <span className={`absolute top-0.5 left-0.5 w-6 h-6 bg-white rounded-full shadow-sm transition-all duration-300 ease-spring 
-            ${value ? 'translate-x-5' : ''}`}/>
-        </button>
-      </div>
-    </div>
-  )
-}
-
-// ── Premium Card ───────────────────────────────────────────────────────────────
-function Card({ title, sub, children, className = '' }) {
-  return (
-    <div className={`bg-white rounded-2xl border border-slate-200/80 shadow-sm shadow-slate-200/50 overflow-hidden mb-5 transition-all duration-200 hover:shadow-md hover:shadow-slate-200/60 ${className}`}>
+    <div
+      id={id}
+      className={`bg-white rounded-2xl border shadow-sm overflow-hidden mb-4 scroll-mt-20 ${
+        border || 'border-[#E4E2DD]'
+      } ${className}`}
+    >
       {title && (
-        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-          <p className="font-bold text-slate-900 text-[15px] tracking-tight">{title}</p>
-          {sub && <p className="text-[13px] text-slate-500 mt-0.5 leading-relaxed">{sub}</p>}
+        <div className="px-6 py-4 border-b border-[#E4E2DD]">
+          <p className="font-bold text-[#111111] text-base">{t(title, titleNe || title)}</p>
+          {subtitle && (
+            <p className="text-sm text-[#4B5563] mt-0.5 leading-relaxed">
+              {t(subtitle, subtitleNe || subtitle)}
+            </p>
+          )}
         </div>
       )}
       <div className="px-6 py-5">{children}</div>
@@ -101,590 +205,961 @@ function Card({ title, sub, children, className = '' }) {
   )
 }
 
-// ── Skeleton Loader ────────────────────────────────────────────────────────────
+// ── Field ──────────────────────────────────────────────────────────────────────
+function Field({ label, helper, error, children, htmlFor, className = '' }) {
+  return (
+    <div className={`mb-4 last:mb-0 ${className}`}>
+      {label && (
+        <label
+          htmlFor={htmlFor}
+          className="block text-sm font-semibold text-[#111111] mb-1"
+        >
+          {label}
+        </label>
+      )}
+      {children}
+      {error && (
+        <p className="mt-1 text-sm text-[#ef4444]">{error}</p>
+      )}
+      {!error && helper && (
+        <p className="mt-1 text-sm text-[#4B5563] leading-relaxed">{helper}</p>
+      )}
+    </div>
+  )
+}
+
+// ── Radio option row ──────────────────────────────────────────────────────────
+function RadioOption({ selected, onClick, label, helper, id, name }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      id={id}
+      onClick={onClick}
+      className={`w-full flex items-start gap-3 p-4 rounded-xl border-2 mb-2 last:mb-0 text-left transition-colors
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] focus-visible:ring-offset-1
+        ${selected
+          ? 'border-[#C2410C] bg-[#F4ECE6]'
+          : 'border-[#E4E2DD] bg-white hover:border-[#C2410C]/40'
+        }`}
+      style={{ minHeight: 44 }}
+    >
+      {/* Radio circle */}
+      <span
+        className={`mt-0.5 w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center
+          ${selected ? 'border-[#C2410C] bg-[#C2410C]' : 'border-[#E4E2DD] bg-white'}`}
+      >
+        {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+      </span>
+      <div className="flex-1 min-w-0">
+        <span className={`text-sm font-semibold ${selected ? 'text-[#C2410C]' : 'text-[#111111]'}`}>
+          {label}
+        </span>
+        {helper && (
+          <p className="text-sm text-[#4B5563] mt-0.5 leading-relaxed">{helper}</p>
+        )}
+      </div>
+    </button>
+  )
+}
+
+// ── Skeleton ───────────────────────────────────────────────────────────────────
 function Skel() {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 p-6 mb-5">
-      <div className="h-5 bg-slate-200 rounded-lg w-1/3 mb-5 animate-pulse"/>
-      <div className="space-y-3.5">
-        <div className="h-12 bg-slate-100 rounded-xl animate-pulse"/>
-        <div className="h-12 bg-slate-100 rounded-xl animate-pulse"/>
-        <div className="h-12 bg-slate-100 rounded-xl animate-pulse w-4/5"/>
+    <div className="bg-white rounded-2xl border border-[#E4E2DD] p-6 mb-4 animate-pulse">
+      <div className="h-5 bg-[#E4E2DD] rounded w-1/3 mb-4" />
+      <div className="space-y-3">
+        <div className="h-10 bg-[#F4ECE6] rounded-xl" />
+        <div className="h-10 bg-[#F4ECE6] rounded-xl" />
+        <div className="h-10 bg-[#F4ECE6] rounded-xl w-4/5" />
       </div>
     </div>
   )
 }
 
-// ── Spinner ─────────────────────────────────────────────────────────────────────
-function Spin() {
-  return (
-    <svg className="animate-spin h-4 w-4 inline" viewBox="0 0 24 24" fill="none">
-      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
-    </svg>
-  )
-}
-
-const NAV = [
-  { id: 'notifications', icon: '🔔', label: 'Notifications' },
-  { id: 'map', icon: '🗺️', label: 'Map' },
-  { id: 'reporting', icon: '📝', label: 'Reporting' },
-  { id: 'privacy', icon: '🛡️', label: 'Privacy' },
-  { id: 'mydata', icon: '📦', label: 'My Data' },
-  { id: 'account', icon: '👤', label: 'Account' },
+// ── NAV items for sidebar ─────────────────────────────────────────────────────
+const SIDEBAR_NAV = [
+  { id: 'profile',       labelEn: 'Profile',        labelNe: 'प्रोफाइल' },
+  { id: 'privacy',       labelEn: 'Privacy',        labelNe: 'गोपनीयता' },
+  { id: 'notifications', labelEn: 'Notifications',  labelNe: 'सूचनाहरू' },
+  { id: 'mydata',        labelEn: 'My data',        labelNe: 'मेरो डेटा' },
+  { id: 'account',       labelEn: 'Account',        labelNe: 'खाता' },
+  { id: 'about',         labelEn: 'About',          labelNe: 'बारेमा' },
 ]
 
-const TYPE_COLOR = {
-  emergency: 'bg-red-100 text-red-700',
-  traffic: 'bg-yellow-100 text-yellow-700',
-  municipal: 'bg-blue-100 text-blue-700',
-  roads: 'bg-gray-100 text-gray-600',
-  custom: 'bg-purple-100 text-purple-700'
-}
-
+// ── Main component ─────────────────────────────────────────────────────────────
 export default function Settings() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
-  const { toasts, add: toast } = useToast()
 
+  // Language: read from localStorage / user setting
+  const [lang, setLang] = useState(
+    () => localStorage.getItem('sadak_lang') || 'en'
+  )
+  const t = (key) => I18N[key]?.[lang] ?? I18N[key]?.en ?? key
+
+  // ── Loading state ──
   const [loading, setLoading] = useState(true)
-  const [active, setActive] = useState('notifications')
 
-  // Settings state
-  const [notif, setNotif] = useState({ status_updates: true, confirmations: true, nearby: true, nearby_radius: 2, municipality: false, reminder: false })
-  const [mapPrefs, setMapPrefs] = useState({ default_view: 'pins', default_zoom: 13, show_fixed: true, show_labels: true, cluster_pins: true })
-  const [reporting, setReporting] = useState({ auto_ai: true, save_photos: false, require_photo: true, offline_mode: true, auto_sync: true })
-  const [privacy, setPrivacy] = useState({ show_name: true, anonymous: false, leaderboard: true, exact_location: true, blur_location: false })
-  const [account, setAccount] = useState({ language: 'en', theme: 'system' })
+  // ── Sidebar active section ──
+  const [activeSection, setActiveSection] = useState('profile')
+
+  // ── Profile state ──
+  const [profileName, setProfileName]           = useState('')
+  const [profileDisplayName, setProfileDisplayName] = useState('')
+  const [profilePhone, setProfilePhone]         = useState('')
+  const [profileEmail, setProfileEmail]         = useState('')
+  const [emailErr, setEmailErr]                 = useState('')
+  const [profileSaved, setProfileSaved]         = useState(false)
+  // Refs holding the last server-confirmed values for revert on save failure
+  const savedNameRef        = useRef('')
+  const savedDisplayNameRef = useRef('')
+  const savedEmailRef       = useRef('')
+  const [profileNameErr, setProfileNameErr]           = useState('')
+  const [profileDisplayNameErr, setProfileDisplayNameErr] = useState('')
+  const [profileEmailSaveErr, setProfileEmailSaveErr] = useState('')
+
+  // ── Privacy state ──
+  const [privAnonymous, setPrivAnonymous]       = useState(false)
+  const [privShowName, setPrivShowName]         = useState(true)
+  const [privExact, setPrivExact]               = useState(true)
+  const [privBlur, setPrivBlur]                 = useState(false)
+  const [privLeaderboard, setPrivLeaderboard]   = useState(true)
+  const [privSaved, setPrivSaved]               = useState(false)
+  const [privErr, setPrivErr]                   = useState('')
+
+  // ── Notifications state ──
+  const [notifStatus, setNotifStatus]           = useState(true)
+  const [notifSaved, setNotifSaved]             = useState(false)
+
+  // ── Contributions ──
   const [contrib, setContrib] = useState(null)
-  const [contacts, setContacts] = useState([])
-  const [newContact, setNewContact] = useState({ name: '', number: '' })
-  const [addingContact, setAC] = useState(false)
 
-  // Delete modal
-  const [delModal, setDelModal] = useState(false)
-  const [delPass, setDelPass] = useState('')
-  const [delErr, setDelErr] = useState('')
-  const [delLoading, setDelL] = useState(false)
+  // ── Account state ──
+  const [acctLang, setAcctLang]                 = useState('en')
+  const [acctSaved, setAcctSaved]               = useState(false)
+  const [hasPassword, setHasPassword]           = useState(true)
+  const [showPwdForm, setShowPwdForm]           = useState(false)
+  const [pwdCurrent, setPwdCurrent]             = useState('')
+  const [pwdNew, setPwdNew]                     = useState('')
+  const [pwdConfirm, setPwdConfirm]             = useState('')
+  const [pwdErr, setPwdErr]                     = useState('')
+  const [pwdSaving, setPwdSaving]               = useState(false)
+  const [pwdSaved, setPwdSaved]                 = useState(false)
 
-  // Export
-  const [exporting, setExporting] = useState({ csv: false, pdf: false })
+  // ── Delete modal ──
+  const [delModal, setDelModal]                 = useState(false)
+  const [delPass, setDelPass]                   = useState('')
+  const [delErr, setDelErr]                     = useState('')
+  const [delLoading, setDelLoading]             = useState(false)
 
-  // Scroll spy
-  const sectionRefs = useRef({})
+  // ── Load all on mount ──────────────────────────────────────────────────────
   useEffect(() => {
+    Promise.all([getProfile(), getContributions()])
+      .then(([pRes, cRes]) => {
+        const p = pRes.data
+        setProfileName(p.name || '')
+        setProfileDisplayName(p.display_name || '')
+        setProfilePhone(p.phone || '')
+        setProfileEmail(p.email || '')
+        setHasPassword(p.has_password !== false)
+        // Seed saved-value refs so revert on failure works
+        savedNameRef.current        = p.name || ''
+        savedDisplayNameRef.current = p.display_name || ''
+        savedEmailRef.current       = p.email || ''
+
+        const priv = p.privacy || {}
+        setPrivAnonymous(!!priv.anonymous)
+        setPrivShowName(priv.show_name !== false)
+        setPrivExact(priv.exact_location !== false)
+        setPrivBlur(!!priv.blur_location)
+        setPrivLeaderboard(priv.leaderboard !== false)
+
+        const notif = p.notifications || {}
+        setNotifStatus(notif.status_updates !== false)
+
+        const acct = p.account || {}
+        const savedLang = acct.language || localStorage.getItem('sadak_lang') || 'en'
+        setAcctLang(savedLang)
+        setLang(savedLang)
+
+        setContrib(cRes.data)
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
+
+  // ── Scroll-spy via IntersectionObserver ───────────────────────────────────
+  const sectionIds = SIDEBAR_NAV.map((n) => n.id).concat(['delete', 'about'])
+  useEffect(() => {
+    if (loading) return
     const obs = new IntersectionObserver(
-      entries => entries.forEach(e => { if (e.isIntersecting) setActive(e.target.id) }),
-      { threshold: 0.15, rootMargin: '0px 0px -55% 0px' }
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) setActiveSection(e.target.id)
+        })
+      },
+      { threshold: 0.2, rootMargin: '0px 0px -50% 0px' }
     )
-    NAV.forEach(({ id }) => {
+    sectionIds.forEach((id) => {
       const el = document.getElementById(id)
-      if (el) { sectionRefs.current[id] = el; obs.observe(el) }
+      if (el) obs.observe(el)
     })
     return () => obs.disconnect()
   }, [loading])
 
-  // Load all on mount
-  useEffect(() => {
-    Promise.all([getSettings(), getSosContacts(), getContributions()])
-      .then(([s, c, ct]) => {
-        const d = s.data
-        setNotif(d.notifications)
-        setMapPrefs(d.map)
-        setReporting(d.reporting)
-        setPrivacy(d.privacy)
-        setAccount(d.account)
-        setContacts(c.data)
-        setContrib(ct.data)
-      })
-      .catch(() => toast('Failed to load settings', 'error'))
-      .finally(() => setLoading(false))
+  const scrollTo = (id) => {
+    setActiveSection(id)
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  // ── Saved pill helper ──────────────────────────────────────────────────────
+  const flashSaved = useCallback((setter) => {
+    setter(true)
+    setTimeout(() => setter(false), 2000)
   }, [])
 
-  const navTo = id => { setActive(id); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
-
-  // ── Notification auto-save ─────────────────────────────────────────
-  const saveNotif = async (key, val) => {
-    const next = { ...notif, [key]: val }; setNotif(next)
-    try { await updateNotifications({ [key]: val }) } catch { setNotif(notif); toast('Could not save. Check connection.', 'error') }
-  }
-
-  // ── Map auto-save ──────────────────────────────────────────────────
-  const saveMap = async (key, val) => {
-    const next = { ...mapPrefs, [key]: val }; setMapPrefs(next)
-    if (key === 'default_view') localStorage.setItem('mapView', val)
-    try { await updateMap({ [key]: val }) } catch { setMapPrefs(mapPrefs); toast('Could not save. Check connection.', 'error') }
-  }
-
-  // ── Reporting auto-save ──────────────────────────────────────────
-  const saveReport = async (key, val) => {
-    const next = { ...reporting, [key]: val }; setReporting(next)
-    try { await updateReporting({ [key]: val }) } catch { setReporting(reporting); toast('Could not save. Check connection.', 'error') }
-  }
-
-  // ── Privacy auto-save ──────────────────────────────────────────────
-  const savePrivacy = async (key, val) => {
-    let next = { ...privacy, [key]: val }
-    if (key === 'exact_location' && val) next.blur_location = false
-    if (key === 'blur_location' && val) next.exact_location = false
-    if (key === 'anonymous' && val) toast('Future reports will show as Anonymous', 'warn')
-    setPrivacy(next)
-    try { await updatePrivacy(next) } catch { setPrivacy(privacy); toast('Could not save. Check connection.', 'error') }
-  }
-
-  
-
-  // ── Export ─────────────────────────────────────────────────────────
-  const doExport = async (fmt) => {
-    setExporting(p => ({ ...p, [fmt]: true }))
+  // ── Profile save (on blur) ─────────────────────────────────────────────────
+  const saveProfileField = async (patch) => {
+    // Clear any prior per-field errors
+    if ('name' in patch)         setProfileNameErr('')
+    if ('display_name' in patch) setProfileDisplayNameErr('')
+    if ('email' in patch)        setProfileEmailSaveErr('')
     try {
-      const res = await exportReports(fmt)
-      const url = URL.createObjectURL(new Blob([res.data]))
-      const a = document.createElement('a'); a.href = url; a.download = `my-sadaksathi-reports.${fmt}`; a.click()
-      URL.revokeObjectURL(url); toast('Download started!')
-    } catch { toast('Download failed', 'error') }
-    finally { setExporting(p => ({ ...p, [fmt]: false })) }
+      await updateProfile(patch)
+      // Update saved refs so future failures revert to the newly confirmed value
+      if ('name' in patch)         savedNameRef.current        = patch.name        ?? ''
+      if ('display_name' in patch) savedDisplayNameRef.current = patch.display_name ?? ''
+      if ('email' in patch)        savedEmailRef.current       = patch.email        ?? ''
+      flashSaved(setProfileSaved)
+    } catch {
+      // Revert to the last server-confirmed value and show an inline error
+      if ('name' in patch) {
+        setProfileName(savedNameRef.current)
+        setProfileNameErr(t('profileSaveErr'))
+      }
+      if ('display_name' in patch) {
+        setProfileDisplayName(savedDisplayNameRef.current)
+        setProfileDisplayNameErr(t('profileSaveErr'))
+      }
+      if ('email' in patch) {
+        setProfileEmail(savedEmailRef.current)
+        setProfileEmailSaveErr(t('profileSaveErr'))
+      }
+    }
   }
 
-  // ── SOS contact ─────────────────────────────────────────────────────
-  const doAddContact = async () => {
-    if (!newContact.name.trim() || !newContact.number.trim()) { toast('Name and number required', 'error'); return }
-    setAC(true)
+  const handleEmailBlur = async () => {
+    const v = profileEmail.trim()
+    if (v && !isValidEmail(v)) {
+      setEmailErr(t('emailErr'))
+      return
+    }
+    setEmailErr('')
+    setProfileEmailSaveErr('')
+    await saveProfileField({ email: v || null })
+  }
+
+  // ── Privacy save (on change) ───────────────────────────────────────────────
+  const savePrivacy = async (patch) => {
+    setPrivErr('')
     try {
-      const r = await addSosContact(newContact)
-      setContacts(p => [...p, r.data]); setNewContact({ name: '', number: '' })
-      toast('Contact added!')
-    } catch { toast('Failed to add contact', 'error') }
-    finally { setAC(false) }
+      await updatePrivacy(patch)
+      flashSaved(setPrivSaved)
+    } catch {
+      setPrivErr('Could not save. Check your connection.')
+    }
   }
 
-  // ── Share ───────────────────────────────────────────────────────────
-  const [copied, setCopied] = useState(false)
-  const copyLink = () => { navigator.clipboard.writeText(window.location.origin + '/leaderboard'); setCopied(true); setTimeout(() => setCopied(false), 2000) }
-  const shareWA = () => {
-    const t = encodeURIComponent(`I have reported ${contrib?.total_reports || 0} road problems in Kathmandu on SadakSathi! Join me in making Nepal roads safer 🇳🇵 ${window.location.origin}`)
-    window.open('https://wa.me/?text=' + t)
+  const handleNameAppearance = async (isAnon) => {
+    if (isAnon) {
+      setPrivAnonymous(true)
+      setPrivShowName(false)
+      await savePrivacy({ anonymous: true, show_name: false })
+    } else {
+      setPrivAnonymous(false)
+      setPrivShowName(true)
+      await savePrivacy({ anonymous: false, show_name: true })
+    }
   }
 
-  // ── Delete account ──────────────────────────────────────────────────
-  const hasPassword = user?.has_password !== false
+  const handleLocationChoice = async (isExact) => {
+    if (isExact) {
+      setPrivExact(true)
+      setPrivBlur(false)
+      await savePrivacy({ exact_location: true, blur_location: false })
+    } else {
+      setPrivExact(false)
+      setPrivBlur(true)
+      await savePrivacy({ exact_location: false, blur_location: true })
+    }
+  }
+
+  const handleLeaderboard = async (val) => {
+    const prev = privLeaderboard
+    setPrivLeaderboard(val)
+    try {
+      await updatePrivacy({ leaderboard: val })
+      flashSaved(setPrivSaved)
+    } catch {
+      setPrivLeaderboard(prev)
+      setPrivErr('Could not save. Check your connection.')
+    }
+  }
+
+  // ── Notifications save ─────────────────────────────────────────────────────
+  const handleNotifStatus = async (val) => {
+    const prev = notifStatus
+    setNotifStatus(val)
+    try {
+      await updateNotifications({ status_updates: val })
+      flashSaved(setNotifSaved)
+    } catch {
+      setNotifStatus(prev)
+    }
+  }
+
+  // ── Account language ───────────────────────────────────────────────────────
+  const handleLangChange = async (l) => {
+    setAcctLang(l)
+    setLang(l)
+    localStorage.setItem('sadak_lang', l)
+    try {
+      await updateAccount({ language: l })
+      flashSaved(setAcctSaved)
+    } catch {}
+  }
+
+  // ── Password change ────────────────────────────────────────────────────────
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault()
+    setPwdErr('')
+    if (pwdNew.length < 8) { setPwdErr(t('pwdMin8')); return }
+    if (pwdNew !== pwdConfirm) { setPwdErr(t('pwdMismatch')); return }
+    setPwdSaving(true)
+    try {
+      await updatePassword({ current_password: pwdCurrent, new_password: pwdNew })
+      setPwdCurrent(''); setPwdNew(''); setPwdConfirm('')
+      setShowPwdForm(false)
+      flashSaved(setPwdSaved)
+    } catch (err) {
+      const msg = err.response?.data?.detail || t('pwdIncorrect')
+      setPwdErr(msg)
+    } finally {
+      setPwdSaving(false)
+    }
+  }
+
+  // ── Log out ────────────────────────────────────────────────────────────────
+  const handleLogout = () => {
+    logout()
+    navigate('/')
+  }
+
+  // ── Delete account ─────────────────────────────────────────────────────────
   const doDelete = async () => {
-    setDelErr(''); setDelL(true)
+    setDelErr('')
+    setDelLoading(true)
     const payload = hasPassword ? { password: delPass } : { confirm: delPass }
-    try { await deleteAccount(payload); logout(); navigate('/') }
-    catch (e) {
-      const msg = e.response?.data?.detail || ''
-      setDelErr(!e.response ? 'Connection error, try again' : msg || 'Failed')
-    } finally { setDelL(false) }
+    try {
+      await deleteAccount(payload)
+      logout()
+      navigate('/')
+    } catch (err) {
+      const msg = err.response?.data?.detail || ''
+      setDelErr(!err.response ? t('connectionErr') : msg || 'Failed to delete account.')
+    } finally {
+      setDelLoading(false)
+    }
   }
 
-  if (loading) return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="max-w-6xl mx-auto px-4 py-10 flex gap-8">
-        <div className="w-64 hidden lg:block"><Skel /></div>
-        <div className="flex-1">{[1, 2, 3].map(i => <Skel key={i} />)}</div>
+  // ── Loading state ──────────────────────────────────────────────────────────
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#FAFAF8]">
+        <div className="max-w-6xl mx-auto px-4 py-10 flex gap-8">
+          <div className="w-56 hidden lg:block"><Skel /></div>
+          <div className="flex-1">{[1, 2, 3].map((i) => <Skel key={i} />)}</div>
+        </div>
       </div>
-    </div>
-  )
+    )
+  }
 
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-slate-50 font-sans" style={{ fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}>
-      <style>{`
-        @keyframes toastSlide { from { opacity: 0; transform: translateX(20px) scale(0.95); } to { opacity: 1; transform: translateX(0) scale(1); } }
-        .ease-spring { transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
-      `}</style>
-      <ToastList toasts={toasts} />
+    <div className="min-h-screen bg-[#FAFAF8]">
 
-      {/* Delete Modal */}
+      {/* ── Delete modal ── */}
       {delModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-all">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7 border border-slate-100">
-            <div className="w-12 h-12 bg-red-50 rounded-full flex items-center justify-center mb-4">
-              <span className="text-red-600 text-xl">🗑️</span>
+        <div className="fixed inset-0 bg-[#111111]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7 border border-[#E4E2DD]">
+            <div className="w-12 h-12 bg-[#FEF2F2] rounded-full flex items-center justify-center mb-4">
+              <AlertTriangle size={22} className="text-[#B42318]" strokeWidth={2} />
             </div>
-            <h3 className="font-bold text-slate-900 text-xl mb-2">Delete your account?</h3>
-            <p className="text-sm text-slate-500 leading-relaxed mb-6">
-              This will permanently delete your account, all reports, and remove you from the leaderboard. 
-              <span className="text-red-600 font-semibold"> This action cannot be undone.</span>
-            </p>
+            <h3 className="font-bold text-[#111111] text-xl mb-2">{t('deleteAccountQ')}</h3>
+            <p className="text-sm text-[#4B5563] leading-relaxed mb-1">{t('deleteModal')}</p>
+            <p className="text-sm font-semibold text-[#B42318] mb-6">{t('cannotUndo')}</p>
+
             {hasPassword ? (
-              <>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Confirm with password</label>
+              <div className="mb-3">
+                <label
+                  htmlFor="del-pwd"
+                  className="block text-xs font-bold text-[#111111] uppercase tracking-wide mb-2"
+                >
+                  {t('confirmWithPwd')}
+                </label>
                 <input
+                  id="del-pwd"
                   type="password"
                   value={delPass}
-                  onChange={e => { setDelPass(e.target.value); setDelErr('') }}
-                  placeholder="Enter your current password"
-                  className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent mb-3 transition-all"
+                  onChange={(e) => { setDelPass(e.target.value); setDelErr('') }}
+                  placeholder="••••••••"
+                  className="w-full border border-[#E4E2DD] rounded-xl px-4 py-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] transition-all"
                 />
-              </>
+              </div>
             ) : (
-              <>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Type DELETE to confirm</label>
+              <div className="mb-3">
+                <label
+                  htmlFor="del-confirm"
+                  className="block text-xs font-bold text-[#111111] uppercase tracking-wide mb-2"
+                >
+                  {t('typeDelete')}
+                </label>
                 <input
+                  id="del-confirm"
                   type="text"
                   value={delPass}
-                  onChange={e => { setDelPass(e.target.value); setDelErr('') }}
+                  onChange={(e) => { setDelPass(e.target.value); setDelErr('') }}
                   placeholder="DELETE"
-                  className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent mb-3 transition-all"
+                  className="w-full border border-[#E4E2DD] rounded-xl px-4 py-3 text-sm font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B42318] transition-all"
                 />
-              </>
+              </div>
             )}
-            {delErr && <p className="text-sm text-red-600 font-medium mb-4 bg-red-50 rounded-lg px-3 py-2">{delErr}</p>}
+
+            {delErr && (
+              <p className="text-sm text-[#ef4444] font-medium mb-4 bg-[#FEF2F2] rounded-lg px-3 py-2">
+                {delErr}
+              </p>
+            )}
+
             <div className="flex gap-3 mt-6">
-              <button 
-                onClick={doDelete} 
+              <button
+                onClick={doDelete}
                 disabled={delLoading || (hasPassword ? !delPass : delPass !== 'DELETE')}
-                className="flex-1 flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-lg shadow-red-200 disabled:opacity-50 disabled:shadow-none"
+                className="flex-1 bg-[#B42318] hover:bg-[#8A1C12] disabled:opacity-50 text-white font-bold py-3 rounded-xl text-sm transition-colors min-h-[44px]"
               >
-                {delLoading ? <><Spin /> Deleting…</> : 'Delete forever'}
+                {delLoading ? 'Deleting…' : t('deleteForever')}
               </button>
-              <button 
+              <button
                 onClick={() => { setDelModal(false); setDelPass(''); setDelErr('') }}
-                className="flex-1 border border-slate-200 text-slate-700 font-bold py-3 rounded-xl text-sm hover:bg-slate-50 transition-colors"
+                className="flex-1 border border-[#E4E2DD] text-[#4B5563] font-semibold py-3 rounded-xl text-sm hover:bg-[#FAFAF8] transition-colors min-h-[44px]"
               >
-                Cancel
+                {t('cancelBtn')}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      <div className="max-w-6xl mx-auto px-4 py-10 flex gap-8">
+      {/* ── Mobile header ── */}
+      <header className="lg:hidden sticky top-0 z-30 bg-white border-b border-[#E4E2DD] h-14 flex items-center px-4 gap-3">
+        <button
+          onClick={() => navigate(-1)}
+          className="flex items-center justify-center w-9 h-9 rounded-full hover:bg-[#F4ECE6] transition-colors min-h-[44px] min-w-[44px]"
+          aria-label="Back"
+        >
+          <ChevronLeft size={20} className="text-[#111111]" />
+        </button>
+        <span className="text-[#111111] font-bold text-base">{t('settings')}</span>
+      </header>
 
-        {/* ── SIDEBAR ── */}
-        <aside className="hidden lg:block w-64 shrink-0">
-          <div className="sticky top-8">
-            {/* Profile Card */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm shadow-slate-200/50 overflow-hidden mb-5">
-              <div className="h-20 bg-gradient-to-br from-red-500 to-red-600 relative">
-                <div className="absolute -bottom-8 left-5">
-                  <div 
-                    className="w-16 h-16 rounded-2xl flex items-center justify-center text-white text-lg font-bold shadow-lg ring-4 ring-white"
-                    style={{ background: avatarCol(user?.name || '') }}
+      <div className="max-w-6xl mx-auto px-4 py-6 lg:py-10 flex gap-8">
+
+        {/* ── Desktop sidebar ── */}
+        <aside className="hidden lg:block w-56 shrink-0">
+          <div className="sticky top-10">
+            <p className="text-xs font-bold text-[#4B5563] uppercase tracking-widest mb-3 px-3">
+              {t('settings')}
+            </p>
+            <nav>
+              {SIDEBAR_NAV.map((item) => {
+                const isActive = activeSection === item.id
+                const label = lang === 'ne' ? item.labelNe : item.labelEn
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => scrollTo(item.id)}
+                    className={`w-full text-left flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-all mb-0.5
+                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]
+                      ${isActive
+                        ? 'border-l-2 border-[#C2410C] bg-[#F4ECE6] text-[#C2410C] font-semibold pl-2.5'
+                        : 'text-[#4B5563] hover:text-[#111111] hover:bg-[#F4ECE6]/50'
+                      }`}
+                    style={{ minHeight: 44 }}
                   >
-                    {inits(user?.name || '')}
-                  </div>
-                </div>
-              </div>
-              <div className="pt-10 pb-5 px-5">
-                <p className="font-bold text-slate-900 text-[15px] leading-tight truncate">{user?.name}</p>
-                <p className="text-xs font-bold text-red-600 uppercase tracking-wider mt-1">{contrib?.current_level || 'Reporter'}</p>
-                <Link to="/profile" className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 mt-3 transition-colors">
-                  Edit profile <span>→</span>
-                </Link>
-              </div>
-            </div>
-
-            {/* Navigation */}
-            <nav className="bg-white rounded-2xl border border-slate-200/80 shadow-sm shadow-slate-200/50 p-2.5">
-              {NAV.map(item => (
-                <button 
-                  key={item.id} 
-                  onClick={() => navTo(item.id)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all duration-200 mb-0.5 text-left
-                    ${active === item.id 
-                      ? 'bg-red-50 text-red-700 shadow-sm ring-1 ring-red-100' 
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
-                >
-                  <span className="text-lg">{item.icon}</span>
-                  {item.label}
-                  {active === item.id && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-red-500" />}
-                </button>
-              ))}
+                    {label}
+                  </button>
+                )
+              })}
             </nav>
           </div>
         </aside>
 
-        {/* ── MAIN ── */}
-        <main className="flex-1 min-w-0">
+        {/* ── Main content ── */}
+        <main className="flex-1 min-w-0 max-w-[720px]">
 
-          {/* Header Mobile */}
-          <div className="lg:hidden mb-6">
-            <div className="flex items-center gap-3">
-              <div 
-                className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold shadow-md"
-                style={{ background: avatarCol(user?.name || '') }}
+          {/* ════════════════════════════════════════
+              SECTION 1 — Profile
+          ════════════════════════════════════════ */}
+          <Card
+            id="profile"
+            title={t('profile')}
+            lang={lang}
+            subtitle={t('profileSub')}
+          >
+            {/* Avatar */}
+            <div className="flex items-center gap-4 mb-6">
+              <div
+                className="w-14 h-14 rounded-full bg-[#C2410C] flex items-center justify-center text-white text-lg font-bold shrink-0"
+                aria-hidden="true"
               >
-                {inits(user?.name || '')}
+                {inits(profileName || user?.name || '')}
               </div>
               <div>
-                <p className="font-bold text-slate-900">{user?.name}</p>
-                <p className="text-xs font-bold text-red-600 uppercase tracking-wider">{contrib?.current_level || 'Reporter'}</p>
+                <p className="font-semibold text-[#111111]">{profileName || user?.name || ''}</p>
+                <p className="text-sm text-[#4B5563]">{profilePhone}</p>
+              </div>
+              <div className="ml-auto">
+                <SavedPill visible={profileSaved} />
               </div>
             </div>
-          </div>
 
-          {/* ══ NOTIFICATIONS ══ */}
-          <section id="notifications" className="mb-3">
-            <div className="flex items-center gap-3 mb-4 px-1">
-              <span className="p-2 bg-red-50 rounded-lg">🔔</span>
-              <div>
-                <p className="text-sm font-bold text-slate-900">Notifications</p>
-                <p className="text-xs text-slate-500">Manage how we keep you updated</p>
-              </div>
-            </div>
-            <Card>
-              <Toggle value={notif.status_updates} onChange={v => saveNotif('status_updates', v)} label="Status updates" sub="When your report changes to in progress or fixed" />
-              <Toggle value={notif.confirmations} onChange={v => saveNotif('confirmations', v)} label="Community confirmations" sub="When others upvote your road report" />
-              <div>
-                <Toggle value={notif.nearby} onChange={v => saveNotif('nearby', v)} label="Nearby reports" sub="New reports near your location" />
-                {notif.nearby && (
-                  <div className="mt-3 mb-1 bg-slate-50 rounded-xl p-4 border border-slate-100">
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-sm font-semibold text-slate-700">Alert radius</span>
-                      <span className="text-sm font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-lg">{notif.nearby_radius} km</span>
-                    </div>
-                    <input 
-                      type="range" 
-                      min={1} 
-                      max={5} 
-                      step={1} 
-                      value={notif.nearby_radius}
-                      onChange={e => { const v = +e.target.value; saveNotif('nearby_radius', v) }}
-                      className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-red-600"
-                    />
-                    <div className="flex justify-between text-xs text-slate-400 mt-2 font-medium">
-                      <span>1 km</span>
-                      <span>5 km</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-              <Toggle value={notif.municipality} onChange={v => saveNotif('municipality', v)} label="Municipality activity" sub="When KMC starts working on any report" />
-              <Toggle value={notif.reminder} onChange={v => saveNotif('reminder', v)} label="Inactive reminder" sub="Remind me if I haven't reported in a while" />
-            </Card>
-          </section>
+            {/* Full name */}
+            <Field
+              htmlFor="profile-name"
+              label={t('fullName')}
+              error={profileNameErr}
+            >
+              <input
+                id="profile-name"
+                type="text"
+                value={profileName}
+                onChange={(e) => { setProfileName(e.target.value); setProfileNameErr('') }}
+                onBlur={() => saveProfileField({ name: profileName.trim() })}
+                className="w-full border border-[#E4E2DD] rounded-xl px-4 py-2.5 text-sm text-[#111111] bg-white
+                  focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] transition-all"
+                style={{ minHeight: 44 }}
+              />
+            </Field>
 
-          {/* ══ MAP PREFERENCES ══ */}
-          <section id="map" className="mb-3">
-            <div className="flex items-center gap-3 mb-4 px-1">
-              <span className="p-2 bg-blue-50 rounded-lg">🗺️</span>
-              <div>
-                <p className="text-sm font-bold text-slate-900">Map Preferences</p>
-                <p className="text-xs text-slate-500">Customize your default map view</p>
-              </div>
-            </div>
-            <Card title="Default view" sub="Choose how reports appear on your map">
-              <div className="flex gap-3 mb-6">
-                {[{ v: 'pins', l: '📍 Pin View', desc: 'Individual markers' }, { v: 'heat', l: '🔥 Heatmap', desc: 'Density visualization' }].map(opt => (
-                  <button 
-                    key={opt.v} 
-                    onClick={() => saveMap('default_view', opt.v)}
-                    className={`flex-1 py-4 rounded-xl text-sm border-2 transition-all duration-200 text-center
-                      ${mapPrefs.default_view === opt.v 
-                        ? 'border-red-500 bg-red-600 text-white shadow-lg shadow-red-200 font-bold' 
-                        : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'}`}
-                  >
-                    <p className="text-lg mb-1">{opt.l.split(' ')[0]}</p>
-                    <p className={`text-xs ${mapPrefs.default_view === opt.v ? 'text-white/90' : 'text-slate-500'}`}>
-                      {opt.l.split(' ').slice(1).join(' ')}
-                    </p>
-                  </button>
-                ))}
-              </div>
-              <div className="mb-6">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-semibold text-slate-700">Default zoom level</span>
-                  <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
-                    {mapPrefs.default_zoom <= 11 ? 'Far' : mapPrefs.default_zoom <= 13 ? 'City' : mapPrefs.default_zoom <= 15 ? 'Street' : 'Close'}
-                  </span>
-                </div>
-                <input 
-                  type="range" 
-                  min={10} 
-                  max={16} 
-                  value={mapPrefs.default_zoom}
-                  onChange={e => saveMap('default_zoom', +e.target.value)}
-                  className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-red-600"
+            {/* Display name */}
+            <Field
+              htmlFor="profile-displayname"
+              label={t('displayName')}
+              helper={profileDisplayNameErr ? undefined : t('displayNameHelper')}
+              error={profileDisplayNameErr}
+            >
+              <input
+                id="profile-displayname"
+                type="text"
+                value={profileDisplayName}
+                onChange={(e) => { setProfileDisplayName(e.target.value); setProfileDisplayNameErr('') }}
+                onBlur={() => saveProfileField({ display_name: profileDisplayName.trim() || null })}
+                className="w-full border border-[#E4E2DD] rounded-xl px-4 py-2.5 text-sm text-[#111111] bg-white
+                  focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] transition-all"
+                style={{ minHeight: 44 }}
+              />
+            </Field>
+
+            {/* Phone — read only */}
+            <Field
+              htmlFor="profile-phone"
+              label={t('phone')}
+              helper={t('phoneHelper')}
+            >
+              <div className="relative">
+                <input
+                  id="profile-phone"
+                  type="tel"
+                  value={profilePhone}
+                  readOnly
+                  className="w-full border border-[#E4E2DD] rounded-xl px-4 py-2.5 pr-10 text-sm text-[#4B5563] bg-[#FAFAF8] cursor-not-allowed"
+                  style={{ minHeight: 44 }}
                 />
-                <div className="flex justify-between text-xs text-slate-400 mt-2 font-medium">
-                  <span>Far out</span>
-                  <span>Close up</span>
+                <Lock
+                  size={14}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#4B5563]"
+                  strokeWidth={2}
+                />
+              </div>
+            </Field>
+
+            {/* Email */}
+            <Field
+              htmlFor="profile-email"
+              label={`${t('email')} (${t('emailOptional')})`}
+              error={emailErr || profileEmailSaveErr}
+            >
+              <input
+                id="profile-email"
+                type="email"
+                value={profileEmail}
+                onChange={(e) => { setProfileEmail(e.target.value); setEmailErr(''); setProfileEmailSaveErr('') }}
+                onBlur={handleEmailBlur}
+                className={`w-full border rounded-xl px-4 py-2.5 text-sm text-[#111111] bg-white
+                  focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] transition-all
+                  ${(emailErr || profileEmailSaveErr) ? 'border-[#ef4444]' : 'border-[#E4E2DD]'}`}
+                style={{ minHeight: 44 }}
+              />
+            </Field>
+          </Card>
+
+          {/* ════════════════════════════════════════
+              SECTION 2 — Privacy
+          ════════════════════════════════════════ */}
+          <Card
+            id="privacy"
+            title={t('privacy')}
+            lang={lang}
+            subtitle={t('privacySub')}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold text-[#111111]">
+                {lang === 'ne' ? 'रिपोर्टमा नाम कसरी देखिन्छ' : 'How your name appears on reports'}
+              </p>
+              <SavedPill visible={privSaved} />
+            </div>
+
+            <div role="radiogroup" aria-label="Name appearance" className="mb-6">
+              <RadioOption
+                id="priv-showname"
+                selected={!privAnonymous}
+                onClick={() => handleNameAppearance(false)}
+                label={t('showName')}
+                helper={t('showNameHelper')}
+              />
+              <RadioOption
+                id="priv-anon"
+                selected={privAnonymous}
+                onClick={() => handleNameAppearance(true)}
+                label={t('stayAnon')}
+                helper={t('stayAnonHelper')}
+              />
+            </div>
+
+            <div className="mb-4">
+              <p className="text-sm font-bold text-[#111111] mb-3">
+                {lang === 'ne' ? 'सार्वजनिक रूपमा देखिने स्थान' : 'Location shown publicly'}
+              </p>
+              <div role="radiogroup" aria-label="Location privacy" className="mb-2">
+                <RadioOption
+                  id="priv-exact"
+                  selected={!privBlur}
+                  onClick={() => handleLocationChoice(true)}
+                  label={t('exactLoc')}
+                  helper={t('exactLocHelper')}
+                />
+                {/* TODO: Approximate location blur is NOT implemented server-side.
+                    When a user selects this option the preference is saved, but the
+                    backend currently returns exact coordinates for all public endpoints.
+                    Backend work needed: apply a deterministic per-report offset
+                    (seeded by report.id) to lat/lng for public viewers when
+                    reporter.privacy_blur_location=true. See:
+                    .agents/tasks/privacy-audit.md for full details. */}
+                <RadioOption
+                  id="priv-blur"
+                  selected={privBlur}
+                  onClick={() => handleLocationChoice(false)}
+                  label={t('approxLoc')}
+                  helper={t('approxLocHelper')}
+                />
+              </div>
+            </div>
+
+            {privErr && (
+              <p className="text-sm text-[#ef4444] mb-3">{privErr}</p>
+            )}
+
+            <div className="border-t border-[#E4E2DD] pt-4">
+              <Toggle
+                id="priv-leaderboard"
+                value={privLeaderboard}
+                onChange={handleLeaderboard}
+                label={t('leaderboard')}
+                helper={t('leaderboardHelper')}
+              />
+            </div>
+          </Card>
+
+          {/* ════════════════════════════════════════
+              SECTION 3 — Notifications
+          ════════════════════════════════════════ */}
+          <Card
+            id="notifications"
+            title={t('notifications')}
+            lang={lang}
+            subtitle={t('notifSub')}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span />
+              <SavedPill visible={notifSaved} />
+            </div>
+            <Toggle
+              id="notif-status"
+              value={notifStatus}
+              onChange={handleNotifStatus}
+              label={t('statusUpdates')}
+              helper={t('statusUpdatesHelper')}
+            />
+            <div className="mt-4 bg-[#FAFAF8] border border-[#E4E2DD] rounded-xl px-4 py-3">
+              <p className="text-sm text-[#4B5563] leading-relaxed">{t('moreAlerts')}</p>
+            </div>
+          </Card>
+
+          {/* ════════════════════════════════════════
+              SECTION 4 — My data
+          ════════════════════════════════════════ */}
+          <Card
+            id="mydata"
+            title={t('mydata')}
+            lang={lang}
+            subtitle={t('mydataSub')}
+          >
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { key: 'reports', label: t('reports'), value: contrib?.total_reports ?? '—' },
+                { key: 'upvotes', label: t('upvotesRcv'), value: contrib?.confirmations_received ?? '—' },
+                { key: 'fixed',   label: t('fixed'),   value: contrib?.roads_fixed ?? '—' },
+              ].map(({ key, label, value }) => (
+                <div
+                  key={key}
+                  className="bg-white border border-[#E4E2DD] rounded-xl p-4 text-center"
+                >
+                  <p className="text-2xl font-extrabold text-[#111111]">{value}</p>
+                  <p className="text-xs text-[#4B5563] mt-1 font-medium leading-tight">{label}</p>
                 </div>
-              </div>
-              <Toggle value={mapPrefs.show_fixed} onChange={v => saveMap('show_fixed', v)} label="Show fixed roads" sub="Display green markers for resolved reports" />
-              <Toggle value={mapPrefs.show_labels} onChange={v => saveMap('show_labels', v)} label="Show road labels" sub="Pin location names visible below markers" />
-              <Toggle value={mapPrefs.cluster_pins} onChange={v => saveMap('cluster_pins', v)} label="Cluster nearby pins" sub="Group markers when zoomed out for clarity" />
-            </Card>
-          </section>
-
-          {/* ══ REPORTING ══ */}
-          <section id="reporting" className="mb-3">
-            <div className="flex items-center gap-3 mb-4 px-1">
-              <span className="p-2 bg-amber-50 rounded-lg">📝</span>
-              <div>
-                <p className="text-sm font-bold text-slate-900">Reporting</p>
-                <p className="text-xs text-slate-500">Configure how you submit reports</p>
-              </div>
+              ))}
             </div>
-            <Card title="Photo settings">
-              <Toggle value={reporting.auto_ai} onChange={v => saveReport('auto_ai', v)} label="Auto AI analysis" sub="Automatically analyze photos when uploaded" />
-              <Toggle value={reporting.save_photos} onChange={v => saveReport('save_photos', v)} label="Save to gallery" sub="Keep a copy of photos on your device" />
-              <Toggle value={reporting.require_photo} onChange={v => saveReport('require_photo', v)} label="Require photo" sub="Always require a photo for better accuracy" />
-            </Card>
-            <Card title="Offline mode">
-              <Toggle value={reporting.offline_mode} onChange={v => saveReport('offline_mode', v)} label="Save reports offline" sub="Queue reports when no internet connection" />
-              <div className="mt-4 flex items-start gap-3 bg-blue-50/70 border border-blue-100 rounded-xl px-4 py-3.5">
-                <span className="text-blue-500 text-lg shrink-0">💡</span>
-                <p className="text-sm text-blue-700 font-medium leading-relaxed">Essential for rural Nepal areas with limited connectivity. Reports will sync automatically when you're back online.</p>
-              </div>
-            </Card>
-          </section>
+          </Card>
 
-          {/* ══ PRIVACY ══ */}
-          <section id="privacy" className="mb-3">
-            <div className="flex items-center gap-3 mb-4 px-1">
-              <span className="p-2 bg-emerald-50 rounded-lg">🛡️</span>
-              <div>
-                <p className="text-sm font-bold text-slate-900">Privacy</p>
-                <p className="text-xs text-slate-500">Control your visibility and data</p>
-              </div>
-            </div>
-            <Card title="Public visibility">
-              <Toggle value={privacy.show_name} onChange={v => savePrivacy('show_name', v)} label="Show real name" sub="Your name appears on reports and leaderboard" />
-              <div>
-                <Toggle value={privacy.anonymous} onChange={v => savePrivacy('anonymous', v)} label="Submit anonymously" sub="Reports display as Anonymous instead of your name" />
-                {privacy.anonymous && (
-                  <div className="mt-3 flex items-start gap-3 bg-amber-50/70 border border-amber-100 rounded-xl px-4 py-3.5">
-                    <span className="text-amber-500 text-lg shrink-0">⚠️</span>
-                    <p className="text-sm text-amber-700 font-medium">Future reports will show as Anonymous. Past reports remain unchanged.</p>
-                  </div>
-                )}
-              </div>
-              <Toggle value={privacy.leaderboard} onChange={v => savePrivacy('leaderboard', v)} label="Appear on leaderboard" sub="Allow others to see your ranking" />
-            </Card>
-            <Card title="Location privacy">
-              <Toggle value={privacy.exact_location} onChange={v => savePrivacy('exact_location', v)} label="Exact location" sub="Share precise GPS coordinates (recommended)" />
-              <Toggle value={privacy.blur_location} onChange={v => savePrivacy('blur_location', v)} label="Blurred location" sub="Show approximate area only (±500m radius)" />
-              <p className="text-xs text-slate-400 mt-3 italic">These settings are mutually exclusive — enabling one automatically disables the other for your safety.</p>
-            </Card>
-          </section>
-
-          {/* ══ MY DATA ══ */}
-          <section id="mydata" className="mb-3">
-            <div className="flex items-center gap-3 mb-4 px-1">
-              <span className="p-2 bg-purple-50 rounded-lg">📦</span>
-              <div>
-                <p className="text-sm font-bold text-slate-900">My Data</p>
-                <p className="text-xs text-slate-500">Your contributions and exports</p>
-              </div>
-            </div>
-            
-            {contrib && (
-              <div className="grid grid-cols-3 gap-4 mb-5">
+          {/* ════════════════════════════════════════
+              SECTION 5 — Account
+          ════════════════════════════════════════ */}
+          <Card
+            id="account"
+            title={t('account')}
+            lang={lang}
+            subtitle={t('accountSub')}
+          >
+            {/* Language */}
+            <div className="mb-5">
+              <p className="text-sm font-bold text-[#111111] mb-3">
+                {lang === 'ne' ? 'भाषा' : 'Language'}
+              </p>
+              <div role="radiogroup" aria-label="Language" className="flex gap-2">
                 {[
-                  { v: contrib.total_reports, l: 'Reports', c: 'text-red-600', bg: 'bg-red-50', icon: '📝' },
-                  { v: contrib.confirmations_received, l: 'Upvotes', c: 'text-amber-600', bg: 'bg-amber-50', icon: '👍' },
-                  { v: contrib.roads_fixed, l: 'Fixed', c: 'text-emerald-600', bg: 'bg-emerald-50', icon: '✅' }
-                ].map(s => (
-                  <div key={s.l} className="bg-white rounded-2xl border border-slate-200/80 p-4 text-center shadow-sm shadow-slate-200/50 hover:shadow-md transition-all">
-                    <div className={`w-10 h-10 ${s.bg} rounded-xl flex items-center justify-center mx-auto mb-2 text-lg`}>{s.icon}</div>
-                    <p className={`text-2xl font-extrabold ${s.c} tracking-tight`}>{s.v}</p>
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-1">{s.l}</p>
-                  </div>
-                ))}
+                  { code: 'en', label: 'English' },
+                  { code: 'ne', label: 'नेपाली' },
+                ].map(({ code, label }) => {
+                  const sel = acctLang === code
+                  return (
+                    <button
+                      key={code}
+                      role="radio"
+                      aria-checked={sel}
+                      onClick={() => handleLangChange(code)}
+                      className={`flex-1 py-2.5 rounded-xl border-2 text-sm font-semibold transition-all
+                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]
+                        ${sel
+                          ? 'bg-[#F4ECE6] border-[#C2410C] text-[#C2410C]'
+                          : 'bg-white border-[#E4E2DD] text-[#4B5563] hover:border-[#C2410C]/40'
+                        }`}
+                      style={{ minHeight: 44 }}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="flex justify-end mt-2">
+                <SavedPill visible={acctSaved} />
+              </div>
+            </div>
+
+            {/* Change password */}
+            {hasPassword && (
+              <div className="border-t border-[#E4E2DD] pt-4 mb-4">
+                <button
+                  onClick={() => { setShowPwdForm((s) => !s); setPwdErr('') }}
+                  className="w-full flex items-center justify-between text-sm font-semibold text-[#111111]
+                    hover:text-[#C2410C] transition-colors min-h-[44px]
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] rounded-lg px-1"
+                >
+                  <span className="flex items-center gap-2">
+                    {t('changePassword')}
+                    {pwdSaved && <SavedPill visible={pwdSaved} />}
+                  </span>
+                  <ChevronRight size={16} className="text-[#4B5563]" />
+                </button>
+
+                {showPwdForm && (
+                  <form onSubmit={handlePasswordSubmit} className="mt-4 space-y-3">
+                    <div>
+                      <label htmlFor="pwd-current" className="block text-sm font-semibold text-[#111111] mb-1">
+                        {t('currentPwd')}
+                      </label>
+                      <input
+                        id="pwd-current"
+                        type="password"
+                        value={pwdCurrent}
+                        onChange={(e) => { setPwdCurrent(e.target.value); setPwdErr('') }}
+                        className="w-full border border-[#E4E2DD] rounded-xl px-4 py-2.5 text-sm
+                          focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] transition-all"
+                        style={{ minHeight: 44 }}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="pwd-new" className="block text-sm font-semibold text-[#111111] mb-1">
+                        {t('newPwd')}
+                      </label>
+                      <input
+                        id="pwd-new"
+                        type="password"
+                        value={pwdNew}
+                        onChange={(e) => { setPwdNew(e.target.value); setPwdErr('') }}
+                        className="w-full border border-[#E4E2DD] rounded-xl px-4 py-2.5 text-sm
+                          focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] transition-all"
+                        style={{ minHeight: 44 }}
+                        minLength={8}
+                        required
+                      />
+                      <p className="text-xs text-[#4B5563] mt-1">{t('pwdMin8')}</p>
+                    </div>
+                    <div>
+                      <label htmlFor="pwd-confirm" className="block text-sm font-semibold text-[#111111] mb-1">
+                        {t('confirmPwd')}
+                      </label>
+                      <input
+                        id="pwd-confirm"
+                        type="password"
+                        value={pwdConfirm}
+                        onChange={(e) => { setPwdConfirm(e.target.value); setPwdErr('') }}
+                        className="w-full border border-[#E4E2DD] rounded-xl px-4 py-2.5 text-sm
+                          focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] transition-all"
+                        style={{ minHeight: 44 }}
+                        required
+                      />
+                    </div>
+                    {pwdErr && (
+                      <p className="text-sm text-[#ef4444]">{pwdErr}</p>
+                    )}
+                    <div className="flex gap-3 pt-1">
+                      <button
+                        type="submit"
+                        disabled={pwdSaving || !pwdCurrent || !pwdNew || !pwdConfirm}
+                        className="flex-1 bg-[#C2410C] hover:bg-[#111111] disabled:opacity-50 text-white font-semibold
+                          py-2.5 rounded-xl text-sm transition-colors min-h-[44px]"
+                      >
+                        {pwdSaving ? t('saving') : t('updatePassword')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setShowPwdForm(false); setPwdErr('') }}
+                        className="flex-1 border border-[#E4E2DD] text-[#4B5563] font-semibold
+                          py-2.5 rounded-xl text-sm hover:bg-[#FAFAF8] transition-colors min-h-[44px]"
+                      >
+                        {t('cancel')}
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             )}
 
-            <Card title="Export reports" sub="Download all your submitted reports in your preferred format">
-              <div className="flex gap-3">
-                <button 
-                  onClick={() => doExport('csv')} 
-                  disabled={exporting.csv}
-                  className="flex-1 flex items-center justify-center gap-2 bg-sadak-brand hover:bg-[#9A3510] active:bg-[#7A2B0D] text-white font-bold py-3 rounded-xl text-sm transition-all shadow-lg shadow-orange-100 disabled:opacity-50 disabled:shadow-none"
-                >
-                  {exporting.csv ? <><Spin /> Exporting…</> : <><span className="text-base">📊</span> Download CSV</>}
-                </button>
-                <button 
-                  onClick={() => doExport('pdf')} 
-                  disabled={exporting.pdf}
-                  className="flex-1 flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-lg shadow-blue-100 disabled:opacity-50 disabled:shadow-none"
-                >
-                  {exporting.pdf ? <><Spin /> Exporting…</> : <><span className="text-base">📄</span> Download PDF</>}
-                </button>
-              </div>
-            </Card>
-
-            <Card title="Share your impact" sub="Let others know about your contributions">
-              <div className="flex gap-3">
-                <button 
-                  onClick={shareWA} 
-                  className="flex-1 flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1fad52] text-white font-bold py-3 rounded-xl text-sm transition-all shadow-lg shadow-green-100"
-                >
-                  <span className="text-base">💬</span> WhatsApp
-                </button>
-                <button 
-                  onClick={copyLink} 
-                  className={`flex-1 flex items-center justify-center gap-2 border-2 font-bold py-3 rounded-xl text-sm transition-all 
-                    ${copied 
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700' 
-                      : 'border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300'}`}
-                >
-                  {copied ? <><span>✓</span> Link copied!</> : <><span className="text-base">🔗</span> Copy link</>}
-                </button>
-              </div>
-            </Card>
-
-            <Card title="Data sync">
-              <Toggle value={reporting.auto_sync} onChange={v => saveReport('auto_sync', v)} label="Auto sync" sub="Automatically sync offline reports when connected" />
-              <p className="text-xs text-slate-400 mt-3 font-medium flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Last synced: just now
-              </p>
-            </Card>
-          </section>
-
-          {/* ══ ACCOUNT ══ */}
-          <section id="account" className="mb-3">
-            <div className="flex items-center gap-3 mb-4 px-1">
-              <span className="p-2 bg-slate-100 rounded-lg">👤</span>
-              <div>
-                <p className="text-sm font-bold text-slate-900">Account</p>
-                <p className="text-xs text-slate-500">Language, appearance, and session</p>
-              </div>
-            </div>
-            
-            
-
-        
-
-            <Card title="Session">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold text-sm">
-                    {inits(user?.name || '')}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-900">{user?.name}</p>
-                    <p className="text-xs text-slate-500 font-medium">{user?.phone}</p>
-                  </div>
-                </div>
-                <button 
-                  onClick={() => { logout(); navigate('/login') }}
-                  className="border border-slate-200 text-slate-700 font-bold px-5 py-2.5 rounded-xl text-sm hover:bg-slate-50 hover:border-slate-300 transition-all"
-                >
-                  🚪 Log out
-                </button>
-              </div>
-            </Card>
-
-            <div className="border-2 border-red-100 rounded-2xl p-6 bg-gradient-to-br from-red-50/50 to-white mt-5">
-              <div className="flex items-start gap-3 mb-4">
-                <span className="text-xl bg-red-100 p-2 rounded-lg">🗑️</span>
-                <div>
-                  <p className="font-bold text-red-700 text-[15px]">Delete account</p>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">Permanently deletes your account, all reports, and removes you from the leaderboard. This action is irreversible.</p>
-                </div>
-              </div>
-              <button 
-                onClick={() => setDelModal(true)}
-                className="w-full sm:w-auto border-2 border-red-200 text-red-600 font-bold px-6 py-3 rounded-xl text-sm hover:bg-red-50 hover:border-red-300 transition-all"
+            {/* Log out */}
+            <div className={hasPassword ? '' : 'border-t border-[#E4E2DD] pt-4'}>
+              <button
+                onClick={handleLogout}
+                className="w-full border border-[#E4E2DD] text-[#C2410C] bg-[#FAFAF8] font-semibold
+                  py-3 rounded-xl text-sm hover:bg-[#F4ECE6] transition-colors min-h-[44px]
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]"
               >
-                Delete my account
+                {t('logOut')}
               </button>
             </div>
-          </section>
+          </Card>
+
+          {/* ════════════════════════════════════════
+              DELETE ACCOUNT — separate card, NOT in sidebar nav
+          ════════════════════════════════════════ */}
+          <div
+            id="delete"
+            className="bg-white rounded-2xl border border-[#F3B8B1] shadow-sm overflow-hidden mb-4 scroll-mt-20"
+          >
+            <div className="px-6 py-5">
+              <p className="font-bold text-[#B42318] text-base mb-2">{t('deleteAccount')}</p>
+              <p className="text-sm text-[#4B5563] leading-relaxed mb-5">{t('deleteDesc')}</p>
+              <button
+                onClick={() => setDelModal(true)}
+                className="border border-[#B42318] text-[#B42318] bg-white hover:bg-[#FEF2F2]
+                  font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors min-h-[44px]
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42318]"
+              >
+                {t('deleteBtn')}
+              </button>
+            </div>
+          </div>
+
+          {/* ════════════════════════════════════════
+              SECTION 6 — About
+          ════════════════════════════════════════ */}
+          <Card
+            id="about"
+            title={t('about')}
+            lang={lang}
+            subtitle={t('aboutSub')}
+          >
+            <div className="divide-y divide-[#E4E2DD]">
+              <Link
+                to="/privacy"
+                className="flex items-center justify-between py-3.5 text-sm text-[#111111] hover:text-[#C2410C] transition-colors min-h-[44px]
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] rounded-lg"
+              >
+                <span className="font-medium">{t('privacyPolicy')}</span>
+                <ChevronRight size={16} className="text-[#4B5563] shrink-0" />
+              </Link>
+
+              <Link
+                to="/terms"
+                className="flex items-center justify-between py-3.5 text-sm text-[#111111] hover:text-[#C2410C] transition-colors min-h-[44px]
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] rounded-lg"
+              >
+                <span className="font-medium">{t('termsOfUse')}</span>
+                <ChevronRight size={16} className="text-[#4B5563] shrink-0" />
+              </Link>
+
+              {/* TODO: replace mailto placeholder with a contact page when available */}
+              <a
+                href="mailto:hello@sadaksathi.com"
+                className="flex items-center justify-between py-3.5 text-sm text-[#111111] hover:text-[#C2410C] transition-colors min-h-[44px]
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] rounded-lg"
+              >
+                <span className="font-medium">{t('contactUs')}</span>
+                <ChevronRight size={16} className="text-[#4B5563] shrink-0" />
+              </a>
+
+              <div className="flex items-center justify-between py-3.5 min-h-[44px]">
+                <span className="text-sm font-medium text-[#111111]">{t('appVersion')}</span>
+                <span className="text-sm text-[#4B5563]">{APP_VERSION}</span>
+              </div>
+            </div>
+
+            <p className="mt-5 text-xs text-[#4B5563] leading-relaxed border-t border-[#E4E2DD] pt-4">
+              {t('footerNote')}
+            </p>
+          </Card>
 
         </main>
       </div>

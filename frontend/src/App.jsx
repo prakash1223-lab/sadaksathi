@@ -49,7 +49,7 @@ function GlobalToast() {
               ? 'bg-red-600/95 border-red-500 text-white'
               : t.type === 'warn'
               ? 'bg-amber-500/95 border-amber-400 text-white'
-              : 'bg-emerald-600/95 border-emerald-500 text-white'}`}
+              : 'bg-[#C2410C]/95 border-[#C2410C] text-white'}`}
           style={{ animation: 'toastSlide .35s cubic-bezier(0.16, 1, 0.3, 1)' }}
         >
           <span className="text-base leading-none">
@@ -94,7 +94,7 @@ export default function App() {
   const isStandalonePage = isStandalone(location.pathname)
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#FAFAF8]">
       <GlobalToast />
       {!isStandalonePage && <Navbar />}
       <BottomNav />

@@ -64,9 +64,10 @@ class ChangePasswordReq(BaseModel):
     new_password: str
 
 class UpdateProfileReq(BaseModel):
-    name:  Optional[str] = None
-    phone: Optional[str] = None
-    email: Optional[str] = None
+    name:         Optional[str] = None
+    display_name: Optional[str] = None
+    phone:        Optional[str] = None
+    email:        Optional[str] = None
 
 class SosContactIn(BaseModel):
     name:   str
@@ -156,25 +157,39 @@ def get_all_settings(u: User = Depends(get_current_user), db: Session = Depends(
 
 @router.get("/profile")
 def get_profile(u: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return {"name": u.name, "phone": u.phone, "email": u.email, **_all_settings(u)}
+    return {
+        "name": u.name,
+        "display_name": u.display_name,
+        "phone": u.phone,
+        "email": u.email,
+        "has_password": bool(u.hashed_password),
+        **_all_settings(u),
+    }
 
 @router.patch("/profile")
 def update_profile(req: UpdateProfileReq, u: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if req.name  is not None: u.name  = req.name.strip()
+    if req.name         is not None: u.name         = req.name.strip()
+    if req.display_name is not None: u.display_name = req.display_name.strip() or None
     if req.phone is not None:
         taken = db.query(User).filter(User.phone == req.phone, User.id != u.id).first()
         if taken: raise HTTPException(400, "Phone number already in use")
         u.phone = req.phone.strip()
     if req.email is not None: u.email = req.email.strip() or None
     db.commit(); db.refresh(u)
-    return {"name": u.name, "phone": u.phone, "email": u.email}
+    return {
+        "name": u.name,
+        "display_name": u.display_name,
+        "phone": u.phone,
+        "email": u.email,
+        "has_password": bool(u.hashed_password),
+    }
 
 @router.patch("/password")
 def change_password(req: ChangePasswordReq, u: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if not verify_password(req.current_password, u.hashed_password):
         raise HTTPException(400, "Current password is incorrect")
-    if len(req.new_password) < 6:
-        raise HTTPException(400, "New password must be at least 6 characters")
+    if len(req.new_password) < 8:
+        raise HTTPException(400, "New password must be at least 8 characters")
     u.hashed_password = hash_password(req.new_password)
     db.commit()
     return {"message": "Password updated successfully"}

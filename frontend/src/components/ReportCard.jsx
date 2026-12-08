@@ -21,8 +21,8 @@ const severityLabel = {
 
 const statusColor = {
   pending: 'bg-gray-100 text-gray-700',
-  in_progress: 'bg-blue-100 text-blue-700',
-  fixed: 'bg-green-100 text-green-700',
+  in_progress: 'bg-[#FFF8E1] text-[#E0A100]',
+  fixed: 'bg-[#F0FDF4] text-[#15803D]',
 }
 
 export default function ReportCard({ report, onUpvote }) {

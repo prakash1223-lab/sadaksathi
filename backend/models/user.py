@@ -8,6 +8,7 @@ class User(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)
+    display_name = Column(String, nullable=True)
     phone = Column(String, unique=True, nullable=False, index=True)
     email = Column(String, nullable=True)
     hashed_password = Column(String, nullable=False)

@@ -66,11 +66,13 @@ export default function BottomNav() {
 
         <button
           onClick={() => goProtected('/profile')}
-          className={itemClass('/profile')}
+          className={`flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors w-full h-full ${
+            isActive('/profile') || isActive('/settings') ? 'text-[#C2410C]' : 'text-[#4B5563]'
+          }`}
           aria-label="Profile"
         >
           <User size={20} />
-          <span className="text-[10px]">Profile</span>
+          <span className="text-[10px]">Me</span>
         </button>
 
       </div>

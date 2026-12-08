@@ -30,21 +30,21 @@ export default function Home() {
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
       {/* Hero */}
-      <div className="bg-gradient-to-r from-red-600 to-red-700 text-white rounded-2xl p-8 mb-8">
+      <div className="bg-[#C2410C] text-white rounded-2xl p-8 mb-8">
         <h1 className="text-3xl font-bold mb-2">सडक साथी</h1>
-        <p className="text-red-100 mb-4 max-w-lg">
+        <p className="text-white/80 mb-4 max-w-lg">
           Report road damage in Kathmandu. Together we can fix our streets.
         </p>
         <div className="flex gap-3">
           <Link
             to="/report/new"
-            className="bg-white text-red-600 px-5 py-2 rounded-full font-semibold hover:bg-red-50 transition-colors text-sm"
+            className="bg-white text-[#C2410C] px-5 py-2 rounded-full font-semibold hover:bg-[#F4ECE6] transition-colors text-sm"
           >
             + Report Damage
           </Link>
           <Link
             to="/map"
-            className="border border-white text-white px-5 py-2 rounded-full font-semibold hover:bg-red-600 transition-colors text-sm"
+            className="border border-white/50 text-white px-5 py-2 rounded-full font-semibold hover:bg-white/10 transition-colors text-sm"
           >
             View Map
           </Link>
@@ -70,7 +70,7 @@ export default function Home() {
         <select
           value={filter.severity}
           onChange={(e) => setFilter({ ...filter, severity: e.target.value })}
-          className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+          className="border border-[#E4E2DD] rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
         >
           <option value="">All Severities</option>
           <option value="low">Low</option>
@@ -80,7 +80,7 @@ export default function Home() {
         <select
           value={filter.status}
           onChange={(e) => setFilter({ ...filter, status: e.target.value })}
-          className="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+          className="border border-[#E4E2DD] rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
         >
           <option value="">All Statuses</option>
           <option value="pending">Pending</option>
@@ -95,7 +95,7 @@ export default function Home() {
       ) : reports.length === 0 ? (
         <div className="text-center py-12 text-gray-400">
           <p className="text-lg">No reports yet.</p>
-          <Link to="/report/new" className="text-red-600 font-medium hover:underline text-sm mt-2 inline-block">
+          <Link to="/report/new" className="text-[#C2410C] font-medium hover:underline text-sm mt-2 inline-block">
             Be the first to report a road issue
           </Link>
         </div>

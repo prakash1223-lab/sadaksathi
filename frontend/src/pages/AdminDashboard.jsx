@@ -38,8 +38,8 @@ const SEV_STYLE = {
 }
 const STA_STYLE = {
   pending:     { bg:'bg-gray-100',  text:'text-gray-600',  label:'Pending'     },
-  in_progress: { bg:'bg-blue-100',  text:'text-blue-700',  label:'In Progress' },
-  fixed:       { bg:'bg-green-100', text:'text-green-700', label:'Fixed'       },
+  in_progress: { bg:'bg-[#FFF8E1]', text:'text-[#E0A100]', label:'In Progress' },
+  fixed:       { bg:'bg-[#F0FDF4]', text:'text-[#15803D]', label:'Fixed'       },
 }
 
 function StatCard({ value, label, sub, color = 'text-red-600', icon }) {
@@ -230,16 +230,16 @@ export default function AdminDashboard() {
         <div>
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Overview</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <StatCard value={stats?.total_reports}    label="Total Reports"   icon="📋" color="text-gray-800" />
-            <StatCard value={stats?.pending}          label="Pending"         icon="⏳" color="text-yellow-600" />
-            <StatCard value={stats?.in_progress}      label="In Progress"     icon="🔧" color="text-blue-600" />
-            <StatCard value={stats?.fixed}            label="Fixed"           icon="✅" color="text-green-600" />
-            <StatCard value={stats?.total_users}      label="Total Users"     icon="👥" color="text-indigo-600" />
-            <StatCard value={stats?.reports_today}    label="Today's Reports" icon="📅" color="text-red-600" />
-            <StatCard value={stats?.reports_this_week} label="This Week"      icon="📊" color="text-purple-600" />
+            <StatCard value={stats?.total_reports}    label="Total Reports"   icon="📋" color="text-[#111111]" />
+            <StatCard value={stats?.pending}          label="Pending"         icon="⏳" color="text-[#E0A100]" />
+            <StatCard value={stats?.in_progress}      label="In Progress"     icon="🔧" color="text-[#E0A100]" />
+            <StatCard value={stats?.fixed}            label="Fixed"           icon="✅" color="text-[#15803D]" />
+            <StatCard value={stats?.total_users}      label="Total Users"     icon="👥" color="text-[#111111]" />
+            <StatCard value={stats?.reports_today}    label="Today's Reports" icon="📅" color="text-[#C2410C]" />
+            <StatCard value={stats?.reports_this_week} label="This Week"      icon="📊" color="text-[#C2410C]" />
             <StatCard
               value={stats?.avg_fix_time_days != null ? `${stats.avg_fix_time_days}d` : 'N/A'}
-              label="Avg Fix Time" icon="⏱️" color="text-teal-600"
+              label="Avg Fix Time" icon="⏱️" color="text-[#4B5563]"
             />
           </div>
 
@@ -295,10 +295,10 @@ export default function AdminDashboard() {
               <h2 className="font-bold text-gray-900 text-sm mr-2">All Reports</h2>
 
               {/* Severity filter */}
-              {[['','All'],['high','🔴 High'],['medium','🟡 Medium'],['low','🟢 Low']].map(([v,l]) => (
+              {[['','All'],['high','High'],['medium','Medium'],['low','Low']].map(([v,l]) => (
                 <button key={v} onClick={() => { setSevFilter(v); setPage(1) }}
                   className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
-                    sevFilter === v ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    sevFilter === v ? 'bg-[#C2410C] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}>
                   {l}
                 </button>
@@ -310,7 +310,7 @@ export default function AdminDashboard() {
               {[['','All'],['pending','Pending'],['in_progress','Working'],['fixed','Fixed']].map(([v,l]) => (
                 <button key={v} onClick={() => { setStaFilter(v); setPage(1) }}
                   className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
-                    staFilter === v ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    staFilter === v ? 'bg-[#111111] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}>
                   {l}
                 </button>
@@ -319,12 +319,12 @@ export default function AdminDashboard() {
               <div className="ml-auto flex items-center gap-2">
                 {/* Search */}
                 <input value={search} onChange={e => { setSearch(e.target.value); setPage(1) }}
-                  placeholder="🔍 Search location…"
-                  className="border border-gray-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-red-500 w-36" />
+                  placeholder="Search location…"
+                  className="border border-[#E4E2DD] rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#C2410C] w-36" />
 
                 {/* Sort */}
                 <select value={sortBy} onChange={e => setSortBy(e.target.value)}
-                  className="border border-gray-200 rounded-xl px-2 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-red-500">
+                  className="border border-[#E4E2DD] rounded-xl px-2 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#C2410C]">
                   <option value="newest">Newest</option>
                   <option value="oldest">Oldest</option>
                   <option value="most_upvoted">Most Upvoted</option>
@@ -363,7 +363,7 @@ export default function AdminDashboard() {
                       <tr key={r.id} className="hover:bg-gray-50">
                         <td className="px-3 py-2.5 text-gray-400 text-xs">{r.id}</td>
                         <td className="px-3 py-2.5">
-                          <Link to={`/reports/${r.id}`} className="font-medium text-gray-900 hover:text-red-600 text-xs line-clamp-1">
+                          <Link to={`/reports/${r.id}`} className="font-medium text-[#111111] hover:text-[#C2410C] text-xs line-clamp-1">
                             {r.title}
                           </Link>
                           {r.address && <p className="text-xs text-gray-400 truncate max-w-[160px]">{r.address}</p>}

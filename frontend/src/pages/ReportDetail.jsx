@@ -245,10 +245,10 @@ export default function ReportDetail() {
 
   // ── Loading ──
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+    <div className="min-h-screen flex items-center justify-center bg-[#FAFAF8]">
       <div className="text-center">
-        <div className="animate-spin w-8 h-8 border-4 border-red-600 border-t-transparent rounded-full mx-auto mb-3"/>
-        <p className="text-gray-400 text-sm">Loading report…</p>
+        <div className="animate-spin w-8 h-8 border-4 border-[#C2410C] border-t-transparent rounded-full mx-auto mb-3"/>
+        <p className="text-[#4B5563] text-sm">Loading report…</p>
       </div>
     </div>
   )
@@ -258,7 +258,7 @@ export default function ReportDetail() {
   const sta = STA_CONFIG[report.status]   || STA_CONFIG.pending
 
   return (
-    <div className="min-h-screen bg-gray-50" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>
+    <div className="min-h-screen bg-[#FAFAF8]" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>
 
       {/* Toast */}
       {toast && (
@@ -275,20 +275,20 @@ export default function ReportDetail() {
       `}</style>
 
       {/* ── Navbar ── */}
-      <header className="bg-red-600 text-white sticky top-0 z-30 shadow-md" style={{height:52}}>
+      <header className="bg-white border-b border-[#E4E2DD] text-[#111111] sticky top-0 z-30" style={{height:52}}>
         <div className="h-full flex items-center gap-3 px-4 max-w-4xl mx-auto">
           <button onClick={() => navigate(-1)}
-            className="flex items-center gap-1.5 text-white/80 hover:text-white text-sm font-medium transition-colors">
+            className="flex items-center gap-1.5 text-[#4B5563] hover:text-[#C2410C] text-sm font-medium transition-colors">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/>
             </svg>
             Back
           </button>
-          <span className="text-white/40 text-sm">|</span>
-          <span className="text-sm font-semibold text-white truncate flex-1">Report Detail</span>
+          <span className="text-[#E4E2DD] text-sm">|</span>
+          <span className="text-sm font-semibold text-[#111111] truncate flex-1">Report Detail</span>
           <button onClick={() => navigate('/map')}
-            className="text-xs bg-white/15 hover:bg-white/25 border border-white/25 text-white font-medium px-3 py-1.5 rounded-lg transition-colors">
-            🗺️ View Map
+            className="text-xs border border-[#E4E2DD] hover:border-[#C2410C] hover:text-[#C2410C] text-[#4B5563] font-medium px-3 py-1.5 rounded-lg transition-colors">
+            View Map
           </button>
         </div>
       </header>
@@ -492,17 +492,17 @@ export default function ReportDetail() {
         {report.status !== 'fixed' && report.reporter_id !== user?.id && (
           <button onClick={handleUpvote} disabled={!user || upvoting || upvoted}
             className={`w-full py-3.5 rounded-2xl text-sm font-bold transition-all active:scale-[0.98] flex items-center justify-center gap-2 mb-4
-              ${upvoted ? 'bg-green-50 text-green-700 border-2 border-green-200'
-                        : 'bg-red-600 hover:bg-red-700 text-white shadow-lg'
+              ${upvoted ? 'bg-[#F4ECE6] text-[#C2410C] border-2 border-[#C2410C]'
+                        : 'bg-[#C2410C] hover:bg-[#111111] text-white shadow-lg'
               } disabled:opacity-60`}>
             {upvoting
               ? <><span className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"/>Confirming…</>
-              : upvoted ? '✅ You confirmed this problem' : '👍 Confirm this road problem'}
+              : upvoted ? '✓ You confirmed this problem' : 'Confirm this road problem'}
           </button>
         )}
         {!user && (
-          <p className="text-center text-xs text-gray-400 mt-2 mb-4">
-            <button onClick={()=>navigate('/login')} className="text-red-600 font-medium hover:underline">Login</button>{' '}
+          <p className="text-center text-xs text-[#4B5563] mt-2 mb-4">
+            <button onClick={()=>navigate('/login')} className="text-[#C2410C] font-medium hover:underline">Login</button>{' '}
             to confirm this road problem
           </p>
         )}
@@ -544,7 +544,7 @@ export default function ReportDetail() {
                           showToast(err.response?.data?.detail || 'Delete failed')
                         }
                       }}
-                      className="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-sm transition-colors">
+                      className="flex-1 bg-[#B42318] hover:bg-[#8A1C12] text-white font-bold py-2.5 rounded-xl text-sm transition-colors">
                       Yes, delete
                     </button>
                     <button
@@ -648,7 +648,7 @@ export default function ReportDetail() {
                           <button
                             onClick={handleAddComment}
                             disabled={!newComment.trim() || submittingComment}
-                            className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-1.5 rounded-full disabled:opacity-50 transition-colors">
+                            className="bg-[#C2410C] hover:bg-[#111111] text-white text-xs font-bold px-4 py-1.5 rounded-full disabled:opacity-50 transition-colors">
                             {submittingComment ? 'Posting…' : 'Post'}
                           </button>
                         </div>
@@ -768,7 +768,7 @@ export default function ReportDetail() {
                     <button
                       onClick={handleAddReview}
                       disabled={newRating === 0 || submittingReview}
-                      className="mt-2 w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-sm disabled:opacity-50 transition-colors">
+                      className="mt-2 w-full bg-[#C2410C] hover:bg-[#111111] text-white font-bold py-2.5 rounded-xl text-sm disabled:opacity-50 transition-colors">
                       {submittingReview ? 'Submitting…' : '⭐ Submit Review'}
                     </button>
                   </div>

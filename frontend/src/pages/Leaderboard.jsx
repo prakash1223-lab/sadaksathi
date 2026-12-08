@@ -5,14 +5,8 @@ import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
 
 function avatarColor(name = '') {
-  const colors = [
-    'bg-red-500','bg-orange-500','bg-amber-500','bg-green-600',
-    'bg-teal-500','bg-blue-600','bg-indigo-500','bg-purple-600',
-    'bg-pink-500','bg-rose-500',
-  ]
-  let hash = 0
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash)
-  return colors[Math.abs(hash) % colors.length]
+  // Use sadak-brand for all avatars in leaderboard; individual color variation not needed here
+  return 'bg-[#C2410C]'
 }
 
 const RANK_STYLE = {
@@ -69,7 +63,7 @@ export default function Leaderboard() {
             return (
               <div
                 key={entry.user_id}
-                className={`flex items-center gap-4 border rounded-2xl px-4 py-3 shadow-sm transition-all ${style.bg} ${isMe ? 'ring-2 ring-red-400' : ''}`}
+                className={`flex items-center gap-4 border rounded-2xl px-4 py-3 shadow-sm transition-all ${style.bg} ${isMe ? 'ring-2 ring-[#C2410C]' : ''}`}
               >
                 {/* Rank badge */}
                 <span className={`text-xl w-8 text-center font-bold shrink-0 ${style.text}`}>
@@ -85,7 +79,7 @@ export default function Leaderboard() {
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-gray-900 text-sm flex items-center gap-1.5">
                     {entry.name}
-                    {isMe && <span className="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full font-medium">You</span>}
+                    {isMe && <span className="text-xs bg-[#F4ECE6] text-[#C2410C] px-1.5 py-0.5 rounded-full font-medium">You</span>}
                   </p>
                   <p className="text-xs text-gray-500 mt-0.5">
                     {entry.total_reports} reports · {entry.fixed} fixed
@@ -94,8 +88,8 @@ export default function Leaderboard() {
 
                 {/* Impact score */}
                 <div className="text-right shrink-0">
-                  <p className="font-bold text-purple-600 text-sm">{entry.impact_score}</p>
-                  <p className="text-xs text-gray-400">impact</p>
+                  <p className="font-bold text-[#C2410C] text-sm">{entry.impact_score}</p>
+                  <p className="text-xs text-[#4B5563]">impact</p>
                 </div>
               </div>
             )
@@ -112,9 +106,9 @@ export default function Leaderboard() {
       <div className="mt-8 text-center">
         <Link
           to="/report/new"
-          className="inline-block bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-3 rounded-full text-sm transition-colors"
+          className="inline-block bg-[#C2410C] hover:bg-[#111111] text-white font-semibold px-6 py-3 rounded-full text-sm transition-colors"
         >
-          📍 Report a Problem to Climb the Rankings
+          Report a Problem to Climb the Rankings
         </Link>
       </div>
     </div>
