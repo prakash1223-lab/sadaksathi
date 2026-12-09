@@ -43,3 +43,6 @@ npm-debug.log*
 # ── IDE ──────────────────────────────────────────────────────────────────────
 .vscode/
 .idea/
+
+# Agent/AI generated reports — not for version control
+frontend/src/agents/

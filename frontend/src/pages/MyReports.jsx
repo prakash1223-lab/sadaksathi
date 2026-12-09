@@ -189,7 +189,7 @@ export default function MyReports() {
               const sta = STA[r.status] || STA.pending
               const sev = SEV[r.severity] || SEV.medium
               return (
-                <div key={r.id} className="bg-white rounded-2xl border border-[#E4E2DD] shadow-sm overflow-hidden">
+                <Link key={r.id} to={`/reports/${r.id}`} className="block bg-white rounded-2xl border border-[#E4E2DD] shadow-sm overflow-hidden hover:border-[#C2410C]/40 transition-colors">
                   {/* Severity colour bar */}
                   <div className={`h-1 ${sev.bar}`}/>
                   <div className="p-4">
@@ -216,7 +216,7 @@ export default function MyReports() {
                               {sta.icon} {sta.label}
                             </span>
                             {r.status !== 'fixed' && (
-                              <button onClick={() => setDel(r.id)}
+                              <button onClick={e => { e.preventDefault(); e.stopPropagation(); setDel(r.id) }}
                                 className="text-gray-300 hover:text-red-500 transition-colors p-0.5"
                                 title="Delete">
                                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -254,14 +254,14 @@ export default function MyReports() {
 
                     {/* Delete confirmation */}
                     {delConfirm === r.id && (
-                      <div className="mt-3 p-3 bg-red-50 border border-red-100 rounded-xl">
+                      <div className="mt-3 p-3 bg-red-50 border border-red-100 rounded-xl" onClick={e => { e.preventDefault(); e.stopPropagation() }}>
                         <p className="text-xs text-red-700 font-medium mb-2">Delete this report? Cannot be undone.</p>
                         <div className="flex gap-2">
-                          <button onClick={() => handleDelete(r)} disabled={deleting === r.id}
+                          <button onClick={e => { e.preventDefault(); e.stopPropagation(); handleDelete(r) }} disabled={deleting === r.id}
                             className="text-xs bg-red-600 text-white font-semibold px-3 py-1.5 rounded-lg disabled:opacity-60">
                             {deleting === r.id ? 'Deleting…' : 'Yes, delete'}
                           </button>
-                          <button onClick={() => setDel(null)}
+                          <button onClick={e => { e.preventDefault(); e.stopPropagation(); setDel(null) }}
                             className="text-xs border border-gray-200 text-gray-600 font-semibold px-3 py-1.5 rounded-lg hover:bg-gray-50">
                             Cancel
                           </button>
@@ -269,12 +269,11 @@ export default function MyReports() {
                       </div>
                     )}
 
-                    <Link to={`/reports/${r.id}`}
-                      className="mt-3 flex items-center gap-1 text-xs text-[#C2410C] font-semibold hover:underline">
+                    <span className="mt-3 flex items-center gap-1 text-xs text-[#C2410C] font-semibold">
                       View full report →
-                    </Link>
+                    </span>
                   </div>
-                </div>
+                </Link>
               )
             })}
           </div>

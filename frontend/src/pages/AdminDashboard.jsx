@@ -454,7 +454,7 @@ export default function AdminDashboard() {
                 const sev  = SEV_STYLE[r.severity] || SEV_STYLE.medium
                 const score = (sevScore[r.severity] || 0) * 2 + r.upvotes
                 return (
-                  <div key={r.id} className="px-5 py-3 hover:bg-gray-50 transition-colors">
+                  <Link key={r.id} to={`/reports/${r.id}`} className="block px-5 py-3 hover:bg-gray-50 transition-colors">
                     <div className="flex items-start gap-3">
                       <span className="text-lg font-black text-gray-300 w-6 shrink-0">#{i + 1}</span>
                       <div className="flex-1 min-w-0">
@@ -469,7 +469,7 @@ export default function AdminDashboard() {
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 )
               })}
             </div>

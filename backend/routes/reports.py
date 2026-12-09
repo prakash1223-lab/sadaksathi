@@ -72,6 +72,8 @@ class ReportOut(BaseModel):
     reporter: ReporterOut
     created_at: datetime
     updated_at: datetime
+    fixed_at: Optional[datetime]
+    extra_photo_urls: Optional[str]
     class Config:
         from_attributes = True
 

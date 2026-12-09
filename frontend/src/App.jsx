@@ -87,7 +87,7 @@ function GuestRoute({ children }) {
 // /report/new* is the new wizard — full-screen, no Navbar or BottomNav.
 const STANDALONE = ['/login', '/register', '/signup', '/terms', '/privacy', '/map', '/admin', '/', '/my-reports']
 const isStandalone = (pathname) =>
-  STANDALONE.includes(pathname) || pathname.startsWith('/report/new')
+  STANDALONE.includes(pathname) || pathname.startsWith('/report/new') || pathname.startsWith('/reports/')
 
 export default function App() {
   const location = useLocation()

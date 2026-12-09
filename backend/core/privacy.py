@@ -185,6 +185,8 @@ def serialize_report(report, viewer) -> dict:
         "reporter": reporter,
         "created_at": report.created_at,
         "updated_at": report.updated_at,
+        "fixed_at": report.fixed_at,
+        "extra_photo_urls": report.extra_photo_urls,
     }
 
 

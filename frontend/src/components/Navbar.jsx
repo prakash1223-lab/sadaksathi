@@ -89,7 +89,7 @@ function NotificationBell({ user }) {
       setUnread(c => Math.max(0, c - 1))
     }
     setOpen(false)
-    if (n.report_id) navigate('/map')
+    if (n.report_id) navigate(`/reports/${n.report_id}`)
   }
 
   return (
@@ -131,23 +131,46 @@ function NotificationBell({ user }) {
                   No notifications yet
                 </div>
               ) : notifs.map(n => (
-                <button key={n.id} onClick={() => handleClickNotif(n)}
-                  className={`w-full text-left px-4 py-3 hover:bg-[#F4ECE6] transition-colors ${
-                    !n.is_read ? 'bg-[#F4ECE6]' : 'bg-white'
-                  }`}>
-                  <div className="flex items-start gap-2">
-                    {!n.is_read && (
-                      <span className="w-2 h-2 rounded-full bg-[#C2410C] mt-1.5 shrink-0" />
-                    )}
-                    <div className={!n.is_read ? '' : 'ml-4'}>
-                      <p className="text-sm text-[#111111] leading-snug">{n.message}</p>
-                      {n.report_title && (
-                        <p className="text-xs text-[#4B5563] mt-0.5 truncate">{n.report_title}</p>
+                n.report_id ? (
+                  <Link
+                    key={n.id}
+                    to={`/reports/${n.report_id}`}
+                    onClick={() => handleClickNotif(n)}
+                    className={`block w-full text-left px-4 py-3 hover:bg-[#F4ECE6] transition-colors ${
+                      !n.is_read ? 'bg-[#F4ECE6]' : 'bg-white'
+                    }`}>
+                    <div className="flex items-start gap-2">
+                      {!n.is_read && (
+                        <span className="w-2 h-2 rounded-full bg-[#C2410C] mt-1.5 shrink-0" />
                       )}
-                      <p className="text-xs text-[#4B5563] mt-0.5">{timeAgo(n.created_at)}</p>
+                      <div className={!n.is_read ? '' : 'ml-4'}>
+                        <p className="text-sm text-[#111111] leading-snug">{n.message}</p>
+                        {n.report_title && (
+                          <p className="text-xs text-[#4B5563] mt-0.5 truncate">{n.report_title}</p>
+                        )}
+                        <p className="text-xs text-[#4B5563] mt-0.5">{timeAgo(n.created_at)}</p>
+                      </div>
                     </div>
-                  </div>
-                </button>
+                  </Link>
+                ) : (
+                  <button key={n.id} onClick={() => handleClickNotif(n)}
+                    className={`w-full text-left px-4 py-3 hover:bg-[#F4ECE6] transition-colors ${
+                      !n.is_read ? 'bg-[#F4ECE6]' : 'bg-white'
+                    }`}>
+                    <div className="flex items-start gap-2">
+                      {!n.is_read && (
+                        <span className="w-2 h-2 rounded-full bg-[#C2410C] mt-1.5 shrink-0" />
+                      )}
+                      <div className={!n.is_read ? '' : 'ml-4'}>
+                        <p className="text-sm text-[#111111] leading-snug">{n.message}</p>
+                        {n.report_title && (
+                          <p className="text-xs text-[#4B5563] mt-0.5 truncate">{n.report_title}</p>
+                        )}
+                        <p className="text-xs text-[#4B5563] mt-0.5">{timeAgo(n.created_at)}</p>
+                      </div>
+                    </div>
+                  </button>
+                )
               ))}
             </div>
           </div>

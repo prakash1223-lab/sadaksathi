@@ -19,6 +19,7 @@ import { timeAgo } from '../utils/time'
 import { getPhotoUrl } from '../utils/photo'
 import { CATEGORIES, getCategory, getSubtype, LEGACY_TYPE_MAP } from '../constants/categories'
 import { STATUS_COLOR, STATUS_CLASS } from '../constants/status'
+import { makeMapPin, categoryIconSvg } from '../utils/mapPin'
 import Header from '../components/home/Header'
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -51,86 +52,6 @@ const ICON_MAP = {
   environment: Leaf,
 }
 
-// ── Pin SVG helper ────────────────────────────────────────────────────────────
-function categoryIconSvg(catKey, fillColor = 'white') {
-  // Each entry is an array of path `d` strings — lucide icons often need multiple paths.
-  const paths = {
-    roads: [
-      'M2 20h20',
-      'M6 20V10l6-8 6 8v10',
-      'M9 20v-5h6v5',
-    ],
-    streetlights_property: [
-      'M9 18h6',
-      'M10 22h4',
-      'M12 2a7 7 0 017 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 01-1 1H9a1 1 0 01-1-1v-2.26A7 7 0 0112 2z',
-    ],
-    public_safety: [
-      'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
-      'M12 8v4',
-      'M12 16h.01',
-    ],
-    garbage: [
-      'M3 6h18',
-      'M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6',
-      'M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2',
-      'M10 11v6',
-      'M14 11v6',
-    ],
-    environment: [
-      'M17 8C8 10 5.9 16.17 3.82 20.09',
-      'M4.14 19.75A6 6 0 0012 13.5',
-      'M2.14 10.5A6 6 0 0012 13.5',
-      'M12 2a9 9 0 019 9',
-    ],
-  }
-  const dArr = paths[catKey]
-  if (!dArr) return ''
-  const pathEls = dArr.map(d => `<path d="${d}"/>`).join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${fillColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${pathEls}</svg>`
-}
-
-// ── Custom map pins ───────────────────────────────────────────────────────────
-function makeMapPin(r, isSelected = false, isHovered = false) {
-  // Legacy reports without category: use a simple circle pin
-  if (!r.category) {
-    const bg = r.status === 'fixed' ? STATUS_COLOR.fixed
-      : r.status === 'in_progress' ? STATUS_COLOR.in_progress
-      : STATUS_COLOR.pending
-    const ring = isSelected ? `box-shadow:0 0 0 6px rgba(194,65,12,0.25),0 3px 10px rgba(0,0,0,.3)` :
-                 isHovered  ? `box-shadow:0 0 0 4px rgba(194,65,12,0.15),0 3px 10px rgba(0,0,0,.25)` :
-                 `box-shadow:0 3px 10px rgba(0,0,0,.25)`
-    return L.divIcon({
-      className: '',
-      iconAnchor: [18, 18],
-      popupAnchor: [0, -22],
-      html: `<div style="width:36px;height:36px;border-radius:50%;background:${bg};border:2px solid white;${ring};display:flex;align-items:center;justify-content:center;cursor:pointer">
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
-      </div>`,
-    })
-  }
-
-  const bg = r.status === 'fixed' ? STATUS_COLOR.fixed
-    : r.status === 'in_progress' ? STATUS_COLOR.in_progress
-    : STATUS_COLOR.pending
-  const iconColor = r.status === 'in_progress' ? '#111111' : 'white'
-  const iconSvg = categoryIconSvg(r.category, iconColor)
-  const outerSize = isSelected || isHovered ? 44 : 36
-  const outerPad = isSelected || isHovered ? 4 : 0
-  const outerBg = isSelected ? 'rgba(194,65,12,0.25)' : isHovered ? 'rgba(194,65,12,0.15)' : 'transparent'
-
-  return L.divIcon({
-    className: '',
-    iconAnchor: [outerSize / 2, outerSize / 2],
-    popupAnchor: [0, -(outerSize / 2 + 4)],
-    html: `<div style="width:${outerSize}px;height:${outerSize}px;border-radius:50%;background:${outerBg};display:flex;align-items:center;justify-content:center;padding:${outerPad}px">
-      <div style="width:36px;height:36px;border-radius:50%;background:${bg};border:2px solid white;box-shadow:0 3px 10px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer">
-        ${iconSvg || `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${iconColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>`}
-      </div>
-    </div>`,
-  })
-}
-
 // ── Heat layer ────────────────────────────────────────────────────────────────
 function HeatLayer({ points, visible }) {
   const map = useMap()
@@ -154,6 +75,7 @@ function HeatLayer({ points, visible }) {
 // ── Cluster + markers layer ───────────────────────────────────────────────────
 function PinLayer({ reports, visible, onSelect, clusterPins = true, selectedId, hoveredId, isLoggedIn, onUpvote }) {
   const map = useMap()
+  const navigate = useNavigate()
   const gRef = useRef(null)
   const markersRef = useRef({})
 
@@ -241,6 +163,21 @@ function PinLayer({ reports, visible, onSelect, clusterPins = true, selectedId, 
     map.on('popupopen', (e) => {
       const container = e.popup.getElement()
       if (!container) return
+
+      // Intercept "View report" link for in-app navigation (no reload)
+      const anchor = container.querySelector('a[href^="/reports/"]')
+      if (anchor) {
+        const href = anchor.getAttribute('href')
+        const handleAnchorClick = (ev) => {
+          ev.preventDefault()
+          navigate(href)
+        }
+        anchor.addEventListener('click', handleAnchorClick)
+        map.once('popupclose', () => {
+          anchor.removeEventListener('click', handleAnchorClick)
+        })
+      }
+
       const btn = container.querySelector('[data-action="upvote"]')
       if (!btn) return
       btn.addEventListener('click', async () => {
@@ -302,6 +239,32 @@ function MapBoundsTracker({ onBoundsChange }) {
   return null
 }
 
+// ── Map position tracker — stores lat/lng/zoom in URL search params ───────────
+function MapPosTracker({ setSearchParams, catF, staF, sevF }) {
+  const map = useMap()
+  useEffect(() => {
+    const handler = () => {
+      const c = map.getCenter()
+      const z = map.getZoom()
+      const p = {}
+      if (catF !== 'all') p.category = catF
+      if (staF !== 'all') p.status   = staF
+      if (sevF !== 'all') p.severity = sevF
+      p.lat  = c.lat.toFixed(6)
+      p.lng  = c.lng.toFixed(6)
+      p.zoom = String(z)
+      setSearchParams(p, { replace: true })
+    }
+    map.on('moveend', handler)
+    map.on('zoomend', handler)
+    return () => {
+      map.off('moveend', handler)
+      map.off('zoomend', handler)
+    }
+  }, [map, setSearchParams, catF, staF, sevF])
+  return null
+}
+
 // ── Map zoom controller ───────────────────────────────────────────────────────
 function MapController({ mapRef }) {
   const map = useMap()
@@ -354,6 +317,11 @@ export default function MapView() {
   const [staF,  setSta]  = useState(() => searchParams.get('status')   || 'all')
   const [sortBy, setSort] = useState(() => 'newest') // updated to 'nearest' once userLoc known
 
+  // Initial map position from URL (set when navigating back from report detail)
+  const initLat  = parseFloat(searchParams.get('lat'))  || KATHMANDU[0]
+  const initLng  = parseFloat(searchParams.get('lng'))  || KATHMANDU[1]
+  const initZoom = parseInt(searchParams.get('zoom'), 10) || mp.default_zoom || 12
+
   const [allReports, setAll]       = useState([])
   const [heatPts,    setHeat]      = useState([])
   const [loading,    setLoading]   = useState(true)
@@ -381,12 +349,19 @@ export default function MapView() {
   const cardRefs = useRef({})
   const mobileScrollRef = useRef(null)
 
-  // Sync URL when filters change
+  // Sync URL when filters change (position is tracked by MapPosTracker inside MapContainer)
   useEffect(() => {
     const p = {}
     if (catF !== 'all') p.category = catF
     if (staF !== 'all') p.status   = staF
     if (sevF !== 'all') p.severity = sevF
+    // Preserve existing lat/lng/zoom in URL
+    const lat = searchParams.get('lat')
+    const lng = searchParams.get('lng')
+    const zoom = searchParams.get('zoom')
+    if (lat) p.lat = lat
+    if (lng) p.lng = lng
+    if (zoom) p.zoom = zoom
     setSearchParams(p, { replace: true })
   }, [catF, staF, sevF])
 
@@ -763,13 +738,14 @@ export default function MapView() {
               const sevColor = SEV_COL[r.severity] || '#9ca3af'
 
               return (
-                <button
+                <Link
                   key={r.id}
+                  to={`/reports/${r.id}`}
                   ref={el => { cardRefs.current[r.id] = el }}
                   onClick={() => selectReport(r)}
                   onMouseEnter={() => setHovered(r.id)}
                   onMouseLeave={() => setHovered(null)}
-                  className={`w-full text-left px-4 py-3 border-b border-[#E4E2DD] transition-colors sidebar-card ${isSel ? 'bg-[#F4ECE6]' : ''}`}
+                  className={`w-full text-left px-4 py-3 border-b border-[#E4E2DD] transition-colors sidebar-card block ${isSel ? 'bg-[#F4ECE6]' : ''}`}
                   style={isSel ? { borderLeft: '3px solid #C2410C' } : { borderLeft: '3px solid transparent' }}
                 >
                   <div className="flex gap-3">
@@ -802,7 +778,7 @@ export default function MapView() {
                       </div>
                     </div>
                   </div>
-                </button>
+                </Link>
               )
             })}
             {!loading && visibleFiltered.length === 0 && (
@@ -832,8 +808,8 @@ export default function MapView() {
           )}
 
           <MapContainer
-            center={KATHMANDU}
-            zoom={mp.default_zoom || 12}
+            center={[initLat, initLng]}
+            zoom={initZoom}
             style={{ height: '100%', width: '100%' }}
             zoomControl={false}
           >
@@ -844,6 +820,7 @@ export default function MapView() {
             {flyTarget && <FlyTo target={flyTarget} />}
             <MapController mapRef={mapRef} />
             <MapBoundsTracker onBoundsChange={handleBoundsChange} />
+            <MapPosTracker setSearchParams={setSearchParams} catF={catF} staF={staF} sevF={sevF} />
             <PinLayer
               reports={filtered}
               visible={view === 'pins' && !switching}
@@ -1048,8 +1025,9 @@ export default function MapView() {
             const isSel = selected === r.id
 
             return (
-              <button
+              <Link
                 key={r.id}
+                to={`/reports/${r.id}`}
                 ref={el => { cardRefs.current[`mob_${r.id}`] = el }}
                 onClick={() => selectReport(r)}
                 className="shrink-0 bg-white border rounded-2xl overflow-hidden shadow-sm text-left flex transition-all"
@@ -1101,7 +1079,7 @@ export default function MapView() {
                     </span>
                   </div>
                 </div>
-              </button>
+              </Link>
             )
           })}
           {visibleFiltered.length === 0 && (

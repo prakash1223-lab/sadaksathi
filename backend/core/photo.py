@@ -29,8 +29,8 @@ import io
 from PIL import Image, ImageOps
 from fastapi import HTTPException
 
-MAX_SIDE = 1600  # px — longest side cap
-JPEG_QUALITY = 82
+MAX_SIDE = 1280  # px — longest side cap (was 1600; reduced to target ~300-500 KB stored)
+JPEG_QUALITY = 80  # was 82
 
 
 def process_photo(raw_bytes: bytes) -> bytes:

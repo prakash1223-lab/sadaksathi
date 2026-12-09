@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { MapPin } from 'lucide-react'
 import { getPhotoUrl } from '../../utils/photo'
 import { timeAgo } from '../../utils/time'
@@ -63,7 +63,6 @@ function StatusPill({ status, lang }) {
 }
 
 function ReportCard({ report, mode, lang, mobilePhoto = false }) {
-  const navigate = useNavigate()
   const t = (en, ne) => lang === 'ne' ? ne : en
   const photo = getPhotoUrl(report.photo_url)
   const location = formatLocation(report, lang)
@@ -72,9 +71,9 @@ function ReportCard({ report, mode, lang, mobilePhoto = false }) {
   const placeholderClass = mobilePhoto ? 'w-full h-[120px]' : 'w-full h-32'
 
   return (
-    <button
-      className="w-full text-left bg-white border border-[#E4E2DD] rounded-2xl overflow-hidden hover:shadow-md transition-shadow"
-      onClick={() => navigate(`/reports/${report.id}`)}
+    <Link
+      to={`/reports/${report.id}`}
+      className="block w-full text-left bg-white border border-[#E4E2DD] rounded-2xl overflow-hidden hover:shadow-md transition-shadow"
     >
       {photo && (
         <img
@@ -108,7 +107,7 @@ function ReportCard({ report, mode, lang, mobilePhoto = false }) {
           <p className="text-xs text-[#4B5563]">{timeAgo(report.created_at)}</p>
         )}
       </div>
-    </button>
+    </Link>
   )
 }
 
