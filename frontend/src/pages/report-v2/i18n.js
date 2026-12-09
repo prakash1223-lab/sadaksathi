@@ -25,6 +25,10 @@ export const STRINGS = {
     en: "We couldn't recognise an issue. You'll pick the category next.",
     np: 'हामीले समस्या चिन्न सकेनौं। अर्को चरणमा वर्ग छान्नुहोस्।',
   },
+  aiUnavailable: {
+    en: "AI help isn't available right now. Please pick the category next.",
+    np: 'अहिले एआई सहायता उपलब्ध छैन। अर्को चरणमा वर्ग छान्नुहोस्।',
+  },
   analysisFailed: {
     en: "We couldn't analyse your photo. Check your connection and try again.",
     np: 'तपाईंको फोटो विश्लेषण गर्न सकिएन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।',

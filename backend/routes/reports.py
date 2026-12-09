@@ -365,6 +365,7 @@ def get_report(
 
 @router.post("/analyze")
 @user_limiter.limit("20/hour")
+@user_limiter.limit("20/day")
 async def analyze_report_photo(
     request: Request,
     photo: UploadFile = File(...),
@@ -373,12 +374,15 @@ async def analyze_report_photo(
     """
     Report wizard (v2) step 1 — AI category suggestion for ONE photo.
 
-    - Login required (protects the Gemini quota: 20 requests/hour/user).
-    - The photo runs through process_photo() (EXIF strip + resize) first.
-    - NOT uploaded to Supabase; upload only happens on final submit (step 4).
-    - Returns {"category", "subcategory", "description", "confidence"}.
-      Never 500: on any Gemini failure the result is all nulls with
-      confidence 0.
+    Rate-limited to 20/hour and 20/day per user.
+
+    Returns:
+        {"category", "subcategory", "description", "confidence", "ai_status"}
+        ai_status: "ok"          — Gemini ran (category may still be null = no issue found)
+                   "unavailable" — Gemini unreachable / all models 503-429 / timeout
+                   "error"       — unexpected exception
+
+    Never returns HTTP 500. Rate-limit (429) is raised by slowapi before this runs.
     """
     from fastapi.concurrency import run_in_threadpool
     from ai.classifier import analyze_civic_photo_bytes
@@ -387,10 +391,7 @@ async def analyze_report_photo(
     if not raw:
         raise HTTPException(status_code=400, detail="No file provided")
     if len(raw) > 5 * 1024 * 1024:
-        raise HTTPException(
-            status_code=400,
-            detail="Photo too large. Maximum size is 5 MB.",
-        )
+        raise HTTPException(status_code=400, detail="Photo too large. Maximum size is 5 MB.")
 
     try:
         clean = await run_in_threadpool(process_photo, raw)
@@ -400,38 +401,8 @@ async def analyze_report_photo(
         raise HTTPException(status_code=400, detail=f"Could not read image: {e}")
 
     result = await run_in_threadpool(analyze_civic_photo_bytes, clean)
-
-    from core.categories import CATEGORIES as _CATEGORIES
-    import logging as _logging
-    _logger = _logging.getLogger(__name__)
-
-    # Normalize category and subcategory from Gemini
-    raw_category = result.get('category')
-    raw_subcategory = result.get('subcategory')
-
-    def _normalize_key(val):
-        if not val:
-            return None
-        return val.strip().lower().replace(' ', '_').replace('-', '_')
-
-    norm_cat = _normalize_key(raw_category)
-    norm_sub = _normalize_key(raw_subcategory)
-
-    if norm_cat and norm_cat in _CATEGORIES:
-        if norm_sub and norm_sub in _CATEGORIES[norm_cat]['subtypes']:
-            result['category'] = norm_cat
-            result['subcategory'] = norm_sub
-        else:
-            if norm_sub:
-                _logger.warning(f"Gemini returned unknown subcategory: {raw_subcategory!r} for category {norm_cat!r}")
-            result['category'] = norm_cat
-            result['subcategory'] = None
-    else:
-        if norm_cat:
-            _logger.warning(f"Gemini returned unknown category: {raw_category!r}")
-        result['category'] = None
-        result['subcategory'] = None
-
+    # ai_status, category, subcategory, description, confidence are all set
+    # by analyze_civic_photo_bytes — pass through unchanged.
     return result
 
 

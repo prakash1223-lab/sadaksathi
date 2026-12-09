@@ -122,7 +122,21 @@ function AiCard({ onRetry, retryAfter, retryNow }) {
     )
   }
 
-  // Null category — the AI judged the photo not a civic issue
+  // ai_status="unavailable": Gemini was down/quota/timeout — user must pick manually
+  if (aiResult && aiResult.ai_status === 'unavailable') {
+    return (
+      <div className="bg-white rounded-3xl border border-sadak-card p-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-amber-50 flex items-center justify-center shrink-0">
+            <AlertTriangle size={20} className="text-amber-500" />
+          </div>
+          <p className="text-sm text-sadak-muted leading-snug">{t('aiUnavailable')}</p>
+        </div>
+      </div>
+    )
+  }
+
+  // ai_status="ok" with category=null — Gemini ran but found no civic issue in the photo
   return (
     <div className="bg-white rounded-3xl border border-sadak-card p-4">
       <div className="flex items-center gap-3">
