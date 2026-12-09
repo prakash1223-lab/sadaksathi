@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { login as loginApi } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
+import { useSettings } from '../context/SettingsContext'
 import AppLogo from '../components/AppLogo'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -35,13 +36,10 @@ function mapServerError(err) {
 //   'dark'  — used on the desktop dark left panel (#E5E5E5 text, rgba white border)
 
 function LangToggle({ variant = 'light' }) {
-  const [lang, setLang] = useState(
-    () => localStorage.getItem('sadak_lang') || 'en'
-  )
+  const { lang, setLang } = useSettings()
   const toggle = () => {
     const next = lang === 'en' ? 'ne' : 'en'
     setLang(next)
-    localStorage.setItem('sadak_lang', next)
   }
 
   const baseClass =

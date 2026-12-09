@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from 'react'
+﻿import { useEffect, useState, useRef, useCallback } from 'react'
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker } from 'react-leaflet'
 import L from 'leaflet'
@@ -22,6 +22,7 @@ import { CATEGORIES, getCategory, getSubtype } from '../constants/categories'
 import { STATUS_BADGE } from '../constants/status'
 import Header from '../components/home/Header'
 import { normalizeSeverity } from '../api/reports'
+import { t as tr } from '../i18n'
 
 // Leaflet default icon fix (needed when react-leaflet is used outside MapView)
 delete L.Icon.Default.prototype._getIconUrl
@@ -31,93 +32,47 @@ L.Icon.Default.mergeOptions({
   shadowUrl:     'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
 })
 
-// ── Severity config ────────────────────────────────────────────────────────────
+// â”€â”€ Severity config â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // All severity levels display as neutral grey per design spec.
 const SEV_CONFIG = {
-  dangerous: { bg: '#F9FAFB', text: '#4B5563', border: '#E5E7EB', label: 'Dangerous', labelNp: 'खतरनाक' },
-  serious:   { bg: '#F9FAFB', text: '#4B5563', border: '#E5E7EB', label: 'Serious',   labelNp: 'गम्भीर'  },
-  minor:     { bg: '#F9FAFB', text: '#4B5563', border: '#E5E7EB', label: 'Minor',     labelNp: 'सामान्य' },
+  dangerous: { bg: '#F9FAFB', text: '#4B5563', border: '#E5E7EB' },
+  serious:   { bg: '#F9FAFB', text: '#4B5563', border: '#E5E7EB' },
+  minor:     { bg: '#F9FAFB', text: '#4B5563', border: '#E5E7EB' },
   // legacy fallbacks
-  high:      { bg: '#F9FAFB', text: '#4B5563', border: '#E5E7EB', label: 'Dangerous', labelNp: 'खतरनाक' },
-  medium:    { bg: '#F9FAFB', text: '#4B5563', border: '#E5E7EB', label: 'Serious',   labelNp: 'गम्भीर'  },
-  low:       { bg: '#F9FAFB', text: '#4B5563', border: '#E5E7EB', label: 'Minor',     labelNp: 'सामान्य' },
+  high:      { bg: '#F9FAFB', text: '#4B5563', border: '#E5E7EB' },
+  medium:    { bg: '#F9FAFB', text: '#4B5563', border: '#E5E7EB' },
+  low:       { bg: '#F9FAFB', text: '#4B5563', border: '#E5E7EB' },
 }
 
-// ── Inline translations ────────────────────────────────────────────────────────
-const T = {
-  en: {
-    open: 'Open', inProgress: 'In progress', fixed: 'Fixed',
-    location: 'Location', progress: 'Progress', reportDetails: 'Report details',
-    share: 'Share', deleteReport: 'Delete this report',
-    statusNote: 'Status changes are made by moderators. This is not an official government record.',
-    iSeeToo: 'I see this too', youReported: 'You reported this',
-    viewDetails: 'View details', openGoogleMaps: 'Open in Google Maps',
-    copy: 'Copy', reported: 'Reported', notYet: 'Not yet',
-    back: 'Back', reportNumber: 'Report', reportedDate: 'Reported',
-    lastUpdate: 'Last update', notAvailable: "This report isn't available",
-    goToMap: 'Go to map', goToHome: 'Go to home', loading: 'Loading…', retry: 'Retry',
-    before: 'Before', after: 'After', beforeAfter: 'Before & After',
-    discussion: 'Comments & Reviews', current: 'Current',
-    linkCopied: 'Link copied', coordsCopied: 'Coordinates copied',
-    thankYou: 'Thanks for confirming!', alreadyConfirmed: 'Already confirmed',
-    upvoteFailed: 'Could not upvote. Try again.',
-    deleteConfirm: 'Delete this report?', deleteWarning: 'This will permanently delete the report and all its comments. Cannot be undone.',
-    yesDelete: 'Yes, delete', cancel: 'Cancel',
-    notAvailableDesc: 'It may have been removed or the link may be incorrect.',
-    connectionError: 'Connection error', connectionErrorDesc: 'Could not load this report. Please check your connection.',
-    tryAgain: 'Try again', hide: 'Hide', show: 'Show',
-    noComments: 'No comments yet', beFirstComment: 'Be the first to comment!',
-    comments: 'Comments', reviews: 'Reviews', current_badge: 'Current',
-    reviewSelectStar: 'Please select a star rating',
-    reviewSubmitted: 'Review submitted!',
-    close: 'Close',
-  },
-  ne: {
-    open: 'खुला', inProgress: 'कार्यान्वयन भइरहेको', fixed: 'समाधान',
-    location: 'स्थान', progress: 'प्रगति', reportDetails: 'रिपोर्ट विवरण',
-    share: 'साझा गर्नुस्', deleteReport: 'रिपोर्ट मेटाउनुस्',
-    statusNote: 'स्थिति परिवर्तन मोडेरेटरद्वारा गरिन्छ। यो सरकारी अभिलेख होइन।',
-    iSeeToo: 'म पनि देख्छु', youReported: 'तपाईंले रिपोर्ट गर्नुभयो',
-    viewDetails: 'विवरण हेर्नुस्', openGoogleMaps: 'गुगल म्यापमा हेर्नुस्',
-    copy: 'कपी', reported: 'रिपोर्ट गरिएको', notYet: 'अझै भएको छैन',
-    back: 'फर्कनुस्', reportNumber: 'रिपोर्ट', reportedDate: 'रिपोर्ट मिति',
-    lastUpdate: 'अन्तिम अद्यावधिक', notAvailable: 'यो रिपोर्ट उपलब्ध छैन',
-    goToMap: 'नक्सामा जानुस्', goToHome: 'गृहपृष्ठमा जानुस्', loading: 'लोड हुँदैछ…', retry: 'फेरि प्रयास गर्नुस्',
-    before: 'पहिले', after: 'पछि', beforeAfter: 'पहिले र पछि',
-    discussion: 'टिप्पणी र समीक्षा', current: 'हालको',
-    linkCopied: 'लिङ्क कपी भयो', coordsCopied: 'निर्देशांक कपी भयो',
-    thankYou: 'पुष्टि गर्नुभएकोमा धन्यवाद!', alreadyConfirmed: 'पहिलेनै पुष्टि भएको',
-    upvoteFailed: 'अपभोट गर्न सकिएन।',
-    deleteConfirm: 'रिपोर्ट मेटाउने?', deleteWarning: 'यो रिपोर्ट र सबै टिप्पणी स्थायी रूपमा मेटिनेछ। पूर्ववत् हुँदैन।',
-    yesDelete: 'हो, मेटाउनुस्', cancel: 'रद्द गर्नुस्',
-    notAvailableDesc: 'यो रिपोर्ट उपलब्ध छैन। लिङ्क गलत हुन सक्छ।',
-    connectionError: 'सम्पर्क त्रुटि', connectionErrorDesc: 'रिपोर्ट लोड गर्न सकिएन। आफ्नो इन्टरनेट जाँच गर्नुस्।',
-    tryAgain: 'फेरि प्रयास गर्नुस्', hide: 'लुकाउनुस्', show: 'देखाउनुस्',
-    noComments: 'अझै टिप्पणी छैन', beFirstComment: 'पहिलो टिप्पणी गर्नुस्!',
-    comments: 'टिप्पणी', reviews: 'समीक्षा', current_badge: 'हालको',
-    reviewSelectStar: 'कृपया स्टार छान्नुस्',
-    reviewSubmitted: 'समीक्षा पठाइयो!',
-    close: 'बन्द गर्नुस्',
-  },
+// Map severity key â†’ i18n key for label
+const SEV_I18N = {
+  dangerous: 'sevDangerous',
+  serious:   'sevSerious',
+  minor:     'sevMinor',
+  high:      'sevDangerous',
+  medium:    'sevSerious',
+  low:       'sevMinor',
 }
+
+// â”€â”€ Inline translations removed â€” use src/i18n.js via tr(key, lang) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function initials(n = '') {
   const p = n.trim().split(' ')
   return p.length >= 2 ? (p[0][0] + p[p.length-1][0]).toUpperCase() : n.slice(0, 2).toUpperCase()
 }
 
-// Fixed avatar style: beige background, dark text — no purple
+// Fixed avatar style: beige background, dark text â€” no purple
 const AVATAR_BG = '#E4D9CE'  // sadak.brand-tint-2
 const AVATAR_FG = '#111111'  // sadak.ink
 
-// ── Toast helper (simple local toast) ─────────────────────────────────────────
+// â”€â”€ Toast helper (simple local toast) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function showGlobalToast(msg) {
-  // We use the component-level toast state for this — this is a module-level
+  // We use the component-level toast state for this â€” this is a module-level
   // helper that components can call. We handle it via a custom event instead.
   window.dispatchEvent(new CustomEvent('sadak-toast', { detail: { msg } }))
 }
 
-// ── Star rating row ────────────────────────────────────────────────────────────
+// â”€â”€ Star rating row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function Stars({ rating, interactive = false, onSelect }) {
   return (
     <div className="flex gap-0.5" role={interactive ? 'radiogroup' : 'img'} aria-label={`Rating: ${rating} out of 5`}>
@@ -140,7 +95,7 @@ function Stars({ rating, interactive = false, onSelect }) {
   )
 }
 
-// ── Loading skeleton ───────────────────────────────────────────────────────────
+// â”€â”€ Loading skeleton â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function Skeleton() {
   return (
     <div className="animate-pulse max-w-6xl mx-auto px-4 py-6">
@@ -160,9 +115,9 @@ export default function ReportDetail() {
   const navigate   = useNavigate()
   const location   = useLocation()
   const { user }   = useAuth()
-  const { settings } = useSettings()
-  const lang = settings?.account?.language || 'en'
-  const t = T[lang] || T.en
+  const { lang }   = useSettings()
+  // Convenience wrapper â€” tr(key, lang) from src/i18n.js
+  const t = (key) => tr(key, lang)
 
   const [report,        setReport]        = useState(null)
   const [loading,       setLoading]       = useState(true)
@@ -241,7 +196,7 @@ export default function ReportDetail() {
     return () => document.removeEventListener('keydown', handler)
   }, [])
 
-  // ── Handlers ──────────────────────────────────────────────────────────────
+  // â”€â”€ Handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleBack = () => {
     if (window.history.length > 1) {
       navigate(-1)
@@ -259,9 +214,9 @@ export default function ReportDetail() {
     } else {
       try {
         await navigator.clipboard.writeText(url)
-        showToast(t.linkCopied)
+        showToast(t('linkCopied'))
       } catch {
-        showToast('Could not copy link')
+        showToast(t('failedCopyLink'))
       }
     }
   }
@@ -269,9 +224,9 @@ export default function ReportDetail() {
   const handleCopyCoords = async () => {
     try {
       await navigator.clipboard.writeText(`${report.latitude}, ${report.longitude}`)
-      showToast(t.coordsCopied)
+      showToast(t('coordsCopied'))
     } catch {
-      showToast('Could not copy coordinates')
+      showToast(t('failedCopyCoords'))
     }
   }
 
@@ -284,14 +239,14 @@ export default function ReportDetail() {
       const res = await upvoteReport(report.id)
       setReport(normalizeSeverity(res.data))
       setUpvoted(true)
-      showToast(t.thankYou)
+      showToast(t('thankYou'))
     } catch (err) {
       const detail = err.response?.data?.detail || ''
       if (err.response?.status === 400 && detail.toLowerCase().includes('already')) {
         setUpvoted(true)
-        showToast(t.alreadyConfirmed)
+        showToast(t('alreadyConfirmed'))
       } else {
-        showToast(t.upvoteFailed)
+        showToast(t('upvoteFailed'))
       }
     } finally { setUpvoting(false) }
   }
@@ -304,26 +259,26 @@ export default function ReportDetail() {
       setComments(prev => [...prev, res.data])
       setNewComment('')
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Failed to post comment')
+      showToast(err.response?.data?.detail || t('failedComment'))
     } finally { setSubmittingComment(false) }
   }
 
   const handleAddReview = async () => {
-    if (newRating === 0) { showToast(t.reviewSelectStar); return }
+    if (newRating === 0) { showToast(t('reviewSelectStar')); return }
     setSubmittingReview(true)
     try {
       const res = await addReview(report.id, { rating: newRating, content: newReview.trim() || null })
       setReviews(prev => [res.data, ...prev])
       setHasReviewed(true)
-      showToast(t.reviewSubmitted)
+      showToast(t('reviewSubmitted'))
       const r = await getReviews(report.id)
       setAvgRating(r.data.average_rating || 0)
     } catch (err) {
-      showToast(err.response?.data?.detail || 'Failed to submit review')
+      showToast(err.response?.data?.detail || t('failedReview'))
     } finally { setSubmittingReview(false) }
   }
 
-  // ── Loading / error states ──────────────────────────────────────────────────
+  // â”€â”€ Loading / error states â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (loading) return <Skeleton />
 
   if (error === '404') return (
@@ -332,16 +287,16 @@ export default function ReportDetail() {
         <div className="w-16 h-16 bg-sadak-brand-tint rounded-2xl flex items-center justify-center mx-auto mb-4">
           <MapPin size={28} className="text-sadak-brand" />
         </div>
-        <h1 className="text-xl font-bold text-sadak-ink mb-2">{t.notAvailable}</h1>
-        <p className="text-sadak-muted text-sm mb-6">{t.notAvailableDesc}</p>
+        <h1 className="text-xl font-bold text-sadak-ink mb-2">{t('notAvailable')}</h1>
+        <p className="text-sadak-muted text-sm mb-6">{t('notAvailableDesc')}</p>
         <div className="flex gap-3 justify-center">
           <Link to="/map"
             className="bg-sadak-brand text-white font-semibold px-5 py-3 rounded-xl text-sm hover:bg-sadak-brand-dark transition-colors min-h-[44px] flex items-center">
-            {t.goToMap}
+            {t('goToMap')}
           </Link>
           <Link to="/"
             className="border border-sadak-border text-sadak-ink font-semibold px-5 py-3 rounded-xl text-sm hover:bg-sadak-brand-tint transition-colors min-h-[44px] flex items-center">
-            {t.goToHome}
+            {t('goToHome')}
           </Link>
         </div>
       </div>
@@ -354,11 +309,11 @@ export default function ReportDetail() {
         <div className="w-16 h-16 bg-sadak-brand-tint rounded-2xl flex items-center justify-center mx-auto mb-4">
           <X size={28} className="text-sadak-brand" />
         </div>
-        <h1 className="text-xl font-bold text-sadak-ink mb-2">{t.connectionError}</h1>
-        <p className="text-sadak-muted text-sm mb-6">{t.connectionErrorDesc}</p>
+        <h1 className="text-xl font-bold text-sadak-ink mb-2">{t('connectionError')}</h1>
+        <p className="text-sadak-muted text-sm mb-6">{t('connectionErrorDesc')}</p>
         <button onClick={loadReport}
           className="bg-sadak-brand text-white font-semibold px-5 py-3 rounded-xl text-sm hover:bg-sadak-brand-dark transition-colors min-h-[44px]">
-          {t.tryAgain}
+          {t('tryAgain')}
         </button>
       </div>
     </div>
@@ -366,7 +321,7 @@ export default function ReportDetail() {
 
   if (!report) return null
 
-  // ── Derived display data ──────────────────────────────────────────────────
+  // â”€â”€ Derived display data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const sev = SEV_CONFIG[report.severity] || SEV_CONFIG.minor
   const badge = STATUS_BADGE[report.status] || STATUS_BADGE.pending
 
@@ -406,33 +361,33 @@ export default function ReportDetail() {
         .leaflet-container{z-index:1}
       `}</style>
 
-      {/* ── Desktop header (md+) ── */}
+      {/* â”€â”€ Desktop header (md+) â”€â”€ */}
       <div className="hidden md:block">
         <Header activeNav="" />
       </div>
 
-      {/* ── Phone top bar (< md) ── */}
+      {/* â”€â”€ Phone top bar (< md) â”€â”€ */}
       <div className="md:hidden flex items-center gap-3 px-4 h-12 border-b border-sadak-border bg-white sticky top-0 z-30">
         <button
           onClick={handleBack}
-          aria-label={t.back}
+          aria-label={t('back')}
           className="min-w-[44px] min-h-[44px] flex items-center justify-center -ml-2 text-sadak-muted hover:text-sadak-ink transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 rounded-lg"
         >
           <ArrowLeft size={18} />
         </button>
         <span className="flex-1 text-sm font-semibold truncate text-sadak-ink">
-          {t.reportNumber} #{report.id}
+          {t('reportPrefix')} #{report.id}
         </span>
         <button
           onClick={handleShare}
-          aria-label={t.share}
+          aria-label={t('share')}
           className="min-w-[44px] min-h-[44px] flex items-center justify-center -mr-2 text-sadak-muted hover:text-sadak-ink transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 rounded-lg"
         >
           <Share2 size={18} />
         </button>
       </div>
 
-      {/* ── Photo modal ── */}
+      {/* â”€â”€ Photo modal â”€â”€ */}
       {modalOpen && photos.length > 0 && (
         <div
           className="fixed inset-0 z-[9999] bg-black/90 flex items-center justify-center"
@@ -440,7 +395,7 @@ export default function ReportDetail() {
         >
           <button
             onClick={() => setModalOpen(false)}
-            aria-label={t.close}
+            aria-label={t('close')}
             className="absolute top-4 right-4 min-w-[44px] min-h-[44px] flex items-center justify-center text-white/80 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/40 rounded-lg"
           >
             <X size={22} />
@@ -475,18 +430,18 @@ export default function ReportDetail() {
         </div>
       )}
 
-      {/* ── Main layout ── */}
+      {/* â”€â”€ Main layout â”€â”€ */}
       {/* Phone: extra bottom padding so sticky bar doesn't overlap last card */}
       <div
         className="max-w-6xl mx-auto px-4 py-6 md:flex md:gap-6 md:items-start md:pb-6"
         style={{ paddingBottom: 'calc(4rem + env(safe-area-inset-bottom, 0px))' }}
       >
 
-        {/* ── Left column ── */}
+        {/* â”€â”€ Left column â”€â”€ */}
         {/* On phone: flex-col with explicit order so location slots between progress and discussion */}
         <div className="flex-1 md:max-w-[700px] flex flex-col md:block gap-4 md:space-y-4">{/* phone: flex-col; desktop: block space-y-4 */}
 
-          {/* Photo gallery — phone order 1 */}
+          {/* Photo gallery â€” phone order 1 */}
           {(photos.length > 0 || afterPhoto) && (
             <div className="order-1 md:order-none">
               {/* Main photo */}
@@ -530,46 +485,46 @@ export default function ReportDetail() {
             </div>
           )}
 
-          {/* Before / After — shown only on fixed reports when after_photo_url is set */}
+          {/* Before / After â€” shown only on fixed reports when after_photo_url is set */}
           {afterPhoto && report.status === 'fixed' && (
             <div className="order-2 md:order-none bg-white rounded-2xl border border-sadak-border shadow-sm p-4">
-              <h2 className="text-sm font-bold text-sadak-ink mb-3">{t.beforeAfter}</h2>
+              <h2 className="text-sm font-bold text-sadak-ink mb-3">{t('beforeAfter')}</h2>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <p className="text-xs font-semibold text-sadak-muted mb-1.5">{t.before}</p>
+                  <p className="text-xs font-semibold text-sadak-muted mb-1.5">{t('before')}</p>
                   <div className="rounded-xl overflow-hidden bg-sadak-border">
                     <img
                       src={getPhotoUrl(photos[0])}
-                      alt="Before repair"
+                      alt={t('before')}
                       loading="lazy"
                       className="w-full h-36 object-cover"
                     />
                   </div>
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-green-700 mb-1.5">{t.after}</p>
+                  <p className="text-xs font-semibold text-green-700 mb-1.5">{t('after')}</p>
                   <div className="rounded-xl overflow-hidden bg-sadak-border">
                     <img
                       src={getPhotoUrl(afterPhoto)}
-                      alt="After repair"
+                      alt={t('after')}
                       loading="lazy"
                       className="w-full h-36 object-cover"
                     />
                   </div>
                 </div>
               </div>
-              {/* TODO: "Is it really fixed?" voting — not built yet */}
+              {/* TODO: "Is it really fixed?" voting â€” not built yet */}
             </div>
           )}
 
-          {/* Main card — phone order 2 */}
+          {/* Main card â€” phone order 2 */}
           <div className="order-2 md:order-none bg-white rounded-2xl border border-sadak-border shadow-sm overflow-hidden">
             {/* Fix 4: dark severity bar removed */}
             <div className="p-5">
 
               {/* Badge row */}
               <div className="flex items-center gap-2 flex-wrap mb-3">
-                {/* Status badge — single language */}
+                {/* Status badge â€” single language */}
                 <span
                   className="text-xs font-semibold px-2.5 py-1 rounded-full border"
                   style={{ background: badge.bg, color: badge.text, borderColor: badge.border }}
@@ -578,7 +533,7 @@ export default function ReportDetail() {
                   {lang === 'ne' ? badge.ne : badge.en}
                 </span>
 
-                {/* Category chip — single language */}
+                {/* Category chip â€” single language */}
                 {catLabel && (
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-sadak-brand-tint text-sadak-brand border border-sadak-brand-tint-2">
                     {lang === 'ne'
@@ -587,12 +542,12 @@ export default function ReportDetail() {
                   </span>
                 )}
 
-                {/* Severity chip — single language */}
+                {/* Severity chip â€” single language */}
                 <span
                   className="text-xs font-semibold px-2.5 py-1 rounded-full border"
                   style={{ background: sev.bg, color: sev.text, borderColor: sev.border }}
                 >
-                  {lang === 'ne' ? sev.labelNp : sev.label}
+                  {t(SEV_I18N[report.severity] || 'sevMinor')}
                 </span>
               </div>
 
@@ -629,10 +584,10 @@ export default function ReportDetail() {
                   <span className="w-7 h-7 bg-sadak-brand-tint rounded-lg flex items-center justify-center shrink-0">
                     <Clock size={14} className="text-sadak-brand" />
                   </span>
-                  <span>{timeAgo(report.created_at)} · {formatDateTime(report.created_at)}</span>
+                  <span>{timeAgo(report.created_at)} · {formatDateTime(report.created_at, lang)}</span>
                 </div>
 
-                {/* Reporter — beige avatar, no purple (Fix 3) */}
+                {/* Reporter â€” beige avatar, no purple (Fix 3) */}
                 <div className="flex items-center gap-2.5 text-sm text-sadak-muted">
                   <span className="w-7 h-7 bg-sadak-bg rounded-lg flex items-center justify-center shrink-0">
                     <User size={14} className="text-sadak-muted" />
@@ -644,7 +599,7 @@ export default function ReportDetail() {
                     >
                       {initials(report.reporter?.name || '?')}
                     </div>
-                    <span>{report.reporter?.name || 'A citizen'}</span>
+                    <span>{report.reporter?.name || t('aCitizen')}</span>
                   </div>
                 </div>
 
@@ -654,7 +609,7 @@ export default function ReportDetail() {
                     <ThumbsUp size={14} className="text-sadak-brand" />
                   </span>
                   <span>
-                    <strong className="text-sadak-ink">{report.upvotes}</strong> citizens confirmed this problem
+                    <strong className="text-sadak-ink">{report.upvotes}</strong> {t('citizensConfirmed')}
                   </span>
                 </div>
               </div>
@@ -674,13 +629,13 @@ export default function ReportDetail() {
 
 
 
-          {/* Progress timeline — phone order 3 */}
+          {/* Progress timeline â€” phone order 3 */}
           <div className="order-3 md:order-none bg-white rounded-2xl border border-sadak-border shadow-sm p-5">
             <h2 className="text-sm font-bold text-sadak-ink mb-4">
-              {t.progress}
+              {t('progress')}
             </h2>
             <div className="space-y-4">
-              {/* Step 1: Reported — always completed; dark ink circle (Fix 2) */}
+              {/* Step 1: Reported â€” always completed; dark ink circle (Fix 2) */}
               <div className="flex items-start gap-3">
                 <span className="shrink-0 mt-0.5 w-5 h-5 rounded-full flex items-center justify-center" style={{ background: '#111111' }}>
                   <svg width="10" height="8" viewBox="0 0 10 8" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -690,19 +645,19 @@ export default function ReportDetail() {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-sm font-semibold text-sadak-ink">
-                      {t.reported}
+                      {t('stepReported')}
                     </p>
                     {report.status === 'pending' && (
                       <span className="text-xs bg-sadak-brand-tint text-sadak-brand border border-sadak-brand px-2 py-0.5 rounded-full font-semibold">
-                        {t.current_badge}
+                        {t('currentBadge')}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-sadak-muted mt-0.5">{formatDate(report.created_at)}</p>
+                  <p className="text-xs text-sadak-muted mt-0.5">{formatDate(report.created_at, lang)}</p>
                 </div>
               </div>
 
-              {/* Step 2: In progress — dark ink when reached (Fix 2), not green */}
+              {/* Step 2: In progress â€” dark ink when reached (Fix 2), not green */}
               <div className="flex items-start gap-3">
                 {(report.status === 'in_progress' || report.status === 'fixed') ? (
                   <span className="shrink-0 mt-0.5 w-5 h-5 rounded-full flex items-center justify-center" style={{ background: '#111111' }}>
@@ -716,23 +671,23 @@ export default function ReportDetail() {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className={`text-sm font-semibold ${(report.status === 'in_progress' || report.status === 'fixed') ? 'text-sadak-ink' : 'text-sadak-muted'}`}>
-                      {t.inProgress}
+                      {t('inProgress')}
                     </p>
                     {report.status === 'in_progress' && (
                       <span className="text-xs bg-sadak-brand-tint text-sadak-brand border border-sadak-brand px-2 py-0.5 rounded-full font-semibold">
-                        {t.current_badge}
+                        {t('currentBadge')}
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-sadak-muted mt-0.5">
                     {(report.status === 'in_progress' || report.status === 'fixed')
-                      ? `${formatDate(report.updated_at)} (approx)`
-                      : t.notYet}
+                      ? `${formatDate(report.updated_at, lang)} ${t('approx')}`
+                      : t('notYet')}
                   </p>
                 </div>
               </div>
 
-              {/* Step 3: Fixed — green circle only when actually fixed (Fix 2) */}
+              {/* Step 3: Fixed â€” green circle only when actually fixed (Fix 2) */}
               <div className="flex items-start gap-3">
                 {report.status === 'fixed' ? (
                   <CheckCircle size={20} className="text-sadak-status-fixed shrink-0 mt-0.5" />
@@ -742,27 +697,27 @@ export default function ReportDetail() {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className={`text-sm font-semibold ${report.status === 'fixed' ? 'text-sadak-ink' : 'text-sadak-muted'}`}>
-                      {t.fixed}
+                      {t('fixed')}
                     </p>
                     {report.status === 'fixed' && (
                       <span className="text-xs bg-sadak-brand-tint text-sadak-brand border border-sadak-brand px-2 py-0.5 rounded-full font-semibold">
-                        {t.current_badge}
+                        {t('currentBadge')}
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-sadak-muted mt-0.5">
-                    {report.fixed_at ? formatDate(report.fixed_at) : t.notYet}
+                    {report.fixed_at ? formatDate(report.fixed_at, lang) : t('notYet')}
                   </p>
                 </div>
               </div>
             </div>
 
             <p className="text-xs text-sadak-muted mt-4 pt-3 border-t border-sadak-border leading-relaxed">
-              {t.statusNote}
+              {t('statusNote')}
             </p>
           </div>
 
-          {/* Discussion — phone order 5 */}
+          {/* Discussion â€” phone order 5 */}
           <button
             onClick={() => setShowComments(s => !s)}
             className="order-5 md:order-none w-full bg-white rounded-2xl border border-sadak-border shadow-sm px-5 py-4 flex items-center justify-between hover:bg-sadak-bg active:scale-[0.99] transition-all focus:outline-none focus:ring-2 focus:ring-sadak-brand/40"
@@ -773,16 +728,16 @@ export default function ReportDetail() {
                 <MessageSquare size={16} className="text-sadak-brand" />
               </span>
               <div className="text-left">
-                <p className="text-sm font-semibold text-sadak-ink">{t.discussion}</p>
+                <p className="text-sm font-semibold text-sadak-ink">{t('discussion')}</p>
                 <p className="text-xs text-sadak-muted mt-0.5">
-                  {comments.length} {t.comments.toLowerCase()}
-                  {' · '}{reviews.length} {t.reviews.toLowerCase()}
+                  {comments.length} {t('comments').toLowerCase()}
+                  {' · '}{reviews.length} {t('reviews').toLowerCase()}
                   {avgRating > 0 ? ` · ★ ${avgRating.toFixed(1)}` : ''}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs text-sadak-brand font-semibold">{showComments ? t.hide : t.show}</span>
+              <span className="text-xs text-sadak-brand font-semibold">{showComments ? t('hide') : t('show')}</span>
               <ChevronDown size={16} className={`text-sadak-muted transition-transform duration-200 ${showComments ? 'rotate-180' : ''}`} />
             </div>
           </button>
@@ -799,7 +754,7 @@ export default function ReportDetail() {
                       : 'text-sadak-muted hover:text-sadak-ink hover:bg-sadak-bg'}`}
                 >
                   <MessageSquare size={14} />
-                  {t.comments}
+                  {t('comments')}
                   <span className={`text-xs px-2 py-0.5 rounded-full font-bold
                     ${activeTab === 'comments' ? 'bg-sadak-brand-tint text-sadak-brand' : 'bg-sadak-bg text-sadak-muted'}`}>
                     {comments.length}
@@ -815,7 +770,7 @@ export default function ReportDetail() {
                         : 'text-sadak-muted hover:text-sadak-ink hover:bg-sadak-bg'}`}
                   >
                     <Star size={14} />
-                    {t.reviews}
+                    {t('reviews')}
                     <span className={`text-xs px-2 py-0.5 rounded-full font-bold
                       ${activeTab === 'reviews' ? 'bg-sadak-brand-tint text-sadak-brand' : 'bg-sadak-bg text-sadak-muted'}`}>
                       {reviews.length}
@@ -830,7 +785,7 @@ export default function ReportDetail() {
                   {user ? (
                     <div className="p-4 border-b border-sadak-border bg-sadak-bg/50">
                       <div className="flex gap-3">
-                        {/* Current user avatar — beige, no purple (Fix 3) */}
+                        {/* Current user avatar â€” beige, no purple (Fix 3) */}
                         <div
                           className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
                           style={{ background: AVATAR_BG, color: AVATAR_FG }}
@@ -842,7 +797,7 @@ export default function ReportDetail() {
                             value={newComment}
                             onChange={e => setNewComment(e.target.value)}
                             onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleAddComment() }}
-                            placeholder="Add a comment…"
+                            placeholder={t('commentPlaceholder')}
                             maxLength={500}
                             rows={2}
                             className="w-full border border-sadak-border rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 focus:border-sadak-brand bg-white transition-all"
@@ -854,7 +809,7 @@ export default function ReportDetail() {
                               disabled={!newComment.trim() || submittingComment}
                               className="bg-sadak-brand hover:bg-sadak-brand-dark text-white text-xs font-bold px-4 py-1.5 rounded-full disabled:opacity-50 transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40"
                             >
-                              {submittingComment ? t.loading : 'Post'}
+                              {submittingComment ? t('loading') : t('post')}
                             </button>
                           </div>
                         </div>
@@ -863,8 +818,8 @@ export default function ReportDetail() {
                   ) : (
                     <div className="p-4 border-b border-sadak-border text-center">
                       <p className="text-sm text-sadak-muted">
-                        <button onClick={() => navigate('/login')} className="text-sadak-brand font-semibold hover:underline">Login</button>
-                        {' '}to join the conversation
+                        <button onClick={() => navigate('/login')} className="text-sadak-brand font-semibold hover:underline">{t('login')}</button>
+                        {' '}{t('loginToComment')}
                       </p>
                     </div>
                   )}
@@ -873,13 +828,13 @@ export default function ReportDetail() {
                     {comments.length === 0 ? (
                       <div className="py-10 text-center">
                         <MessageSquare size={28} className="text-sadak-muted mx-auto mb-2 opacity-40" />
-                        <p className="text-sm text-sadak-muted font-medium">{t.noComments}</p>
-                        <p className="text-xs text-sadak-muted mt-1">{t.beFirstComment}</p>
+                        <p className="text-sm text-sadak-muted font-medium">{t('noComments')}</p>
+                        <p className="text-xs text-sadak-muted mt-1">{t('beFirstComment')}</p>
                       </div>
                     ) : comments.map(c => (
                       <div key={c.id} className="comment-item px-4 py-3 hover:bg-sadak-bg transition-colors">
                         <div className="flex items-start gap-3">
-                          {/* Comment author avatar — beige, no purple (Fix 3) */}
+                          {/* Comment author avatar â€” beige, no purple (Fix 3) */}
                           <div
                             className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
                             style={{ background: AVATAR_BG, color: AVATAR_FG }}
@@ -894,7 +849,7 @@ export default function ReportDetail() {
                                 {c.is_mine && (
                                   <button
                                     onClick={async () => {
-                                      if (!window.confirm('Delete this comment?')) return
+                                      if (!window.confirm(t('deleteComment'))) return
                                       try {
                                         await deleteComment(c.id)
                                         setComments(prev => prev.filter(x => x.id !== c.id))
@@ -906,7 +861,7 @@ export default function ReportDetail() {
                                     <Trash2 size={13} />
                                   </button>
                                 )}
-                                {/* TODO: comment flag — no moderation backend yet */}
+                                {/* TODO: comment flag â€” no moderation backend yet */}
                               </div>
                             </div>
                             <p className="text-sm text-sadak-muted leading-relaxed">{c.content}</p>
@@ -926,7 +881,7 @@ export default function ReportDetail() {
                       <div className="text-center shrink-0">
                         <p className="text-4xl font-extrabold text-sadak-ink leading-none">{avgRating.toFixed(1)}</p>
                         <Stars rating={Math.round(avgRating)} />
-                        <p className="text-xs text-sadak-muted mt-1">{reviews.length} {t.reviews.toLowerCase()}</p>
+                        <p className="text-xs text-sadak-muted mt-1">{reviews.length} {t('reviews').toLowerCase()}</p>
                       </div>
                       <div className="flex-1 space-y-1">
                         {[5,4,3,2,1].map(star => {
@@ -948,19 +903,19 @@ export default function ReportDetail() {
 
                   {user && !hasReviewed && (
                     <div className="p-4 border-b border-sadak-border bg-sadak-bg/50">
-                      <p className="text-xs font-bold text-sadak-ink uppercase tracking-wide mb-3">Rate this repair</p>
+                      <p className="text-xs font-bold text-sadak-ink uppercase tracking-wide mb-3">{t('rateThisRepair')}</p>
                       <div className="flex items-center gap-3 mb-3">
                         <Stars rating={newRating} interactive onSelect={setNewRating} />
                         {newRating > 0 && (
                           <span className="text-xs text-sadak-muted font-medium">
-                            {['', 'Very bad', 'Bad', 'Okay', 'Good', 'Excellent!'][newRating]}
+                            {tr('ratingLabels', lang)[newRating]}
                           </span>
                         )}
                       </div>
                       <textarea
                         value={newReview}
                         onChange={e => setNewReview(e.target.value)}
-                        placeholder="How was the repair quality? (optional)"
+                        placeholder={t('reviewQualityPlaceholder')}
                         maxLength={300}
                         rows={2}
                         className="w-full border border-sadak-border rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 focus:border-sadak-brand bg-white transition-all"
@@ -970,22 +925,22 @@ export default function ReportDetail() {
                         disabled={newRating === 0 || submittingReview}
                         className="mt-2 w-full bg-sadak-brand hover:bg-sadak-brand-dark text-white font-bold py-2.5 rounded-xl text-sm disabled:opacity-50 transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40"
                       >
-                        {submittingReview ? t.loading : 'Submit Review'}
+                        {submittingReview ? t('loading') : t('submitReview')}
                       </button>
                     </div>
                   )}
 
                   {user && hasReviewed && (
                     <div className="p-4 border-b border-sadak-border flex items-center gap-2 text-sm text-green-700 bg-green-50/60">
-                      <CheckCircle size={16} /> You've already reviewed this repair.
+                      <CheckCircle size={16} /> {t('alreadyReviewed')}
                     </div>
                   )}
 
                   {!user && (
                     <div className="p-4 border-b border-sadak-border text-center">
                       <p className="text-sm text-sadak-muted">
-                        <button onClick={() => navigate('/login')} className="text-sadak-brand font-semibold hover:underline">Login</button>
-                        {' '}to leave a review
+                        <button onClick={() => navigate('/login')} className="text-sadak-brand font-semibold hover:underline">{t('login')}</button>
+                        {' '}{t('loginToReview')}
                       </p>
                     </div>
                   )}
@@ -994,12 +949,12 @@ export default function ReportDetail() {
                     {reviews.length === 0 ? (
                       <div className="py-10 text-center">
                         <Star size={28} className="text-sadak-muted mx-auto mb-2 opacity-40" />
-                        <p className="text-sm text-sadak-muted font-medium">No reviews yet</p>
-                        <p className="text-xs text-sadak-muted mt-1">Be the first to review this repair!</p>
+                        <p className="text-sm text-sadak-muted font-medium">{t('noReviews')}</p>
+                        <p className="text-xs text-sadak-muted mt-1">{t('beFirstReview')}</p>
                       </div>
                     ) : reviews.map(r => (
                       <div key={r.id} className="comment-item flex items-start gap-3 px-4 py-3.5 hover:bg-sadak-bg/60 transition-colors">
-                        {/* Review author avatar — beige, no purple (Fix 3) */}
+                        {/* Review author avatar â€” beige, no purple (Fix 3) */}
                         <div
                           className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
                           style={{ background: AVATAR_BG, color: AVATAR_FG }}
@@ -1022,18 +977,18 @@ export default function ReportDetail() {
             </div>
           )}
 
-          {/* TODO: post report — no moderation backend yet */}
+          {/* TODO: post report â€” no moderation backend yet */}
 
-          {/* ── Phone inline cards (< md) — Fix 5: location/report-details/delete slotted between progress and discussion ── */}
+          {/* â”€â”€ Phone inline cards (< md) â€” Fix 5: location/report-details/delete slotted between progress and discussion â”€â”€ */}
           {/* location: order-4, report-details: order-6, delete: order-7 */}
           {/* On desktop (md:hidden) these are hidden and provided in the right sticky column */}
 
-          {/* Location card — phone only, order 4 */}
+          {/* Location card â€” phone only, order 4 */}
           <div className="md:hidden order-4 bg-white rounded-2xl border border-sadak-border shadow-sm overflow-hidden">
             <div className="px-4 py-3 border-b border-sadak-border">
               <h2 className="text-sm font-bold text-sadak-ink flex items-center gap-2">
                 <MapPin size={15} className="text-sadak-brand" />
-                {t.location}
+                {t('location')}
               </h2>
             </div>
             <div style={{ height: 160 }}>
@@ -1071,39 +1026,39 @@ export default function ReportDetail() {
                   className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-sadak-brand border border-sadak-brand-tint-2 bg-sadak-brand-tint hover:bg-sadak-brand hover:text-white px-3 py-2 rounded-xl transition-all min-h-[44px]"
                 >
                   <ExternalLink size={12} />
-                  {t.openGoogleMaps}
+                  {t('openGoogleMaps')}
                 </a>
                 <button
                   onClick={handleCopyCoords}
                   className="flex items-center justify-center gap-1.5 text-xs font-semibold text-sadak-muted border border-sadak-border hover:border-sadak-brand hover:text-sadak-brand px-3 py-2 rounded-xl transition-all min-h-[44px]"
                 >
                   <Copy size={12} />
-                  {t.copy}
+                  {t('copy')}
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Report details card — phone only, order 6 */}
+          {/* Report details card â€” phone only, order 6 */}
           <div className="md:hidden order-6 bg-white rounded-2xl border border-sadak-border shadow-sm p-4">
-            <h2 className="text-sm font-bold text-sadak-ink mb-3">{t.reportDetails}</h2>
+            <h2 className="text-sm font-bold text-sadak-ink mb-3">{t('reportDetails')}</h2>
             <div className="space-y-2 text-xs text-sadak-muted">
               <div className="flex justify-between">
-                <span>{t.reportNumber}</span>
+                <span>{t('reportPrefix')}</span>
                 <span className="font-semibold text-sadak-ink">#{report.id}</span>
               </div>
               <div className="flex justify-between">
-                <span>{t.reportedDate}</span>
-                <span className="font-semibold text-sadak-ink">{formatDate(report.created_at)}</span>
+                <span>{t('reportedDate')}</span>
+                <span className="font-semibold text-sadak-ink">{formatDate(report.created_at, lang)}</span>
               </div>
               <div className="flex justify-between">
-                <span>{t.lastUpdate}</span>
-                <span className="font-semibold text-sadak-ink">{formatDate(report.updated_at || report.created_at)}</span>
+                <span>{t('lastUpdate')}</span>
+                <span className="font-semibold text-sadak-ink">{formatDate(report.updated_at || report.created_at, lang)}</span>
               </div>
             </div>
           </div>
 
-          {/* Delete — phone only, order 7 */}
+          {/* Delete â€” phone only, order 7 */}
           {canDelete && (
             <div className="md:hidden order-7 bg-white rounded-2xl border border-sadak-border shadow-sm p-4">
               {!deleteConfirm ? (
@@ -1112,33 +1067,33 @@ export default function ReportDetail() {
                   className="flex items-center gap-2 text-sm text-sadak-status-open hover:text-sadak-sev-dangerous font-medium focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 min-h-[44px] rounded-lg px-1"
                 >
                   <Trash2 size={15} />
-                  {t.deleteReport}
+                  {t('deleteReport')}
                 </button>
               ) : (
                 <div className="bg-red-50 border border-red-100 rounded-2xl p-4">
-                  <p className="text-sm font-bold text-red-800 mb-1">{t.deleteConfirm}</p>
-                  <p className="text-xs text-red-600 mb-4 leading-relaxed">{t.deleteWarning}</p>
+                  <p className="text-sm font-bold text-red-800 mb-1">{t('deleteConfirmTitle')}</p>
+                  <p className="text-xs text-red-600 mb-4 leading-relaxed">{t('deleteConfirmBody')}</p>
                   <div className="flex gap-3">
                     <button
                       onClick={async () => {
                         try {
                           await api.delete(`/reports/${report.id}`)
-                          showToast('Report deleted!')
+                          showToast(t('reportDeletedToast'))
                           setTimeout(() => navigate('/map'), 1000)
                         } catch (err) {
                           setDeleteConfirm(false)
-                          showToast(err.response?.data?.detail || 'Delete failed')
+                          showToast(err.response?.data?.detail || t('deleteFailed'))
                         }
                       }}
                       className="flex-1 bg-sadak-status-open text-white font-bold py-2.5 rounded-xl text-sm"
                     >
-                      {t.yesDelete}
+                      {t('yesDelete')}
                     </button>
                     <button
                       onClick={() => setDeleteConfirm(false)}
                       className="flex-1 border border-sadak-border text-sadak-muted font-semibold py-2.5 rounded-xl text-sm"
                     >
-                      {t.cancel}
+                      {t('cancel')}
                     </button>
                   </div>
                 </div>
@@ -1148,7 +1103,7 @@ export default function ReportDetail() {
 
         </div>
 
-        {/* ── Right column (desktop sticky) ── */}
+        {/* â”€â”€ Right column (desktop sticky) â”€â”€ */}
         <div className="hidden md:block w-[340px] shrink-0 sticky top-[57px] space-y-4">
 
           {/* Location card */}
@@ -1156,7 +1111,7 @@ export default function ReportDetail() {
             <div className="px-4 py-3 border-b border-sadak-border flex items-center justify-between">
               <h2 className="text-sm font-bold text-sadak-ink flex items-center gap-2">
                 <MapPin size={15} className="text-sadak-brand" />
-                {t.location}
+                {t('location')}
               </h2>
             </div>
             {/* Mini map */}
@@ -1198,15 +1153,15 @@ export default function ReportDetail() {
                   className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-sadak-brand border border-sadak-brand-tint-2 bg-sadak-brand-tint hover:bg-sadak-brand hover:text-white px-3 py-2 rounded-xl transition-all min-h-[44px] focus:outline-none focus:ring-2 focus:ring-sadak-brand/40"
                 >
                   <ExternalLink size={12} />
-                  {t.openGoogleMaps}
+                  {t('openGoogleMaps')}
                 </a>
                 <button
                   onClick={handleCopyCoords}
-                  aria-label={t.copy}
+                  aria-label={t('copy')}
                   className="flex items-center justify-center gap-1.5 text-xs font-semibold text-sadak-muted border border-sadak-border hover:border-sadak-brand hover:text-sadak-brand px-3 py-2 rounded-xl transition-all min-h-[44px] focus:outline-none focus:ring-2 focus:ring-sadak-brand/40"
                 >
                   <Copy size={12} />
-                  {t.copy}
+                  {t('copy')}
                 </button>
               </div>
             </div>
@@ -1214,19 +1169,19 @@ export default function ReportDetail() {
 
           {/* Report details card */}
           <div className="bg-white rounded-2xl border border-sadak-border shadow-sm p-4">
-            <h2 className="text-sm font-bold text-sadak-ink mb-3">{t.reportDetails}</h2>
+            <h2 className="text-sm font-bold text-sadak-ink mb-3">{t('reportDetails')}</h2>
             <div className="space-y-2 text-xs text-sadak-muted">
               <div className="flex justify-between">
-                <span>{t.reportNumber}</span>
+                <span>{t('reportPrefix')}</span>
                 <span className="font-semibold text-sadak-ink">#{report.id}</span>
               </div>
               <div className="flex justify-between">
-                <span>{t.reportedDate}</span>
-                <span className="font-semibold text-sadak-ink">{formatDate(report.created_at)}</span>
+                <span>{t('reportedDate')}</span>
+                <span className="font-semibold text-sadak-ink">{formatDate(report.created_at, lang)}</span>
               </div>
               <div className="flex justify-between">
-                <span>{t.lastUpdate}</span>
-                <span className="font-semibold text-sadak-ink">{formatDate(report.updated_at || report.created_at)}</span>
+                <span>{t('lastUpdate')}</span>
+                <span className="font-semibold text-sadak-ink">{formatDate(report.updated_at || report.created_at, lang)}</span>
               </div>
             </div>
           </div>
@@ -1234,7 +1189,7 @@ export default function ReportDetail() {
           {/* Desktop actions (right column) */}
           <div className="bg-white rounded-2xl border border-sadak-border shadow-sm p-4 space-y-3">
             {report.reporter_id === user?.id ? (
-              <p className="text-sadak-muted text-sm py-1">{t.youReported}</p>
+              <p className="text-sadak-muted text-sm py-1">{t('youReported')}</p>
             ) : (
               <button
                 onClick={handleUpvote}
@@ -1248,7 +1203,7 @@ export default function ReportDetail() {
                 {upvoting
                   ? <span className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
                   : <ThumbsUp size={16} />}
-                {t.iSeeToo} · {report.upvotes}
+                {t('iSeeToo')} · {report.upvotes}
               </button>
             )}
 
@@ -1257,10 +1212,10 @@ export default function ReportDetail() {
               className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-sadak-muted border border-sadak-border hover:border-sadak-brand hover:text-sadak-brand px-4 py-3 rounded-2xl min-h-[44px] transition-all focus:outline-none focus:ring-2 focus:ring-sadak-brand/40"
             >
               <Share2 size={16} />
-              {t.share}
+              {t('share')}
             </button>
 
-            {/* TODO: Follow button — no /reports/:id/follow endpoint yet */}
+            {/* TODO: Follow button â€” no /reports/:id/follow endpoint yet */}
           </div>
 
           {/* Delete (desktop) */}
@@ -1272,33 +1227,33 @@ export default function ReportDetail() {
                   className="flex items-center gap-2 text-sm text-sadak-status-open hover:text-sadak-sev-dangerous font-medium focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 min-h-[44px] rounded-lg px-1"
                 >
                   <Trash2 size={15} />
-                  {t.deleteReport}
+                  {t('deleteReport')}
                 </button>
               ) : (
                 <div>
-                  <p className="text-sm font-bold text-red-800 mb-1">{t.deleteConfirm}</p>
-                  <p className="text-xs text-red-600 mb-4 leading-relaxed">{t.deleteWarning}</p>
+                  <p className="text-sm font-bold text-red-800 mb-1">{t('deleteConfirmTitle')}</p>
+                  <p className="text-xs text-red-600 mb-4 leading-relaxed">{t('deleteConfirmBody')}</p>
                   <div className="flex gap-3">
                     <button
                       onClick={async () => {
                         try {
                           await api.delete(`/reports/${report.id}`)
-                          showToast('Report deleted!')
+                          showToast(t('reportDeletedToast'))
                           setTimeout(() => navigate('/map'), 1000)
                         } catch (err) {
                           setDeleteConfirm(false)
-                          showToast(err.response?.data?.detail || 'Delete failed')
+                          showToast(err.response?.data?.detail || t('deleteFailed'))
                         }
                       }}
                       className="flex-1 bg-sadak-status-open hover:bg-sadak-sev-dangerous text-white font-bold py-2.5 rounded-xl text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40"
                     >
-                      {t.yesDelete}
+                      {t('yesDelete')}
                     </button>
                     <button
                       onClick={() => setDeleteConfirm(false)}
                       className="flex-1 border border-sadak-border text-sadak-muted font-semibold py-2.5 rounded-xl text-sm hover:bg-sadak-bg transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-border"
                     >
-                      {t.cancel}
+                      {t('cancel')}
                     </button>
                   </div>
                 </div>
@@ -1309,14 +1264,14 @@ export default function ReportDetail() {
 
       </div>
 
-      {/* ── Phone sticky bottom action bar — Fix 6 ── */}
+      {/* â”€â”€ Phone sticky bottom action bar â€” Fix 6 â”€â”€ */}
       {/* Fixed at bottom viewport, respects safe area inset */}
       <div
         className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-sadak-border px-4 flex gap-3"
         style={{ paddingTop: '0.75rem', paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
       >
         {report.reporter_id === user?.id ? (
-          <p className="flex-1 text-center text-sadak-muted text-sm py-2">{t.youReported}</p>
+          <p className="flex-1 text-center text-sadak-muted text-sm py-2">{t('youReported')}</p>
         ) : (
           <button
             onClick={handleUpvote}
@@ -1330,12 +1285,12 @@ export default function ReportDetail() {
             {upvoting
               ? <span className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
               : <ThumbsUp size={16} />}
-            {t.iSeeToo} · {report.upvotes}
+            {t('iSeeToo')} · {report.upvotes}
           </button>
         )}
         <button
           onClick={handleShare}
-          aria-label={t.share}
+          aria-label={t('share')}
           className="flex items-center justify-center min-w-[44px] min-h-[44px] border border-sadak-border rounded-2xl text-sadak-muted hover:border-sadak-brand hover:text-sadak-brand transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 px-3"
         >
           <Share2 size={18} />
@@ -1345,3 +1300,4 @@ export default function ReportDetail() {
     </div>
   )
 }
+

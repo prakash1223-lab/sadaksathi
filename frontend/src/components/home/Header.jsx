@@ -7,18 +7,13 @@ import AppLogo from '../AppLogo'
 
 export default function Header({ onLangChange, activeNav }) {
   const { isLoggedIn, user } = useAuth()
-  const { settings } = useSettings()
+  const { lang, setLang } = useSettings()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
-
-  const [lang, setLang] = useState(
-    () => localStorage.getItem('sadak_lang') || settings?.account?.language || 'en'
-  )
 
   const toggleLang = () => {
     const next = lang === 'en' ? 'ne' : 'en'
     setLang(next)
-    localStorage.setItem('sadak_lang', next)
     if (onLangChange) onLangChange(next)
   }
 

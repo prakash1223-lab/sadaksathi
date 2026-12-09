@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from 'react'
+﻿import { useEffect, useState, useRef, useCallback } from 'react'
 import { MapContainer, TileLayer, useMap } from 'react-leaflet'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import L from 'leaflet'
@@ -303,13 +303,12 @@ function categoryLabel(r) {
 // ── Main ──────────────────────────────────────────────────────────────────────
 export default function MapView() {
   const { user, isLoggedIn } = useAuth()
-  const { settings } = useSettings()
+  const { settings, lang } = useSettings()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const mp   = settings?.map     || {}
   const priv = settings?.privacy || {}
-  const lang = settings?.language || 'en'
 
   // Filter state — read from URL on mount
   const [catF,  setCat]  = useState(() => searchParams.get('category') || 'all')
@@ -562,7 +561,7 @@ export default function MapView() {
             <input
               value={searchQ}
               onChange={e => handleSearchChange(e.target.value)}
-              placeholder={lang === 'np' ? 'ठाउँ खोज्नुस्…' : 'Search place…'}
+              placeholder={lang === 'ne' ? 'ठाउँ खोज्नुस्…' : 'Search place…'}
               className="flex-1 bg-transparent text-sm py-2 text-[#111111] placeholder-[#4B5563]/60 focus:outline-none"
             />
           </div>
@@ -624,7 +623,7 @@ export default function MapView() {
               <input
                 value={searchQ}
                 onChange={e => handleSearchChange(e.target.value)}
-                placeholder={lang === 'np' ? 'ठाउँ खोज्नुस्…' : 'Search place…'}
+                placeholder={lang === 'ne' ? 'ठाउँ खोज्नुस्…' : 'Search place…'}
                 className="flex-1 bg-transparent text-sm py-2.5 text-[#111111] placeholder-[#4B5563]/60 focus:outline-none"
               />
               {searchQ && (
@@ -671,7 +670,7 @@ export default function MapView() {
 
           {/* Status segmented control */}
           <div className="px-4 py-2">
-            <p className="text-xs font-semibold text-[#4B5563] mb-2">{lang === 'np' ? 'स्थिति' : 'Status'}</p>
+            <p className="text-xs font-semibold text-[#4B5563] mb-2">{lang === 'ne' ? 'स्थिति' : 'Status'}</p>
             <div className="flex bg-[#FAFAF8] rounded-xl p-1 gap-0.5">
               {[
                 { v: 'all', l: 'All' },
@@ -692,7 +691,7 @@ export default function MapView() {
 
           {/* Severity chips */}
           <div className="px-4 py-2">
-            <p className="text-xs font-semibold text-[#4B5563] mb-2">{lang === 'np' ? 'गम्भीरता' : 'Severity'}</p>
+            <p className="text-xs font-semibold text-[#4B5563] mb-2">{lang === 'ne' ? 'गम्भीरता' : 'Severity'}</p>
             <div className="flex gap-2">
               {[
                 { v: 'all',       l: 'All',       active: 'bg-[#111111] text-white border-[#111111]' },
@@ -731,7 +730,7 @@ export default function MapView() {
 
           {/* Report card list */}
           <div className="flex-1 overflow-y-auto">
-            {loading && <div className="text-center py-10 text-[#4B5563] text-xs">{lang === 'np' ? 'लोड हुँदैछ…' : 'Loading…'}</div>}
+            {loading && <div className="text-center py-10 text-[#4B5563] text-xs">{lang === 'ne' ? 'लोड हुँदैछ…' : 'Loading…'}</div>}
             {visibleFiltered.map(r => {
               const isSel = selected === r.id
               const badgeClass = STA_STYLE[r.status] || STA_STYLE.pending
@@ -875,9 +874,9 @@ export default function MapView() {
           {/* ── Legend bottom-left (desktop) ── */}
           <div className="hidden md:block absolute bottom-6 left-3 z-[400] bg-white rounded-xl shadow-md border border-[#E4E2DD] px-3 py-2.5">
             {[
-              [STATUS_COLOR.pending, lang === 'np' ? 'खुला' : 'Open'],
-              [STATUS_COLOR.in_progress, lang === 'np' ? 'प्रगतिमा' : 'In progress'],
-              [STATUS_COLOR.fixed, lang === 'np' ? 'समाधान' : 'Fixed'],
+              [STATUS_COLOR.pending, lang === 'ne' ? 'खुला' : 'Open'],
+              [STATUS_COLOR.in_progress, lang === 'ne' ? 'प्रगतिमा' : 'In progress'],
+              [STATUS_COLOR.fixed, lang === 'ne' ? 'समाधान' : 'Fixed'],
             ].map(([c, l]) => (
               <div key={l} className="flex items-center gap-2 text-xs text-[#111111] mb-1 last:mb-0">
                 <span className="w-3 h-3 rounded-full shrink-0" style={{ background: c }} />
@@ -885,7 +884,7 @@ export default function MapView() {
               </div>
             ))}
             <p className="text-xs text-[#4B5563] mt-1.5 border-t border-[#E4E2DD] pt-1.5">
-              {lang === 'np' ? 'आइकनले श्रेणी देखाउँछ' : 'Icon shows category'}
+              {lang === 'ne' ? 'आइकनले श्रेणी देखाउँछ' : 'Icon shows category'}
             </p>
           </div>
 
@@ -894,7 +893,7 @@ export default function MapView() {
             onClick={() => navigate(isLoggedIn ? '/report/new' : '/login')}
             className="hidden md:flex absolute bottom-6 right-3 z-[400] items-center gap-2 bg-[#C2410C] hover:bg-[#111111] text-white font-bold px-5 py-3 rounded-full shadow-xl text-sm transition-all active:scale-95 whitespace-nowrap"
           >
-            <Plus size={16} /> {lang === 'np' ? 'समस्या रिपोर्ट गर्नुस्' : 'Report an issue'}
+            <Plus size={16} /> {lang === 'ne' ? 'समस्या रिपोर्ट गर्नुस्' : 'Report an issue'}
           </button>
 
           {/* ── Mobile My Location button — above sheet, above bottom nav ── */}
@@ -915,7 +914,7 @@ export default function MapView() {
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileFiltersOpen(false)} />
           <div className="relative bg-white rounded-t-3xl px-4 pb-8 pt-5" style={{ marginBottom: NAV_H_CSS }}>
             <div className="flex items-center justify-between mb-4">
-              <p className="font-bold text-[#111111]">{lang === 'np' ? 'फिल्टर' : 'Filters'}</p>
+              <p className="font-bold text-[#111111]">{lang === 'ne' ? 'फिल्टर' : 'Filters'}</p>
               <button onClick={() => setMobileFiltersOpen(false)}>
                 <X size={20} className="text-[#4B5563]" />
               </button>
@@ -939,7 +938,7 @@ export default function MapView() {
               ))}
             </div>
             {/* Severity */}
-            <p className="text-xs font-semibold text-[#4B5563] mb-2">{lang === 'np' ? 'गम्भीरता' : 'Severity'}</p>
+            <p className="text-xs font-semibold text-[#4B5563] mb-2">{lang === 'ne' ? 'गम्भीरता' : 'Severity'}</p>
             <div className="flex gap-2 mb-6">
               {[
                 { v: 'all', l: 'All', active: 'bg-[#111111] text-white border-[#111111]' },
@@ -960,7 +959,7 @@ export default function MapView() {
               onClick={() => setMobileFiltersOpen(false)}
               className="w-full bg-[#C2410C] text-white font-bold py-3 rounded-xl text-sm"
             >
-              {lang === 'np' ? 'भयो' : 'Done'}
+              {lang === 'ne' ? 'भयो' : 'Done'}
             </button>
           </div>
         </div>
@@ -989,7 +988,7 @@ export default function MapView() {
         <div className="flex items-center justify-between px-4 py-1.5">
           <p className="text-sm font-bold text-[#111111]">
             <span>{visibleFiltered.length}</span>{' '}
-            {lang === 'np' ? 'नजिकका रिपोर्टहरू' : 'reports nearby'}
+            {lang === 'ne' ? 'नजिकका रिपोर्टहरू' : 'reports nearby'}
           </p>
           <select
             value={sortBy}
@@ -1084,7 +1083,7 @@ export default function MapView() {
           })}
           {visibleFiltered.length === 0 && (
             <p className="text-xs text-[#4B5563] py-4 px-2 shrink-0">
-              {lang === 'np' ? 'फिल्टर मिल्ने रिपोर्ट छैन' : 'No reports match current filters'}
+              {lang === 'ne' ? 'फिल्टर मिल्ने रिपोर्ट छैन' : 'No reports match current filters'}
             </p>
           )}
         </div>

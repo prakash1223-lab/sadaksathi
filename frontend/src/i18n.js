@@ -1,0 +1,142 @@
+/**
+ * src/i18n.js — SadakSathi shared translation strings
+ *
+ * Format: flat object keyed by string ID, value is { en, ne }.
+ * Usage:  import { t } from '../i18n'
+ *         t('open', lang)         → 'Open' or 'खुला'
+ *         t('open', 'ne')         → 'खुला'
+ */
+
+export const STRINGS = {
+  // ── Status labels ──────────────────────────────────────────────────────────
+  open:          { en: 'Open',        ne: 'खुला' },
+  inProgress:    { en: 'In progress', ne: 'प्रक्रियामा' },
+  fixed:         { en: 'Fixed',       ne: 'समाधान' },
+
+  // ── Severity labels ────────────────────────────────────────────────────────
+  sevMinor:      { en: 'Minor',     ne: 'सामान्य' },
+  sevSerious:    { en: 'Serious',   ne: 'गम्भीर' },
+  sevDangerous:  { en: 'Dangerous', ne: 'खतरनाक' },
+
+  // ── Progress steps ─────────────────────────────────────────────────────────
+  stepReported:  { en: 'Reported',    ne: 'रिपोर्ट गरियो' },
+  stepInProgress:{ en: 'In progress', ne: 'प्रक्रियामा' },
+  stepFixed:     { en: 'Fixed',       ne: 'समाधान' },
+  currentBadge:  { en: 'Current',     ne: 'हालको' },
+  notYet:        { en: 'Not yet',     ne: 'अझै भएको छैन' },
+
+  // ── Section headings ───────────────────────────────────────────────────────
+  progress:      { en: 'Progress', ne: 'प्रगति' },
+  location:      { en: 'Location', ne: 'स्थान' },
+  discussion:    { en: 'Discussion', ne: 'छलफल' },
+  reportDetails: { en: 'Report details', ne: 'रिपोर्ट विवरण' },
+
+  // ── Discussion tabs ────────────────────────────────────────────────────────
+  comments:      { en: 'Comments', ne: 'टिप्पणी' },
+  reviews:       { en: 'Reviews',  ne: 'समीक्षा' },
+
+  // ── Report details fields ──────────────────────────────────────────────────
+  reportNumber:  { en: 'Report number', ne: 'रिपोर्ट नम्बर' },
+  reportedDate:  { en: 'Reported date', ne: 'रिपोर्ट मिति' },
+  lastUpdate:    { en: 'Last update',   ne: 'अन्तिम अपडेट' },
+
+  // ── Buttons ────────────────────────────────────────────────────────────────
+  iSeeToo:       { en: 'I see this too',      ne: 'मैले पनि देखेँ' },
+  youReported:   { en: 'You reported this',   ne: 'तपाईंले रिपोर्ट गर्नुभयो' },
+  share:         { en: 'Share',               ne: 'साझा गर्नुस्' },
+  follow:        { en: 'Follow',              ne: 'फलो गर्नुस्' },
+  deleteReport:  { en: 'Delete this report',  ne: 'यो रिपोर्ट मेटाउनुस्' },
+  back:          { en: 'Back',                ne: 'फर्कनुस्' },
+
+  // ── Location actions ───────────────────────────────────────────────────────
+  openGoogleMaps:{ en: 'Open in Google Maps', ne: 'गुगल म्यापमा खोल्नुस्' },
+  copy:          { en: 'Copy',               ne: 'प्रतिलिपि' },
+  copied:        { en: 'Copied!',            ne: 'प्रतिलिपि गरियो!' },
+
+  // ── Comment box ────────────────────────────────────────────────────────────
+  commentPlaceholder: { en: 'Add a comment',  ne: 'टिप्पणी थप्नुस्' },
+  post:               { en: 'Post',           ne: 'पठाउनुस्' },
+
+  // ── Photo labels ───────────────────────────────────────────────────────────
+  before:        { en: 'Before',     ne: 'पहिले' },
+  after:         { en: 'After',      ne: 'पछि' },
+  beforeAfter:   { en: 'Before & After', ne: 'पहिले र पछि' },
+
+  // ── Map popup ──────────────────────────────────────────────────────────────
+  viewDetails:   { en: 'View details', ne: 'विवरण हेर्नुस्' },
+
+  // ── Status note ────────────────────────────────────────────────────────────
+  statusNote:    {
+    en: 'Status changes are made by moderators. This is not an official government record.',
+    ne: 'स्थिति परिवर्तन मोडेरेटरहरूद्वारा गरिन्छ। यो कुनै सरकारी आधिकारिक अभिलेख होइन।',
+  },
+
+  // ── Error / empty states ───────────────────────────────────────────────────
+  loading:              { en: 'Loading…',                 ne: 'लोड हुँदैछ…' },
+  retry:                { en: 'Retry',                    ne: 'फेरि प्रयास गर्नुस्' },
+  notAvailable:         { en: "This report isn't available", ne: 'यो रिपोर्ट उपलब्ध छैन' },
+  notAvailableDesc:     { en: 'It may have been removed or the link may be incorrect.', ne: 'यो रिपोर्ट उपलब्ध छैन। लिङ्क गलत हुन सक्छ।' },
+  connectionError:      { en: 'Connection error',         ne: 'सम्पर्क त्रुटि' },
+  connectionErrorDesc:  { en: 'Could not load this report. Please check your connection.', ne: 'रिपोर्ट लोड गर्न सकिएन। आफ्नो इन्टरनेट जाँच गर्नुस्।' },
+  tryAgain:             { en: 'Try again',                ne: 'फेरि प्रयास गर्नुस्' },
+  goToMap:              { en: 'Go to map',                ne: 'नक्सामा जानुस्' },
+  goToHome:             { en: 'Go to home',               ne: 'गृहपृष्ठमा जानुस्' },
+  noComments:           { en: 'No comments yet',          ne: 'अझै कुनै टिप्पणी छैन' },
+  beFirstComment:       { en: 'Be the first to comment!', ne: 'पहिलो टिप्पणी गर्नुस्!' },
+  noReviews:            { en: 'No reviews yet',           ne: 'अझै कुनै समीक्षा छैन' },
+  beFirstReview:        { en: 'Be the first to review this repair!', ne: 'यो मर्मतको पहिलो समीक्षा गर्नुस्!' },
+
+  // ── Toast messages ─────────────────────────────────────────────────────────
+  linkCopied:        { en: 'Link copied',               ne: 'लिङ्क कपी भयो' },
+  coordsCopied:      { en: 'Coordinates copied',        ne: 'निर्देशांक कपी भयो' },
+  thankYou:          { en: 'Thanks for confirming!',    ne: 'पुष्टि गर्नुभएकोमा धन्यवाद!' },
+  alreadyConfirmed:  { en: 'Already confirmed',         ne: 'पहिलेनै पुष्टि भएको' },
+  upvoteFailed:      { en: 'Could not upvote. Try again.', ne: 'अपभोट गर्न सकिएन।' },
+  reviewSelectStar:  { en: 'Please select a star rating', ne: 'कृपया स्टार छान्नुस्' },
+  reviewSubmitted:   { en: 'Review submitted!',         ne: 'समीक्षा पठाइयो!' },
+
+  // ── Delete confirmation ────────────────────────────────────────────────────
+  deleteConfirmTitle:  { en: 'Delete this report?',  ne: 'रिपोर्ट मेटाउने?' },
+  deleteConfirmBody:   { en: 'This will permanently delete the report and all its comments. Cannot be undone.', ne: 'यो रिपोर्ट र सबै टिप्पणी स्थायी रूपमा मेटिनेछ। पूर्ववत् हुँदैन।' },
+  yesDelete:           { en: 'Yes, delete',          ne: 'हो, मेटाउनुस्' },
+  cancel:              { en: 'Cancel',                ne: 'रद्द गर्नुस्' },
+
+  // ── Misc ───────────────────────────────────────────────────────────────────
+  close:         { en: 'Close',  ne: 'बन्द गर्नुस्' },
+  hide:          { en: 'Hide',   ne: 'लुकाउनुस्' },
+  show:          { en: 'Show',   ne: 'देखाउनुस्' },
+  rateThisRepair:{ en: 'Rate this repair', ne: 'यो मर्मत मूल्याङ्कन गर्नुस्' },
+  alreadyReviewed:{ en: "You've already reviewed this repair.", ne: 'तपाईंले पहिलेनै यो मर्मतको समीक्षा गर्नुभयो।' },
+  loginToComment:{ en: 'to join the conversation', ne: 'छलफलमा भाग लिन' },
+  loginToReview: { en: 'to leave a review', ne: 'समीक्षा छाड्न' },
+  login:         { en: 'Login', ne: 'लगइन' },
+  reportedBy:    { en: 'by', ne: 'द्वारा' },
+  citizensConfirmed: { en: 'citizens confirmed this problem', ne: 'नागरिकले यो समस्या पुष्टि गर्नुभयो' },
+  reportDeletedToast: { en: 'Report deleted!', ne: 'रिपोर्ट मेटाइयो!' },
+  deleteFailed:  { en: 'Delete failed', ne: 'मेटाउन सकिएन' },
+  failedCopyLink: { en: 'Could not copy link', ne: 'लिङ्क कपी गर्न सकिएन' },
+  failedCopyCoords: { en: 'Could not copy coordinates', ne: 'निर्देशांक कपी गर्न सकिएन' },
+  failedComment: { en: 'Failed to post comment', ne: 'टिप्पणी पठाउन सकिएन' },
+  submitReview:   { en: 'Submit review',        ne: 'समीक्षा पठाउनुस्' },
+  reviewQualityPlaceholder: { en: 'How was the repair quality? (optional)', ne: 'मर्मतको गुणस्तर कस्तो थियो? (वैकल्पिक)' },
+  failedReview:  { en: 'Failed to submit review', ne: 'समीक्षा पठाउन सकिएन' },
+  ratingLabels:  { en: ['', 'Very bad', 'Bad', 'Okay', 'Good', 'Excellent!'],
+                   ne: ['', 'धेरै खराब', 'खराब', 'ठीकै', 'राम्रो', 'उत्कृष्ट!'] },
+  reportPrefix:  { en: 'Report', ne: 'रिपोर्ट' },
+  approx:        { en: '(approx)', ne: '(लगभग)' },
+  deleteComment: { en: 'Delete this comment?', ne: 'यो टिप्पणी मेटाउने?' },
+  aCitizen:      { en: 'A citizen', ne: 'एक नागरिक' },
+}
+
+/**
+ * Translate a key into the requested language.
+ * Falls back to English if the key or the language is missing.
+ * @param {string} key
+ * @param {string} lang  'en' | 'ne'
+ * @returns {string}
+ */
+export function t(key, lang = 'en') {
+  const entry = STRINGS[key]
+  if (!entry) return key
+  return entry[lang] ?? entry.en ?? key
+}

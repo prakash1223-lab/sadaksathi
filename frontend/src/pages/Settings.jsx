@@ -13,6 +13,7 @@ import {
   AlertTriangle, User as UserIcon,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { useSettings } from '../context/SettingsContext'
 import {
   getProfile, updateProfile, updatePassword,
   updateNotifications, updatePrivacy, updateAccount,
@@ -287,12 +288,10 @@ const SIDEBAR_NAV = [
 // ── Main component ─────────────────────────────────────────────────────────────
 export default function Settings() {
   const { user, logout } = useAuth()
+  const { lang, setLang: setContextLang } = useSettings()
   const navigate = useNavigate()
 
-  // Language: read from localStorage / user setting
-  const [lang, setLang] = useState(
-    () => localStorage.getItem('sadak_lang') || 'en'
-  )
+  // Language: synced from context (which reads localStorage + account API)
   const t = (key) => I18N[key]?.[lang] ?? I18N[key]?.en ?? key
 
   // ── Loading state ──
@@ -378,7 +377,7 @@ export default function Settings() {
         const acct = p.account || {}
         const savedLang = acct.language || localStorage.getItem('sadak_lang') || 'en'
         setAcctLang(savedLang)
-        setLang(savedLang)
+        setContextLang(savedLang)
 
         setContrib(cRes.data)
       })
@@ -517,14 +516,11 @@ export default function Settings() {
   }
 
   // ── Account language ───────────────────────────────────────────────────────
-  const handleLangChange = async (l) => {
+  const handleLangChange = (l) => {
     setAcctLang(l)
-    setLang(l)
-    localStorage.setItem('sadak_lang', l)
-    try {
-      await updateAccount({ language: l })
-      flashSaved(setAcctSaved)
-    } catch {}
+    // setContextLang handles localStorage + account API save
+    setContextLang(l)
+    flashSaved(setAcctSaved)
   }
 
   // ── Password change ────────────────────────────────────────────────────────
