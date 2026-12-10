@@ -123,9 +123,17 @@ r_lb2      = _mk_report(lbstar, 27.7400, 85.3400, upvotes=2, status="fixed",
 # Report by the NULL-prefs user (is_anonymous not set → NULL → False → public)
 r_null     = _mk_report(null_prefs, 27.7500, 85.3500, upvotes=1,
                         created_at=now - timedelta(hours=8))
+# v2 severity values (wizard v2 reports store minor/serious/dangerous)
+r_minor    = _mk_report(other, 27.7600, 85.3600, severity="minor",
+                        created_at=now - timedelta(hours=9))
+r_serious  = _mk_report(other, 27.7700, 85.3700, severity="serious",
+                        created_at=now - timedelta(hours=10))
+r_danger   = _mk_report(other, 27.7800, 85.3800, severity="dangerous",
+                        created_at=now - timedelta(hours=11))
 
 db.commit()
-for r in (r_anon, r_blur, r_normal, r_plain, r_blur2, r_hidename, r_lb1, r_lb2, r_null):
+for r in (r_anon, r_blur, r_normal, r_plain, r_blur2, r_hidename, r_lb1, r_lb2, r_null,
+          r_minor, r_serious, r_danger):
     db.refresh(r)
 
 # Force NULLs on null_prefs user and r_null report after the ORM commit.
@@ -207,6 +215,9 @@ SEED = {
         "r_lb1":      {"id": r_lb1.id,      "lat": r_lb1.latitude,      "lng": r_lb1.longitude},
         "r_lb2":      {"id": r_lb2.id,      "lat": r_lb2.latitude,      "lng": r_lb2.longitude},
         "r_null":     {"id": r_null.id,     "lat": r_null.latitude,     "lng": r_null.longitude},
+        "r_minor":    {"id": r_minor.id,    "lat": r_minor.latitude,    "lng": r_minor.longitude},
+        "r_serious":  {"id": r_serious.id,  "lat": r_serious.latitude,  "lng": r_serious.longitude},
+        "r_danger":   {"id": r_danger.id,   "lat": r_danger.latitude,   "lng": r_danger.longitude},
     },
     "tokens": {
         "owner":  create_access_token({"sub": str(owner.id)}),

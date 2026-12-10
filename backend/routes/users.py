@@ -9,7 +9,7 @@ from core.database import get_db
 from core.security import get_current_user, hash_password, verify_password
 from core.limiter import user_limiter
 from models.user import User
-from models.report import Report, SeverityEnum, StatusEnum
+from models.report import Report, StatusEnum
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -58,7 +58,7 @@ class ReportOut(BaseModel):
     latitude: float
     longitude: float
     address: Optional[str]
-    severity: SeverityEnum
+    severity: str  # str not SeverityEnum: v2 reports store 'minor'/'serious'/'dangerous'
     status: StatusEnum
     damage_type: Optional[str]
     photo_url: Optional[str]

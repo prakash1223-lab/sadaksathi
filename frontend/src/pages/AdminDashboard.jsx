@@ -130,6 +130,7 @@ export default function AdminDashboard() {
 
   const [stats,     setStats]     = useState(null)
   const [reports,   setReports]   = useState([])
+  const [reportsError, setReportsError] = useState(null)
   const [heat,      setHeat]      = useState([])
   const [loading,   setLoading]   = useState(true)
   const [updating,  setUpdating]  = useState(null)
@@ -148,7 +149,17 @@ export default function AdminDashboard() {
     if (sevFilter) params.severity = sevFilter
     if (staFilter) params.status   = staFilter
     if (search)    params.search   = search
-    getAdminReports(params).then(r => setReports(r.data)).catch(() => {})
+    setReportsError(null)
+    getAdminReports(params)
+      .then(r => setReports(r.data))
+      .catch(err => {
+        setReports([])
+        setReportsError(
+          err?.response?.status
+            ? `Failed to load reports (server error ${err.response.status}).`
+            : 'Failed to load reports. Check your connection and try again.'
+        )
+      })
   }
 
   useEffect(() => {
@@ -418,7 +429,15 @@ export default function AdminDashboard() {
                   })}
                 </tbody>
               </table>
-              {reports.length === 0 && (
+              {reportsError ? (
+                <div className="text-center py-10">
+                  <p className="text-sm font-semibold text-red-600">⚠️ {reportsError}</p>
+                  <button onClick={fetchReports}
+                    className="mt-3 text-xs bg-gray-800 hover:bg-gray-700 text-white font-semibold px-4 py-1.5 rounded-lg transition-colors">
+                    Retry
+                  </button>
+                </div>
+              ) : reports.length === 0 && (
                 <div className="text-center py-10 text-gray-400 text-sm">No reports match your filters</div>
               )}
             </div>

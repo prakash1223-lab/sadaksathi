@@ -12,7 +12,7 @@ from core.security import get_current_admin
 from core.notifications import create_notification
 from core.photo import process_photo
 from core.storage import upload_photo
-from models.report import Report, SeverityEnum, StatusEnum
+from models.report import Report, StatusEnum
 from models.user import User
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -35,7 +35,7 @@ class AdminReportOut(BaseModel):
     address: Optional[str]
     latitude: float
     longitude: float
-    severity: SeverityEnum
+    severity: str  # str not SeverityEnum: v2 reports store 'minor'/'serious'/'dangerous'; old store 'high'/'medium'/'low'
     status: StatusEnum
     damage_type: Optional[str]
     ai_confidence: Optional[float]
@@ -91,9 +91,9 @@ def admin_stats(
     in_progress = sum(1 for r in all_r if r.status == StatusEnum.in_progress)
     fixed_list  = [r for r in all_r if r.status == StatusEnum.fixed]
     fixed       = len(fixed_list)
-    high        = sum(1 for r in all_r if r.severity in ('high',   SeverityEnum.high))
-    medium      = sum(1 for r in all_r if r.severity in ('medium', SeverityEnum.medium))
-    low         = sum(1 for r in all_r if r.severity in ('low',    SeverityEnum.low))
+    high        = sum(1 for r in all_r if r.severity == 'high')
+    medium      = sum(1 for r in all_r if r.severity == 'medium')
+    low         = sum(1 for r in all_r if r.severity == 'low')
     # v2 severity values
     dangerous   = sum(1 for r in all_r if r.severity == 'dangerous')
     serious     = sum(1 for r in all_r if r.severity == 'serious')

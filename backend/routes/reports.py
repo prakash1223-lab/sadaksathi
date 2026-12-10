@@ -92,10 +92,16 @@ class ReportV2Out(BaseModel):
 class ReportUpdate(BaseModel):
     status: Optional[StatusEnum] = None
     damage_type: Optional[str] = None
-    severity: Optional[SeverityEnum] = None
+    severity: Optional[str] = None  # accepts both v2 (minor/serious/dangerous) and legacy (low/medium/high)
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
+
+# Accepted severity values: v2 (minor/serious/dangerous) + legacy (low/medium/high)
+SEVERITY_ALLOWED = {'minor', 'serious', 'dangerous', 'low', 'medium', 'high'}
+
+# legacy → v2 translation (the AI suggests legacy values)
+_LEGACY_TO_V2 = {'low': 'minor', 'medium': 'serious', 'high': 'dangerous'}
 
 @router.post("/describe")
 @user_limiter.limit("10/hour")
@@ -416,7 +422,7 @@ async def create_report(
     title: str = Form(...),
     latitude: float = Form(...),
     longitude: float = Form(...),
-    severity: SeverityEnum = Form(...),
+    severity: str = Form(...),  # v2 (minor/serious/dangerous) or legacy (low/medium/high)
     description: Optional[str] = Form(None),
     address: Optional[str] = Form(None),
     photo: Optional[UploadFile] = File(None),
@@ -424,6 +430,13 @@ async def create_report(
     current_user: User = Depends(get_current_user),
 ):
     from fastapi.concurrency import run_in_threadpool
+
+    severity = severity.strip().lower()
+    if severity not in SEVERITY_ALLOWED:
+        raise HTTPException(
+            status_code=400,
+            detail=f"severity must be one of: minor, serious, dangerous, low, medium, high.",
+        )
 
     photo_url     = None
     ai_damage     = None
@@ -471,10 +484,14 @@ async def create_report(
             ai_damage     = result["damage_type"]
             ai_confidence = result["confidence"]
 
-            if severity == SeverityEnum.medium and ai_confidence >= 0.5:
+            if severity in ('medium', 'serious') and ai_confidence >= 0.5:
                 suggested = result["severity_suggestion"]
-                if suggested in SeverityEnum.__members__:
-                    final_severity = SeverityEnum(suggested)
+                if suggested in SEVERITY_ALLOWED:
+                    # The AI suggests legacy values; keep the caller's vocabulary.
+                    if severity == 'serious':
+                        final_severity = _LEGACY_TO_V2.get(suggested, suggested)
+                    else:
+                        final_severity = suggested
         except Exception as e:
             print(f"[AI] Classifier error (non-fatal): {e}")
 
@@ -562,6 +579,11 @@ def update_report(
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
+    if updates.severity is not None and updates.severity not in SEVERITY_ALLOWED:
+        raise HTTPException(
+            status_code=400,
+            detail=f"severity must be one of: minor, serious, dangerous, low, medium, high.",
+        )
     for field, value in updates.model_dump(exclude_none=True).items():
         setattr(report, field, value)
     db.commit()
