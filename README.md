@@ -50,12 +50,6 @@ cd sadaksathi/frontend
 npm install
 npm run dev
 ```
-
-### Test Accounts
-| Role | Phone | Password |
-|---|---|---|
-| Admin | 9800000000 | admin123 |
-
 ## 🌍 Live Demo
 
 - **Frontend:** https://sadaksathi-v1k9-three.vercel.app
