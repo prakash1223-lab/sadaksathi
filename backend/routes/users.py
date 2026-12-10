@@ -71,13 +71,39 @@ class ReportOut(BaseModel):
         from_attributes = True
 
 
+class ProfileReportOut(BaseModel):
+    """ReportOut extended with owner-only fields returned by GET /users/profile."""
+    id: int
+    title: str
+    description: Optional[str]
+    latitude: float
+    longitude: float
+    address: Optional[str]
+    severity: str          # str not SeverityEnum: v2 reports use 'minor'/'serious'/'dangerous'
+    status: StatusEnum
+    damage_type: Optional[str]
+    photo_url: Optional[str]
+    upvotes: int
+    reporter_id: int
+    reporter: ReporterOut
+    created_at: datetime
+    updated_at: datetime
+    # Owner-only extra fields
+    category: Optional[str]
+    area_name: Optional[str]
+    area_name_ne: Optional[str]
+    is_anonymous: Optional[bool]
+    class Config:
+        from_attributes = True
+
+
 class ProfileResponse(BaseModel):
     user: UserOut
     stats: Stats
-    reports: List[ReportOut]
+    reports: List[ProfileReportOut]
     monthly_data: List[MonthlyPoint]
     streak: int          # consecutive days with at least 1 report up to today
-    rank: Optional[int]  # city rank by impact score (None if not ranked yet)
+    rank: Optional[int]  # city rank by impact score (None if not eligible)
 
 
 class LeaderboardEntry(BaseModel):
@@ -168,11 +194,32 @@ def compute_streak(reports: list) -> int:
 
 
 def compute_rank(user_id: int, user_impact: int, db: Session) -> Optional[int]:
-    """Rank among all users by impact score (lower rank = higher score)."""
-    all_users = db.query(User).all()
+    """Rank among leaderboard-eligible users by impact score.
+
+    Eligibility mirrors GET /users/leaderboard:
+      - privacy_leaderboard is True (or NULL)
+      - privacy_show_name is True (or NULL)
+    Anonymous reports are excluded from scoring (same as the leaderboard).
+    Returns None when the requesting user is not eligible.
+    """
+    from core.privacy import sql_leaderboard_eligible, sql_exclude_anonymous
+
+    eligible_users = (
+        db.query(User)
+        .filter(*sql_leaderboard_eligible())
+        .all()
+    )
+    # Check if the user themselves are eligible
+    eligible_ids = {u.id for u in eligible_users}
+    if user_id not in eligible_ids:
+        return None
+
     scores = []
-    for u in all_users:
-        reports = db.query(Report).filter(Report.reporter_id == u.id).all()
+    for u in eligible_users:
+        reports = db.query(Report).filter(
+            Report.reporter_id == u.id,
+            sql_exclude_anonymous(),
+        ).all()
         s = compute_stats(reports)
         scores.append((u.id, s.impact_score))
     scores.sort(key=lambda x: x[1], reverse=True)

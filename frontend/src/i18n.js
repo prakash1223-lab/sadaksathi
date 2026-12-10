@@ -126,6 +126,48 @@ export const STRINGS = {
   approx:        { en: '(approx)', ne: '(लगभग)' },
   deleteComment: { en: 'Delete this comment?', ne: 'यो टिप्पणी मेटाउने?' },
   aCitizen:      { en: 'A citizen', ne: 'एक नागरिक' },
+
+  // ── Profile page ──────────────────────────────────────────────────────────
+  profileTitle:       { en: 'Profile',                  ne: 'प्रोफाइल' },
+  memberSince:        { en: 'Member since',              ne: 'सदस्य भएको' },
+  editProfile:        { en: 'Edit profile',              ne: 'प्रोफाइल सम्पादन' },
+  settings:           { en: 'Settings',                  ne: 'सेटिङ' },
+  saving:             { en: 'Saving…',                   ne: 'सेभ हुँदैछ…' },
+  saveChanges:        { en: 'Save changes',              ne: 'परिवर्तन सेभ गर्नुस्' },
+  profileUpdated:     { en: 'Profile updated',           ne: 'प्रोफाइल अपडेट भयो' },
+  updateFailed:       { en: 'Update failed',             ne: 'अपडेट असफल भयो' },
+  fullNameLabel:      { en: 'Name',                      ne: 'नाम' },
+  emailLabel:         { en: 'Email',                     ne: 'इमेल' },
+
+  myNumbers:          { en: 'My numbers',                ne: 'मेरो तथ्याङ्क' },
+  totalReports:       { en: 'Total reports',             ne: 'कुल रिपोर्ट' },
+  upvotesReceived:    { en: 'Upvotes received',          ne: 'प्राप्त अपभोट' },
+
+  myReports:          { en: 'My reports',                ne: 'मेरा रिपोर्टहरू' },
+  seeAllReports:      { en: 'See all {n} reports',       ne: 'सबै {n} रिपोर्ट हेर्नुस्' },
+  noReportsYet:       { en: 'You haven\'t reported any issues yet.',
+                        ne: 'तपाईंले अहिलेसम्म कुनै समस्या रिपोर्ट गर्नुभएको छैन।' },
+  reportNow:          { en: 'Report an issue',           ne: 'समस्या रिपोर्ट गर्नुस्' },
+  anonymousNote:      { en: 'Only you and admins can see this',
+                        ne: 'तपाईं र एडमिनले मात्र यो देख्न सक्छन्' },
+
+  levelTitle:         { en: 'Level',                     ne: 'स्तर' },
+  points:             { en: 'points',                    ne: 'अंक' },
+  pointsToNextLevel:  { en: '{n} points to reach {level}',
+                        ne: '{level} पुग्न {n} अंक चाहिन्छ' },
+  legendComplete:     { en: 'You\'ve reached the top level!',
+                        ne: 'तपाईं सर्वोच्च स्तरमा पुग्नुभयो!' },
+  leaderboardRank:    { en: 'Leaderboard rank: #{n}',    ne: 'लिडरबोर्ड स्थान: #{n}' },
+  levelNewReporter:   { en: 'New Reporter',              ne: 'नयाँ रिपोर्टर' },
+  levelActiveCitizen: { en: 'Active Citizen',            ne: 'सक्रिय नागरिक' },
+  levelRoadWarrior:   { en: 'Road Warrior',              ne: 'सडक योद्धा' },
+  levelCommunityHero: { en: 'Community Hero',            ne: 'सामुदायिक नायक' },
+  levelLegend:        { en: 'Legend',                    ne: 'किंवदन्ती' },
+
+  accountTitle:       { en: 'Account',                   ne: 'खाता' },
+  myReportsLink:      { en: 'My reports',                ne: 'मेरा रिपोर्टहरू' },
+  settingsPassword:   { en: 'Settings and password',     ne: 'सेटिङ र पासवर्ड' },
+  logOut:             { en: 'Log out',                   ne: 'लगआउट' },
 }
 
 /**
