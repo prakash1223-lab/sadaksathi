@@ -3,18 +3,48 @@ import { useNavigate, Link } from 'react-router-dom'
 import { MapContainer, TileLayer, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet.heat'
-import { formatDate } from '../utils/time'
+import {
+  AlertTriangle, CheckCircle2, Clock, FileText, Eye, EyeOff,
+  Download, ChevronLeft, ChevronRight, RefreshCw, MapPin,
+  Users, TrendingUp, Flame
+} from 'lucide-react'
+import { timeAgo } from '../utils/time'
 import { useAuth } from '../context/AuthContext'
-import { getAdminStats, getAdminReports, updateStatus, exportCsv, getHeatmapData } from '../api/admin'
+import {
+  getAdminStats, getAdminReports, updateStatus, exportCsv, getHeatmapData
+} from '../api/admin'
+import { CATEGORIES, LEGACY_TYPE_MAP } from '../constants/categories'
 import { compressPhoto } from '../utils/compressPhoto'
 
-// TODO(color): this page still uses Tailwind green-* classes that mix "brand" and
-// "Fixed/Low-severity status" semantics (lines ~92, 102, 230, 250-252, 393, 398).
-// They were intentionally left unchanged per owner decision. When revisiting,
-// status greens (Fixed, Low severity) must stay (#15803D family) and only true
-// brand usages (primary buttons, upload hover) should move to sadak.brand #C2410C.
+// ── Palette constants ─────────────────────────────────────────────────────────
+const C = {
+  brand:  '#C2410C',
+  ink:    '#111111',
+  bg:     '#FAFAF8',
+  border: '#E4E2DD',
+  tint:   '#F4ECE6',
+  tint2:  '#E4D9CE',
+}
 
-// ── Heat layer component ──────────────────────────────────────────────────────
+// ── Severity display map ───────────────────────────────────────────────────────
+const SEV = {
+  dangerous: { label: 'Dangerous', bg: '#FEF2F2', text: '#8A1C12' },
+  serious:   { label: 'Serious',   bg: '#FFFBEB', text: '#7A5200' },
+  minor:     { label: 'Minor',     bg: '#F9FAFB', text: '#4B5563' },
+  // legacy aliases
+  high:      { label: 'Dangerous', bg: '#FEF2F2', text: '#8A1C12' },
+  medium:    { label: 'Serious',   bg: '#FFFBEB', text: '#7A5200' },
+  low:       { label: 'Minor',     bg: '#F9FAFB', text: '#4B5563' },
+}
+
+// ── Status display map ─────────────────────────────────────────────────────────
+const STA = {
+  pending:     { label: 'Open',        bg: '#FDE7E5', text: '#B42318' },
+  in_progress: { label: 'In progress', bg: '#FFF1CC', text: '#7A5200' },
+  fixed:       { label: 'Fixed',       bg: '#F0FDF4', text: '#15803D' },
+}
+
+// ── Heat layer ────────────────────────────────────────────────────────────────
 function HeatLayer({ points }) {
   const map = useMap()
   const ref = useRef(null)
@@ -23,38 +53,42 @@ function HeatLayer({ points }) {
     ref.current = L.heatLayer(
       points.map(p => [p.lat, p.lng, p.intensity]),
       { radius: 35, blur: 20, maxZoom: 17,
-        gradient: { 0.2:'#00ff00', 0.5:'#ffff00', 0.8:'#ff6600', 1.0:'#ff0000' } }
+        gradient: { 0.2: '#00ff00', 0.5: '#ffff00', 0.8: '#ff6600', 1.0: '#ff0000' } }
     ).addTo(map)
     return () => { if (ref.current) ref.current.remove() }
   }, [points, map])
   return null
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-const SEV_STYLE = {
-  // v2 values
-  dangerous: { bg:'bg-[#FEF2F2]', text:'text-[#8A1C12]', dot:'▲', label:'Dangerous' },
-  serious:   { bg:'bg-[#FFFBEB]', text:'text-[#7A5200]', dot:'●', label:'Serious'   },
-  minor:     { bg:'bg-[#F9FAFB]', text:'text-[#4B5563]', dot:'○', label:'Minor'     },
-  // legacy fallbacks
-  high:      { bg:'bg-[#FEF2F2]', text:'text-[#8A1C12]', dot:'▲', label:'Dangerous' },
-  medium:    { bg:'bg-[#FFFBEB]', text:'text-[#7A5200]', dot:'●', label:'Serious'   },
-  low:       { bg:'bg-[#F9FAFB]', text:'text-[#4B5563]', dot:'○', label:'Minor'     },
-}
-const STA_STYLE = {
-  pending:     { bg:'bg-gray-100',  text:'text-gray-600',  label:'Pending'     },
-  in_progress: { bg:'bg-[#FFF8E1]', text:'text-[#E0A100]', label:'In Progress' },
-  fixed:       { bg:'bg-[#F0FDF4]', text:'text-[#15803D]', label:'Fixed'       },
+// ── Badge ─────────────────────────────────────────────────────────────────────
+function Badge({ bg, text, children }) {
+  return (
+    <span
+      className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold"
+      style={{ background: bg, color: text }}
+    >
+      {children}
+    </span>
+  )
 }
 
-function StatCard({ value, label, sub, color = 'text-[#111111]', icon }) {
+// ── Stat card ─────────────────────────────────────────────────────────────────
+function StatCard({ value, label, color = C.ink, icon: Icon }) {
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3">
-      {icon && <span className="text-2xl">{icon}</span>}
+    <div
+      className="rounded-2xl p-4 flex items-center gap-3"
+      style={{ background: '#fff', border: `1px solid ${C.border}` }}
+    >
+      {Icon && (
+        <span className="shrink-0" style={{ color }}>
+          <Icon size={22} />
+        </span>
+      )}
       <div>
-        <p className={`text-2xl font-extrabold ${color}`}>{value ?? '—'}</p>
-        <p className="text-xs font-semibold text-gray-700 leading-tight">{label}</p>
-        {sub && <p className="text-xs text-gray-400">{sub}</p>}
+        <p className="text-2xl font-extrabold leading-none" style={{ color }}>
+          {value ?? '—'}
+        </p>
+        <p className="text-xs font-semibold text-gray-600 mt-0.5">{label}</p>
       </div>
     </div>
   )
@@ -62,8 +96,8 @@ function StatCard({ value, label, sub, color = 'text-[#111111]', icon }) {
 
 // ── Confirm modal ─────────────────────────────────────────────────────────────
 function ConfirmModal({ report, onConfirm, onCancel }) {
-  const [afterPhoto, setAfterPhoto] = useState(null)
-  const [preview, setPreview] = useState(null)
+  const [afterPhoto, setAfterPhoto]   = useState(null)
+  const [preview, setPreview]         = useState(null)
   const [compressing, setCompressing] = useState(false)
 
   const handleFile = async (e) => {
@@ -78,43 +112,60 @@ function ConfirmModal({ report, onConfirm, onCancel }) {
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full">
-        <p className="text-lg font-bold text-gray-900 mb-2">Confirm road is fixed?</p>
-        <p className="text-sm text-gray-500 mb-1">
+      <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full"
+        style={{ border: `1px solid ${C.border}` }}>
+        <p className="text-lg font-bold mb-1" style={{ color: C.ink }}>Mark as Fixed?</p>
+        <p className="text-sm text-gray-500 mb-4">
           <span className="font-medium text-gray-700">{report.title}</span>
+          <br />
+          <span className="text-xs">This will notify the reporter.</span>
         </p>
-        <p className="text-xs text-gray-400 mb-4">This will mark the report as fixed and notify the reporter.</p>
 
-        {/* Optional after photo */}
         <div className="mb-5">
-          <p className="text-xs font-semibold text-gray-700 mb-2">After photo <span className="font-normal text-gray-400">(optional — show the repair)</span></p>
+          <p className="text-xs font-semibold text-gray-700 mb-2">
+            After photo <span className="font-normal text-gray-400">(optional)</span>
+          </p>
           {compressing ? (
-            <div className="flex items-center gap-2 border border-[#E4E2DD] bg-[#FAFAF8] rounded-xl py-4 px-4">
-              <span className="text-lg animate-pulse">📦</span>
-              <span className="text-xs text-[#4B5563] font-medium">Compressing photo...</span>
+            <div className="flex items-center gap-2 rounded-xl py-4 px-4"
+              style={{ border: `1px solid ${C.border}`, background: C.bg }}>
+              <span className="text-xs text-gray-500 font-medium animate-pulse">Compressing…</span>
             </div>
           ) : preview ? (
-            <div className="relative rounded-xl overflow-hidden border border-gray-200 mb-2" style={{height:120}}>
-              <img src={preview} alt="after" className="w-full h-full object-cover"/>
-              <button onClick={() => { setAfterPhoto(null); setPreview(null) }}
-                className="absolute top-2 right-2 bg-white/80 rounded-full w-6 h-6 flex items-center justify-center text-gray-600 hover:text-red-600 text-xs font-bold">✕</button>
+            <div className="relative rounded-xl overflow-hidden border mb-2"
+              style={{ height: 120, borderColor: C.border }}>
+              <img src={preview} alt="after" className="w-full h-full object-cover" />
+              <button
+                onClick={() => { setAfterPhoto(null); setPreview(null) }}
+                className="absolute top-2 right-2 bg-white/80 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold text-gray-600 hover:text-red-600"
+              >✕</button>
             </div>
           ) : (
-            <label className="flex items-center justify-center gap-2 border-2 border-dashed border-gray-200 rounded-xl py-4 cursor-pointer hover:border-[#C2410C] hover:bg-[#F4ECE6] transition-colors">
-              <span className="text-xl">📸</span>
+            <label
+              className="flex items-center justify-center gap-2 border-2 border-dashed rounded-xl py-4 cursor-pointer transition-colors"
+              style={{ borderColor: C.border }}
+              onMouseEnter={e => e.currentTarget.style.borderColor = C.brand}
+              onMouseLeave={e => e.currentTarget.style.borderColor = C.border}
+            >
               <span className="text-xs text-gray-500 font-medium">Upload after photo</span>
-              <input type="file" accept="image/*" className="hidden" onChange={handleFile}/>
+              <input type="file" accept="image/*" className="hidden" onChange={handleFile} />
             </label>
           )}
         </div>
 
         <div className="flex gap-3">
-          <button onClick={() => onConfirm(afterPhoto)} disabled={compressing}
-            className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors">
-            ✅ Yes, Mark Fixed
+          <button
+            onClick={() => onConfirm(afterPhoto)}
+            disabled={compressing}
+            className="flex-1 font-semibold py-2.5 rounded-xl text-sm transition-colors disabled:opacity-50 text-white"
+            style={{ background: '#15803D' }}
+          >
+            Yes, Mark Fixed
           </button>
-          <button onClick={onCancel}
-            className="flex-1 border border-gray-200 text-gray-600 font-semibold py-2.5 rounded-xl text-sm hover:bg-gray-50 transition-colors">
+          <button
+            onClick={onCancel}
+            className="flex-1 font-semibold py-2.5 rounded-xl text-sm transition-colors"
+            style={{ border: `1px solid ${C.border}`, color: C.ink, background: '#fff' }}
+          >
             Cancel
           </button>
         </div>
@@ -123,29 +174,56 @@ function ConfirmModal({ report, onConfirm, onCancel }) {
   )
 }
 
+// ── Days open helper ──────────────────────────────────────────────────────────
+function daysOpen(created_at) {
+  if (!created_at) return '?'
+  const ms = Date.now() - new Date(created_at.includes('Z') ? created_at : created_at + 'Z')
+  const days = Math.max(0, Math.floor(ms / 86400000))
+  return days === 0 ? 'today' : `${days}d`
+}
+// ── Readable category + subtype label ─────────────────────────────────────────
+function formatCatType(report) {
+  let catKey = report.category
+  let subKey = report.subcategory
+  // Fall back to legacy damage_type mapping
+  if (!catKey && report.damage_type) {
+    const mapped = LEGACY_TYPE_MAP[report.damage_type]
+    if (mapped) { catKey = mapped[0]; subKey = mapped[1] }
+  }
+  if (!catKey) return report.title || '—'
+  const cat = CATEGORIES[catKey]
+  const catLabel = cat?.labelEn || catKey
+  if (!subKey) return catLabel
+  const sub = cat?.subtypes?.find(s => s.key === subKey)
+  const subLabel = sub?.labelEn || subKey
+  return `${catLabel}: ${subLabel}`
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 export default function AdminDashboard() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
-  const [stats,     setStats]     = useState(null)
-  const [reports,   setReports]   = useState([])
+  const [stats,        setStats]        = useState(null)
+  const [reports,      setReports]      = useState([])
   const [reportsError, setReportsError] = useState(null)
-  const [heat,      setHeat]      = useState([])
-  const [loading,   setLoading]   = useState(true)
-  const [updating,  setUpdating]  = useState(null)
-  const [confirm,   setConfirm]   = useState(null)   // report to confirm fix
-  const [exporting, setExporting] = useState(false)
+  const [heat,         setHeat]         = useState([])
+  const [loading,      setLoading]      = useState(true)
+  const [updating,     setUpdating]     = useState(null)
+  const [confirm,      setConfirm]      = useState(null)
+  const [exporting,    setExporting]    = useState(false)
 
   // Filters
-  const [sevFilter,  setSevFilter]  = useState('')
-  const [staFilter,  setStaFilter]  = useState('')
-  const [sortBy,     setSortBy]     = useState('newest')
-  const [search,     setSearch]     = useState('')
-  const [page,       setPage]       = useState(1)
+  const [sevFilter, setSevFilter] = useState('')
+  const [staFilter, setStaFilter] = useState('')
+  const [search,    setSearch]    = useState('')
+  const [page,      setPage]      = useState(1)
+
+  // Phone-number visibility per report
+  const [shownPhones, setShownPhones] = useState({})
 
   const fetchReports = () => {
-    const params = { sort: sortBy, page, limit: 20 }
+    const params = { sort: 'newest', page, limit: 20 }
     if (sevFilter) params.severity = sevFilter
     if (staFilter) params.status   = staFilter
     if (search)    params.search   = search
@@ -169,16 +247,14 @@ export default function AdminDashboard() {
     ]).finally(() => setLoading(false))
   }, [])
 
-  useEffect(() => { fetchReports() }, [sevFilter, staFilter, sortBy, search, page])
+  useEffect(() => { fetchReports() }, [sevFilter, staFilter, search, page])
 
   const doStatusUpdate = async (report, status, afterPhoto = null) => {
     setUpdating(report.id)
     try {
       const res = await updateStatus(report.id, status, afterPhoto)
       setReports(prev => prev.map(r => r.id === report.id ? res.data : r))
-      if (stats) {
-        getAdminStats().then(r => setStats(r.data))
-      }
+      if (stats) getAdminStats().then(r => setStats(r.data))
     } finally {
       setUpdating(null)
       setConfirm(null)
@@ -192,309 +268,407 @@ export default function AdminDashboard() {
       const url = URL.createObjectURL(new Blob([res.data]))
       const a   = document.createElement('a')
       a.href    = url
-      a.download = `sadaksathi_reports_${new Date().toISOString().slice(0,10)}.csv`
+      a.download = `sadaksathi_reports_${new Date().toISOString().slice(0, 10)}.csv`
       a.click()
       URL.revokeObjectURL(url)
     } finally { setExporting(false) }
   }
 
-  // Top 5 critical reports — (severity_score × 2) + upvotes
+  // "Needs attention": top 3 OPEN (pending) reports by severity then upvotes desc
   const sevScore = { dangerous: 3, serious: 2, minor: 1, high: 3, medium: 2, low: 1 }
-  const topProblems = [...reports]
-    .sort((a, b) =>
-      ((sevScore[b.severity] || 0) * 2 + b.upvotes) -
-      ((sevScore[a.severity] || 0) * 2 + a.upvotes)
-    ).slice(0, 5)
+  const needsAttention = [...reports]
+    .filter(r => r.status === 'pending')
+    .sort((a, b) => {
+      const diff = (sevScore[b.severity] || 0) - (sevScore[a.severity] || 0)
+      return diff !== 0 ? diff : b.upvotes - a.upvotes
+    })
+    .slice(0, 3)
 
   if (loading) return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="text-gray-400 text-sm">Loading admin dashboard...</div>
+    <div className="flex items-center justify-center min-h-screen" style={{ background: C.bg }}>
+      <p className="text-sm text-gray-400">Loading…</p>
     </div>
   )
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen" style={{ background: C.bg }}>
       {confirm && (
         <ConfirmModal
           report={confirm}
-          onConfirm={(afterPhoto) => doStatusUpdate(confirm, 'fixed', afterPhoto)}
+          onConfirm={photo => doStatusUpdate(confirm, 'fixed', photo)}
           onCancel={() => setConfirm(null)}
         />
       )}
 
-      {/* ── Admin Navbar ── */}
-      <header className="bg-gray-900 text-white shadow-md">
+      {/* ── Header ── */}
+      <header className="bg-white border-b" style={{ borderColor: C.border }}>
         <div className="max-w-7xl mx-auto px-4 h-12 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="text-lg font-bold">🛣️ SadakSathi</span>
-            <span className="text-gray-400 text-xs hidden sm:inline">|</span>
-            <span className="text-gray-300 text-xs hidden sm:inline font-medium">KMC Admin Dashboard</span>
+          <div className="flex items-center gap-2">
+            <span className="font-extrabold text-sm" style={{ color: C.brand }}>SadakSathi</span>
+            <span className="text-gray-300 hidden sm:inline">|</span>
+            <span className="text-gray-500 text-xs hidden sm:inline">Admin</span>
           </div>
           <div className="flex items-center gap-3 text-xs">
-            <Link to="/map" className="text-gray-400 hover:text-white transition-colors">← Live Map</Link>
-            <span className="text-gray-500">|</span>
-            <span className="text-gray-300">👤 {user?.name}</span>
-            <button onClick={() => { logout(); navigate('/login') }}
-              className="text-gray-400 hover:text-white transition-colors">Logout</button>
+            <Link to="/map" className="text-gray-400 hover:text-gray-700 transition-colors">← Map</Link>
+            <span className="text-gray-300">|</span>
+            <span className="text-gray-500">{user?.name}</span>
+            <button
+              onClick={() => { logout(); navigate('/login') }}
+              className="text-gray-400 hover:text-gray-700 transition-colors"
+            >Logout</button>
           </div>
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+      {/* ── Two-column layout (desktop) / single column (phone) ── */}
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <div className="flex flex-col lg:flex-row gap-6">
 
-        {/* ── SECTION 1: Stats ── */}
-        <div>
-          <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Overview</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <StatCard value={stats?.total_reports}    label="Total Reports"   icon="📋" color="text-[#111111]" />
-            <StatCard value={stats?.pending}          label="Pending"         icon="⏳" color="text-[#E0A100]" />
-            <StatCard value={stats?.in_progress}      label="In Progress"     icon="🔧" color="text-[#E0A100]" />
-            <StatCard value={stats?.fixed}            label="Fixed"           icon="✅" color="text-[#15803D]" />
-            <StatCard value={stats?.total_users}      label="Total Users"     icon="👥" color="text-[#111111]" />
-            <StatCard value={stats?.reports_today}    label="Today's Reports" icon="📅" color="text-[#C2410C]" />
-            <StatCard value={stats?.reports_this_week} label="This Week"      icon="📊" color="text-[#C2410C]" />
-            <StatCard
-              value={stats?.avg_fix_time_days != null ? `${stats.avg_fix_time_days}d` : 'N/A'}
-              label="Avg Fix Time" icon="⏱️" color="text-[#4B5563]"
-            />
-          </div>
+          {/* ════════════════ LEFT / MAIN COLUMN ════════════════ */}
+          <div className="flex-1 min-w-0 space-y-6">
 
-          {/* Severity breakdown */}
-          <div className="grid grid-cols-3 gap-3 mt-3">
-            <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-2xl p-3 text-center">
-              <p className="text-2xl font-extrabold text-[#8A1C12]">{stats?.dangerous_severity ?? stats?.high_severity}</p>
-              <p className="text-xs font-semibold text-[#8A1C12]">▲ Dangerous</p>
-            </div>
-            <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-2xl p-3 text-center">
-              <p className="text-2xl font-extrabold text-[#7A5200]">{stats?.serious_severity ?? stats?.medium_severity}</p>
-              <p className="text-xs font-semibold text-[#7A5200]">● Serious</p>
-            </div>
-            <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-2xl p-3 text-center">
-              <p className="text-2xl font-extrabold text-[#4B5563]">{stats?.minor_severity ?? stats?.low_severity}</p>
-              <p className="text-xs font-semibold text-[#4B5563]">○ Minor</p>
-            </div>
-          </div>
-
-          {stats?.most_affected_area && (
-            <p className="text-xs text-gray-500 mt-2">
-              📍 Most affected area: <span className="font-semibold text-gray-700">{stats.most_affected_area}</span>
-            </p>
-          )}
-        </div>
-
-        {/* ── SECTION 2: Heatmap ── */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="px-5 py-3 border-b border-gray-100">
-            <h2 className="font-bold text-gray-900">📍 Problem Hotspots in Kathmandu</h2>
-            <p className="text-xs text-gray-500 mt-0.5">Concentration of road damage reports</p>
-          </div>
-          <div style={{ height: 400 }}>
-            <MapContainer center={[27.7172, 85.324]} zoom={12}
-              style={{ height: '100%', width: '100%' }}
-              scrollWheelZoom={false} zoomControl={true}>
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            {/* 1. Stat counts row */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <StatCard
+                value={stats?.pending}
+                label="Open"
+                color="#B42318"
+                icon={AlertTriangle}
               />
-              {heat.length > 0 && <HeatLayer points={heat} />}
-            </MapContainer>
-          </div>
-        </div>
+              <StatCard
+                value={stats?.in_progress}
+                label="In progress"
+                color="#7A5200"
+                icon={Clock}
+              />
+              <StatCard
+                value={stats?.fixed}
+                label="Fixed"
+                color="#15803D"
+                icon={CheckCircle2}
+              />
+              <StatCard
+                value={stats?.total_reports}
+                label="All reports"
+                color={C.ink}
+                icon={FileText}
+              />
+            </div>
 
-        {/* ── SECTION 3 + 4 side-by-side on large screens ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* 2. Report list */}
+            <div className="bg-white rounded-2xl overflow-hidden" style={{ border: `1px solid ${C.border}` }}>
 
-          {/* SECTION 3: Reports table — takes 2/3 */}
-          <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            {/* Filter bar */}
-            <div className="px-4 py-3 border-b border-gray-100 flex flex-wrap gap-2 items-center">
-              <h2 className="font-bold text-gray-900 text-sm mr-2">All Reports</h2>
+              {/* Filter + search bar */}
+              <div className="px-4 py-3 border-b flex flex-wrap gap-2 items-center" style={{ borderColor: C.border }}>
+                {/* Status filter tabs */}
+                {[
+                  ['', 'All'],
+                  ['pending', 'Open'],
+                  ['in_progress', 'In progress'],
+                  ['fixed', 'Fixed'],
+                ].map(([v, l]) => (
+                  <button
+                    key={v}
+                    onClick={() => { setStaFilter(v); setPage(1) }}
+                    className="px-3 py-1 rounded-full text-xs font-semibold transition-colors"
+                    style={
+                      staFilter === v
+                        ? { background: C.brand, color: '#fff' }
+                        : { background: C.tint, color: C.ink }
+                    }
+                  >{l}</button>
+                ))}
 
-              {/* Severity filter */}
-              {[['','All'],['dangerous','Dangerous'],['serious','Serious'],['minor','Minor']].map(([v,l]) => (
-                <button key={v} onClick={() => { setSevFilter(v); setPage(1) }}
-                  className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
-                    sevFilter === v ? 'bg-[#C2410C] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}>
-                  {l}
-                </button>
-              ))}
+                <div className="w-px h-4 bg-gray-200 mx-0.5 hidden sm:block" />
 
-              <div className="w-px h-4 bg-gray-200 mx-1" />
-
-              {/* Status filter */}
-              {[['','All'],['pending','Pending'],['in_progress','Working'],['fixed','Fixed']].map(([v,l]) => (
-                <button key={v} onClick={() => { setStaFilter(v); setPage(1) }}
-                  className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
-                    staFilter === v ? 'bg-[#111111] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}>
-                  {l}
-                </button>
-              ))}
-
-              <div className="ml-auto flex items-center gap-2">
-                {/* Search */}
-                <input value={search} onChange={e => { setSearch(e.target.value); setPage(1) }}
-                  placeholder="Search location…"
-                  className="border border-[#E4E2DD] rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#C2410C] w-36" />
-
-                {/* Sort */}
-                <select value={sortBy} onChange={e => setSortBy(e.target.value)}
-                  className="border border-[#E4E2DD] rounded-xl px-2 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#C2410C]">
-                  <option value="newest">Newest</option>
-                  <option value="oldest">Oldest</option>
-                  <option value="most_upvoted">Most Upvoted</option>
-                  <option value="highest_severity">Highest Severity</option>
+                {/* Severity dropdown */}
+                <select
+                  value={sevFilter}
+                  onChange={e => { setSevFilter(e.target.value); setPage(1) }}
+                  className="border rounded-xl px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2"
+                  style={{ borderColor: C.border, focusRingColor: C.brand }}
+                >
+                  <option value="">All severities</option>
+                  <option value="dangerous">Dangerous</option>
+                  <option value="serious">Serious</option>
+                  <option value="minor">Minor</option>
                 </select>
 
-                {/* Export */}
-                <button onClick={handleExport} disabled={exporting}
-                  className="flex items-center gap-1 bg-gray-800 hover:bg-gray-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors disabled:opacity-60">
-                  {exporting ? '⏳' : '📥'} CSV
+                {/* Search */}
+                <input
+                  value={search}
+                  onChange={e => { setSearch(e.target.value); setPage(1) }}
+                  placeholder="Search…"
+                  className="border rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 w-32"
+                  style={{ borderColor: C.border }}
+                />
+
+                {/* CSV Export */}
+                <button
+                  onClick={handleExport}
+                  disabled={exporting}
+                  className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors disabled:opacity-60 text-white"
+                  style={{ background: C.ink }}
+                >
+                  <Download size={13} />
+                  {exporting ? 'Exporting…' : 'CSV'}
                 </button>
               </div>
-            </div>
 
-            {/* Table */}
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm min-w-[700px]">
-                <thead className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
-                  <tr>
-                    <th className="px-3 py-2.5 text-left">#</th>
-                    <th className="px-3 py-2.5 text-left">Title / Location</th>
-                    <th className="px-3 py-2.5 text-left">⚠️</th>
-                    <th className="px-3 py-2.5 text-left">Status</th>
-                    <th className="px-3 py-2.5 text-left">👍</th>
-                    <th className="px-3 py-2.5 text-left">Reporter</th>
-                    <th className="px-3 py-2.5 text-left">Date</th>
-                    <th className="px-3 py-2.5 text-left">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-50">
-                  {reports.map(r => {
-                    const sev = SEV_STYLE[r.severity] || SEV_STYLE.medium
-                    const sta = STA_STYLE[r.status]   || STA_STYLE.pending
-                    const busy = updating === r.id
-                    return (
-                      <tr key={r.id} className="hover:bg-gray-50">
-                        <td className="px-3 py-2.5 text-gray-400 text-xs">{r.id}</td>
-                        <td className="px-3 py-2.5">
-                          <Link to={`/reports/${r.id}`} className="font-medium text-[#111111] hover:text-[#C2410C] text-xs line-clamp-1">
-                            {r.title}
-                          </Link>
-                          {r.address && <p className="text-xs text-gray-400 truncate max-w-[160px]">{r.address}</p>}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${sev.bg} ${sev.text}`}>
-                            {sev.dot}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize ${sta.bg} ${sta.text}`}>
-                            {sta.label}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2.5 text-gray-600 text-xs">{r.upvotes}</td>
-                        <td className="px-3 py-2.5">
-                          <p className="text-xs text-gray-700 font-medium">{r.reporter?.name}</p>
-                          <p className="text-xs text-gray-400">{r.reporter?.phone}</p>
-                        </td>
-                        <td className="px-3 py-2.5 text-gray-400 text-xs whitespace-nowrap">
-                          {formatDate(r.created_at)}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <div className="flex items-center gap-1">
-                            {r.status === 'pending' && (
-                              <button onClick={() => doStatusUpdate(r, 'in_progress')} disabled={busy}
-                                className="text-xs bg-yellow-100 hover:bg-yellow-200 text-yellow-700 font-semibold px-2 py-1 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap">
-                                🔧 Start
-                              </button>
-                            )}
-                            {r.status === 'in_progress' && (
-                              <button onClick={() => setConfirm(r)} disabled={busy}
-                                className="text-xs bg-green-100 hover:bg-green-200 text-green-700 font-semibold px-2 py-1 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap">
-                                ✅ Fixed
-                              </button>
-                            )}
-                            {r.status === 'fixed' && (
-                              <span className="text-xs text-green-600 font-semibold">✅</span>
-                            )}
-                            <a href={`/map`} className="text-xs text-gray-400 hover:text-red-600 px-1 py-1 transition-colors" title="View on map">
-                              🗺️
-                            </a>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+              {/* Error state */}
               {reportsError ? (
                 <div className="text-center py-10">
-                  <p className="text-sm font-semibold text-red-600">⚠️ {reportsError}</p>
-                  <button onClick={fetchReports}
-                    className="mt-3 text-xs bg-gray-800 hover:bg-gray-700 text-white font-semibold px-4 py-1.5 rounded-lg transition-colors">
-                    Retry
+                  <p className="text-sm font-semibold" style={{ color: '#B42318' }}>{reportsError}</p>
+                  <button
+                    onClick={fetchReports}
+                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-1.5 rounded-xl transition-colors text-white"
+                    style={{ background: C.ink }}
+                  >
+                    <RefreshCw size={12} /> Retry
                   </button>
                 </div>
-              ) : reports.length === 0 && (
-                <div className="text-center py-10 text-gray-400 text-sm">No reports match your filters</div>
-              )}
-            </div>
+              ) : reports.length === 0 ? (
+                <div className="text-center py-10 text-gray-400 text-sm">
+                  No reports match your filters
+                </div>
+              ) : (
+                <div className="divide-y" style={{ borderColor: C.border }}>
+                  {reports.map(r => {
+                    const sev  = SEV[r.severity] || SEV.minor
+                    const sta  = STA[r.status]   || STA.pending
+                    const busy = updating === r.id
+                    const catType = formatCatType(r)
+                    const area = r.area_name || r.address || ''
 
-            {/* Pagination */}
-            <div className="px-4 py-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-              <span>{reports.length} reports shown</span>
-              <div className="flex gap-2">
-                <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-                  className="px-3 py-1 border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-40 transition-colors">
-                  ← Prev
-                </button>
-                <span className="px-3 py-1">Page {page}</span>
-                <button onClick={() => setPage(p => p + 1)} disabled={reports.length < 20}
-                  className="px-3 py-1 border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-40 transition-colors">
-                  Next →
-                </button>
+                    return (
+                      <div key={r.id} className="flex gap-3 px-4 py-3 items-start hover:bg-[#FAFAF8]">
+                        {/* Thumbnail */}
+                        <div
+                          className="shrink-0 rounded-lg overflow-hidden bg-gray-100"
+                          style={{ width: 56, height: 56 }}
+                        >
+                          {r.photo_url ? (
+                            <img src={r.photo_url} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-gray-300">
+                              <FileText size={20} />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Body */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+                            <span className="text-xs font-semibold"
+                              style={{ color: C.ink }}>
+                              {catType}
+                            </span>
+                            {r.is_anonymous && (
+                              <span className="text-xs px-1.5 py-0.5 rounded-full font-medium"
+                                style={{ background: C.tint2, color: '#6B4F3A' }}>
+                                Anonymous
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-500 mb-1">
+                            {area && <span>{area}</span>}
+                            {area && <span>·</span>}
+                            <span>{timeAgo(r.created_at)}</span>
+                            <span>·</span>
+                            <span className="text-gray-400">#{r.id}</span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge bg={sta.bg} text={sta.text}>{sta.label}</Badge>
+                            <Badge bg={sev.bg} text={sev.text}>{sev.label}</Badge>
+                          </div>
+
+                          {/* Reporter */}
+                          <div className="mt-1 text-xs text-gray-500 flex items-center gap-2">
+                            {r.reporter?.name && (
+                              <span className="font-medium text-gray-700">{r.reporter.name}</span>
+                            )}
+                            {r.reporter?.phone && (
+                              shownPhones[r.id] ? (
+                                <span className="flex items-center gap-1">
+                                  {r.reporter.phone}
+                                  <button
+                                    onClick={() => setShownPhones(prev => ({ ...prev, [r.id]: false }))}
+                                    className="text-gray-400 hover:text-gray-600"
+                                    title="Hide phone"
+                                  ><EyeOff size={12} /></button>
+                                </span>
+                              ) : (
+                                <button
+                                  onClick={() => setShownPhones(prev => ({ ...prev, [r.id]: true }))}
+                                  className="flex items-center gap-1 text-gray-400 hover:text-gray-700 transition-colors"
+                                >
+                                  <Eye size={12} /> Show phone
+                                </button>
+                              )
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="shrink-0 flex flex-col gap-1 items-end">
+                          {(r.status === 'pending') && (
+                            <button
+                              onClick={() => doStatusUpdate(r, 'in_progress')}
+                              disabled={busy}
+                              className="text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
+                              style={{ background: '#FFF1CC', color: '#7A5200' }}
+                            >Start work</button>
+                          )}
+                          {r.status === 'in_progress' && (
+                            <button
+                              onClick={() => setConfirm(r)}
+                              disabled={busy}
+                              className="text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
+                              style={{ background: '#F0FDF4', color: '#15803D' }}
+                            >Mark fixed</button>
+                          )}
+                          <Link
+                            to={`/reports/${r.id}`}
+                            className="text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap"
+                            style={{ background: C.tint, color: C.brand }}
+                          >View</Link>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+
+              {/* Pagination */}
+              <div
+                className="px-4 py-3 border-t flex items-center justify-between text-xs text-gray-500"
+                style={{ borderColor: C.border }}
+              >
+                <span>{reports.length} shown</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                    disabled={page === 1}
+                    className="flex items-center gap-1 px-3 py-1 rounded-lg border transition-colors disabled:opacity-40"
+                    style={{ borderColor: C.border }}
+                  ><ChevronLeft size={13} /> Previous</button>
+                  <span>Page {page}</span>
+                  <button
+                    onClick={() => setPage(p => p + 1)}
+                    disabled={reports.length < 20}
+                    className="flex items-center gap-1 px-3 py-1 rounded-lg border transition-colors disabled:opacity-40"
+                    style={{ borderColor: C.border }}
+                  >Next <ChevronRight size={13} /></button>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* SECTION 4: Top Problems — takes 1/3 */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-3 border-b border-gray-100">
-              <h2 className="font-bold text-gray-900 text-sm">🚨 Most Critical Roads</h2>
-              <p className="text-xs text-gray-500 mt-0.5">Ranked by severity × 2 + upvotes</p>
-            </div>
-            <div className="divide-y divide-gray-50">
-              {topProblems.length === 0 && (
-                <p className="text-center py-8 text-sm text-gray-400">No reports yet</p>
-              )}
-              {topProblems.map((r, i) => {
-                const sev  = SEV_STYLE[r.severity] || SEV_STYLE.medium
-                const score = (sevScore[r.severity] || 0) * 2 + r.upvotes
-                return (
-                  <Link key={r.id} to={`/reports/${r.id}`} className="block px-5 py-3 hover:bg-gray-50 transition-colors">
-                    <div className="flex items-start gap-3">
-                      <span className="text-lg font-black text-gray-300 w-6 shrink-0">#{i + 1}</span>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5 mb-0.5">
-                          <span className="text-sm">{sev.dot}</span>
-                          <p className="font-semibold text-gray-900 text-xs leading-snug truncate">{r.title}</p>
-                        </div>
-                        {r.address && <p className="text-xs text-gray-400 truncate">{r.address}</p>}
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-xs text-gray-500">👍 {r.upvotes} upvotes</span>
-                          <span className="text-xs font-semibold text-purple-600">Score: {score}</span>
+          {/* ════════════════ RIGHT / SIDEBAR COLUMN ════════════════ */}
+          <div className="w-full lg:w-72 shrink-0 space-y-5">
+
+            {/* 3. Needs attention */}
+            <div className="bg-white rounded-2xl overflow-hidden" style={{ border: `1px solid ${C.border}` }}>
+              <div className="px-4 py-3 border-b" style={{ borderColor: C.border }}>
+                <h2 className="font-bold text-sm flex items-center gap-1.5" style={{ color: C.ink }}>
+                  <Flame size={15} style={{ color: C.brand }} /> Needs attention
+                </h2>
+                <p className="text-xs text-gray-400 mt-0.5">Top 3 open by severity then upvotes</p>
+              </div>
+              <div className="divide-y" style={{ borderColor: C.border }}>
+                {needsAttention.length === 0 ? (
+                  <p className="text-center py-6 text-sm text-gray-400">No open reports</p>
+                ) : needsAttention.map((r, i) => {
+                  const sev = SEV[r.severity] || SEV.minor
+                  const catType = formatCatType(r)
+                  return (
+                    <Link
+                      key={r.id}
+                      to={`/reports/${r.id}`}
+                      className="block px-4 py-3 hover:bg-[#FAFAF8] transition-colors"
+                    >
+                      <div className="flex items-start gap-2">
+                        <span className="text-xs font-black text-gray-300 w-5 shrink-0 mt-0.5">#{i + 1}</span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold truncate" style={{ color: C.ink }}>
+                            {catType}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <Badge bg={sev.bg} text={sev.text}>{sev.label}</Badge>
+                            <span className="text-xs text-gray-400">
+                              {r.upvotes} upvote{r.upvotes !== 1 ? 's' : ''}
+                            </span>
+                            <span className="text-xs text-gray-400">
+                              {daysOpen(r.created_at) === 'today' ? 'today' : `${daysOpen(r.created_at)} open`}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </Link>
-                )
-              })}
+                    </Link>
+                  )
+                })}
+              </div>
             </div>
-          </div>
 
+            {/* 4. Hotspots heatmap */}
+            <div className="bg-white rounded-2xl overflow-hidden" style={{ border: `1px solid ${C.border}` }}>
+              <div className="px-4 py-3 border-b" style={{ borderColor: C.border }}>
+                <h2 className="font-bold text-sm flex items-center gap-1.5" style={{ color: C.ink }}>
+                  <MapPin size={15} style={{ color: C.brand }} /> Hotspots
+                </h2>
+              </div>
+              <div style={{ height: 220 }}>
+                <MapContainer
+                  center={[27.7172, 85.324]}
+                  zoom={12}
+                  style={{ height: '100%', width: '100%' }}
+                  scrollWheelZoom={false}
+                  zoomControl={true}
+                >
+                  <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+                  {heat.length > 0 && <HeatLayer points={heat} />}
+                </MapContainer>
+              </div>
+            </div>
+
+            {/* 5. Stats row */}
+            <div
+              className="rounded-2xl px-4 py-3 flex items-center justify-around gap-3"
+              style={{ background: C.tint, border: `1px solid ${C.tint2}` }}
+            >
+              <div className="flex items-center gap-2">
+                <Users size={16} style={{ color: C.brand }} />
+                <div>
+                  <p className="text-lg font-extrabold leading-none" style={{ color: C.ink }}>
+                    {stats?.total_users ?? '—'}
+                  </p>
+                  <p className="text-xs text-gray-500">Users</p>
+                </div>
+              </div>
+              <div className="w-px h-8 bg-[#E4D9CE]" />
+              <div className="flex items-center gap-2">
+                <TrendingUp size={16} style={{ color: C.brand }} />
+                <div>
+                  <p className="text-lg font-extrabold leading-none" style={{ color: C.ink }}>
+                    {stats?.reports_this_week ?? '—'}
+                  </p>
+                  <p className="text-xs text-gray-500">This week</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
         </div>
+
+        {/* Disclaimer footer */}
+        <p className="text-center text-xs text-gray-400 mt-8 pb-4">
+          SadakSathi is run by citizens. It is not an official government system.
+        </p>
       </div>
     </div>
   )

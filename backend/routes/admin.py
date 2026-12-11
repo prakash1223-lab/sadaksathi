@@ -33,15 +33,19 @@ class AdminReportOut(BaseModel):
     title: str
     description: Optional[str]
     address: Optional[str]
+    area_name: Optional[str]
     latitude: float
     longitude: float
     severity: str  # str not SeverityEnum: v2 reports store 'minor'/'serious'/'dangerous'; old store 'high'/'medium'/'low'
     status: StatusEnum
+    category: Optional[str]
+    subcategory: Optional[str]
     damage_type: Optional[str]
     ai_confidence: Optional[float]
     photo_url: Optional[str]
     after_photo_url: Optional[str]
     upvotes: int
+    is_anonymous: Optional[bool]
     reporter: ReporterMin
     created_at: datetime
     updated_at: datetime
@@ -185,6 +189,18 @@ def admin_reports(
     return q.offset((page - 1) * limit).limit(limit).all()
 
 
+@router.get("/reports/{report_id}", response_model=AdminReportOut)
+def admin_report_detail(
+    report_id: int,
+    admin=Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    report = db.query(Report).filter(Report.id == report_id).first()
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    return report
+
+
 @router.patch("/reports/{report_id}/status", response_model=AdminReportOut)
 def update_report_status(
     report_id: int,
@@ -197,38 +213,35 @@ def update_report_status(
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
 
+    # Save after/fixed photo if provided; do this BEFORE updating status so a
+    # failed upload aborts the whole request and leaves the status unchanged.
+    if after_photo and after_photo.filename:
+        try:
+            contents = after_photo.file.read()
+            # process_photo: orient, strip EXIF, resize ≤1280px, clean JPEG.
+            # Raises HTTP 400 if the file is not a valid image.
+            photo_bytes = process_photo(contents)
+            # upload_photo is a plain synchronous function — call it directly.
+            report.after_photo_url = upload_photo(photo_bytes, "image/jpeg")
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Photo upload failed: {e}")
+
     report.status = status
     if status == StatusEnum.fixed and report.fixed_at is None:
         report.fixed_at = datetime.now(timezone.utc)
 
-    # Save after/fixed photo if provided
-    if after_photo and after_photo.filename:
-        try:
-            from fastapi.concurrency import run_in_threadpool
-
-            contents = after_photo.file.read()
-            # process_photo: orient, strip EXIF, resize ≤1600px, clean JPEG
-            # Raises HTTP 400 if the file is not a valid image.
-            photo_bytes = process_photo(contents)
-
-            import asyncio
-            loop = asyncio.get_event_loop()
-            report.after_photo_url = loop.run_until_complete(
-                run_in_threadpool(upload_photo, photo_bytes, "image/jpeg")
-            )
-        except Exception as e:
-            print(f"[AfterPhoto] Upload error (non-fatal): {e}")
-
     # Create notification for reporter
-    loc = report.address or f"{report.latitude:.4f}, {report.longitude:.4f}"
+    place = report.area_name or report.address or f"{report.latitude:.4f}, {report.longitude:.4f}"
     if status == StatusEnum.in_progress:
         create_notification(db, report.reporter_id, report.id,
             "status_in_progress",
-            f"🔧 Good news! Municipality is working on the road you reported on {loc}")
+            f"Your report at {place} is now In progress.")
     elif status == StatusEnum.fixed:
         create_notification(db, report.reporter_id, report.id,
             "status_fixed",
-            f"✅ Great news! The road you reported on {loc} has been fixed! Thank you 🙏")
+            f"Your report at {place} is marked Fixed.")
 
     db.commit()
     db.refresh(report)
