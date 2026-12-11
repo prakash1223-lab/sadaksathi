@@ -4,6 +4,7 @@ import { Search } from 'lucide-react'
 import { getExploreReports } from '../api/explore'
 import { upvoteReport } from '../api/reports'
 import { useAuth } from '../context/AuthContext'
+import { useSettings } from '../context/SettingsContext'
 import { t } from '../i18n'
 import ExploreCard from '../components/explore/ExploreCard'
 import WeeklyStats from '../components/explore/WeeklyStats'
@@ -20,7 +21,7 @@ const CATEGORIES = [
 ]
 
 export default function Explore() {
-  const lang = 'en' // or from user context if available
+  const { lang } = useSettings()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const { isLoggedIn, user } = useAuth()
@@ -36,6 +37,7 @@ export default function Explore() {
   const [hasMore, setHasMore] = useState(false)
   const [geoPos, setGeoPos] = useState(null)
   const [geoDenied, setGeoDenied] = useState(false)
+  const [geoLoading, setGeoLoading] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
 
   // Reset and re-fetch when tab/category/q changes
@@ -45,15 +47,23 @@ export default function Explore() {
     setError(null)
     setHasMore(false)
     if (tab === 'nearby' && !geoPos && !geoDenied) {
+      setGeoLoading(true)
       navigator.geolocation.getCurrentPosition(
-        (pos) => setGeoPos({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-        () => setGeoDenied(true)
+        (pos) => {
+          setGeoPos({
+            lat: parseFloat(pos.coords.latitude.toFixed(3)),
+            lng: parseFloat(pos.coords.longitude.toFixed(3)),
+          })
+          setGeoLoading(false)
+        },
+        () => { setGeoDenied(true); setGeoLoading(false) }
       )
     }
   }, [tab, category, q]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchReports = useCallback(async (currentSkip, append) => {
     if (tab === 'nearby' && !geoPos) return
+    if (tab === 'nearby' && geoDenied) return
     if (append) setLoadingMore(true)
     else setLoading(true)
     setError(null)
@@ -194,6 +204,11 @@ export default function Explore() {
             </div>
           )}
 
+          {/* Nearby — waiting for location */}
+          {tab === 'nearby' && geoLoading && !geoDenied && (
+            <div className="text-center py-12 text-[#4B5563] text-sm">{t('loading', lang)}</div>
+          )}
+
           {/* Feed */}
           {loading && !loadingMore && (
             <div className="text-center py-12 text-[#4B5563] text-sm">{t('loading', lang)}</div>
@@ -207,7 +222,7 @@ export default function Explore() {
               </button>
             </div>
           )}
-          {!loading && !error && reports.length === 0 && (
+          {!loading && !error && reports.length === 0 && !(tab === 'nearby' && (geoDenied || geoLoading)) && (
             <div className="text-center py-12 text-[#4B5563] text-sm">
               {t('noReportsExplore', lang)}
             </div>

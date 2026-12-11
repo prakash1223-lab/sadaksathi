@@ -4,19 +4,19 @@ import { useAuth } from '../../context/AuthContext'
 import { t } from '../../i18n'
 import { timeAgo } from '../../utils/time'
 
-// Map category keys to display labels
+// Map category keys to display labels (English and Nepali)
 const CAT_LABELS = {
-  roads: 'Roads',
-  streetlights_property: 'Streetlights',
-  public_safety: 'Safety',
-  garbage: 'Garbage',
-  environment: 'Environment',
+  roads:                 { en: 'Roads',        ne: 'सडक' },
+  streetlights_property: { en: 'Streetlights', ne: 'सडकबत्ती' },
+  public_safety:         { en: 'Safety',       ne: 'सुरक्षा' },
+  garbage:               { en: 'Garbage',      ne: 'फोहोर' },
+  environment:           { en: 'Environment',  ne: 'वातावरण' },
 }
 
 const STATUS_STYLES = {
-  pending:     { label: 'Open',        cls: 'text-[#B42318] bg-[#FDE7E5]' },
-  in_progress: { label: 'In progress', cls: 'text-[#7A5200] bg-[#FFF1CC]' },
-  fixed:       { label: 'Fixed',       cls: 'text-[#15803D] bg-[#F0FDF4]' },
+  pending:     { en: 'Open',        ne: 'खुला',       cls: 'text-[#B42318] bg-[#FDE7E5]' },
+  in_progress: { en: 'In progress', ne: 'प्रक्रियामा', cls: 'text-[#7A5200] bg-[#FFF1CC]' },
+  fixed:       { en: 'Fixed',       ne: 'समाधान',     cls: 'text-[#15803D] bg-[#F0FDF4]' },
 }
 
 function initials(name = '') {
@@ -35,9 +35,13 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
   const { isLoggedIn, user } = useAuth()
 
   const status = STATUS_STYLES[report.status] || STATUS_STYLES.pending
-  const categoryLabel = report.category
-    ? (CAT_LABELS[report.category] || report.category)
-    : (report.damage_type ? 'Roads' : null)
+  const catEntry = report.category ? CAT_LABELS[report.category] : null
+  const categoryLabel = catEntry
+    ? (catEntry[lang] || catEntry.en)
+    : (report.damage_type ? (lang === 'ne' ? 'सडक' : 'Roads') : null)
+
+  // Show Nepali area name when available and language is Nepali
+  const areaDisplay = (lang === 'ne' && report.area_name_ne) ? report.area_name_ne : report.area_name
 
   const isOwn = user && user.id === report.reporter_id
   const upvoteDisabled = isOwn || report.has_upvoted
@@ -101,14 +105,14 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
             </span>
             <span className="text-xs text-[#4B5563]">{timeAgo(report.created_at, lang)}</span>
           </div>
-          {report.area_name && (
-            <p className="text-xs text-[#4B5563] truncate">{report.area_name}</p>
+          {areaDisplay && (
+            <p className="text-xs text-[#4B5563] truncate">{areaDisplay}</p>
           )}
         </div>
 
         {/* Status pill */}
         <span className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ${status.cls}`}>
-          {status.label}
+          {status[lang] || status.en}
         </span>
       </div>
 
@@ -129,9 +133,9 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
             loading="lazy"
             onError={(e) => { e.currentTarget.parentElement.style.display = 'none' }}
           />
-          {report.area_name && (
+          {areaDisplay && (
             <span className="absolute bottom-2 left-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full">
-              {report.area_name}
+              {areaDisplay}
             </span>
           )}
         </div>

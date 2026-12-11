@@ -46,3 +46,4 @@ npm-debug.log*
 
 # Agent/AI generated reports — not for version control
 frontend/src/agents/
+.agents/
