@@ -10,7 +10,7 @@
 export default function WizardLayout({ children, header, footer, mapSlot, gpsWarning }) {
   return (
     <div className="min-h-screen bg-sadak-bg md:flex md:flex-col">
-      <div className="md:max-w-[640px] md:mx-auto md:w-full md:mt-8 md:mb-8 flex flex-col min-h-screen md:min-h-0 md:bg-white md:rounded-3xl md:border md:border-sadak-card md:shadow-lg md:overflow-hidden">
+      <div className="md:max-w-[640px] md:mx-auto md:w-full md:mt-8 md:mb-8 flex flex-col min-h-screen md:min-h-0 md:bg-sadak-card md:rounded-3xl md:border md:border-sadak-border md:shadow-lg md:overflow-hidden">
         {header}
 
         {mapSlot && (
@@ -31,7 +31,7 @@ export default function WizardLayout({ children, header, footer, mapSlot, gpsWar
 
         {footer && (
           <div
-            className="fixed bottom-0 left-0 right-0 z-20 bg-sadak-bg border-t border-sadak-card px-4 py-3 md:static md:bottom-auto md:bg-white md:px-6 md:py-4 md:border-t md:border-sadak-card"
+            className="fixed bottom-0 left-0 right-0 z-20 bg-sadak-bg border-t border-sadak-border px-4 py-3 md:static md:bottom-auto md:bg-sadak-card md:px-6 md:py-4 md:border-t md:border-sadak-border"
             style={{ '--footer-h': '80px' }}
           >
             {footer}

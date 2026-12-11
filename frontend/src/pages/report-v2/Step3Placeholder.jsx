@@ -16,7 +16,7 @@ export default function Step3Placeholder() {
       style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
     >
       {/* Custom header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-sadak-card">
+      <header className="sticky top-0 z-30 bg-sadak-card/95 backdrop-blur border-b border-sadak-border">
         <div className="relative flex items-center justify-between px-4 py-3 min-h-[44px]">
           <button
             onClick={() => navigate('/report/new/details')}
@@ -35,7 +35,7 @@ export default function Step3Placeholder() {
           {[1, 2, 3, 4].map((s) => (
             <div
               key={s}
-              className={`h-1.5 flex-1 rounded-full ${s <= 3 ? 'bg-sadak-green' : 'bg-sadak-card'}`}
+              className={`h-1.5 flex-1 rounded-full ${s <= 3 ? 'bg-sadak-brand' : 'bg-sadak-border'}`}
             />
           ))}
         </div>

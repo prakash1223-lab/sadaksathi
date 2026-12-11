@@ -16,7 +16,7 @@ import WizardProgressBar from '../../components/wizard/WizardProgressBar'
  */
 export default function WizardHeader({ step, title, onClose, onBack, ariaLabel }) {
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-sadak-card">
+    <header className="sticky top-0 z-30 bg-sadak-card/95 backdrop-blur border-b border-sadak-border">
       <div className="flex items-center px-4 py-3 min-h-[44px] gap-1">
         {/* Left: back arrow or spacer */}
         {onBack ? (

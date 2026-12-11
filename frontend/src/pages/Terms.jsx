@@ -5,7 +5,7 @@ export default function Terms() {
   return (
     <div className="min-h-screen bg-sadak-bg font-['Plus_Jakarta_Sans'] text-sadak-ink">
       {/* Header */}
-      <header className="border-b border-sadak-border bg-white sticky top-0 z-10">
+      <header className="border-b border-sadak-border bg-sadak-card sticky top-0 z-10">
         <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
             <span className="w-8 h-8 rounded-lg bg-sadak-brand flex items-center justify-center">

@@ -10,7 +10,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ChevronLeft, ChevronRight, Lock, Check,
-  AlertTriangle, User as UserIcon,
+  AlertTriangle, User as UserIcon, Sun, Moon, Monitor,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
@@ -33,6 +33,7 @@ const I18N = {
   privacy:             { en: 'Privacy',               ne: 'गोपनीयता' },
   notifications:       { en: 'Notifications',         ne: 'सूचनाहरू' },
   mydata:              { en: 'My data',               ne: 'मेरो डेटा' },
+  appearance:          { en: 'Appearance',            ne: 'रूप' },
   account:             { en: 'Account',               ne: 'खाता' },
   about:               { en: 'About',                 ne: 'बारेमा' },
   profileSub:          { en: 'Your name and contact details.',
@@ -43,6 +44,8 @@ const I18N = {
                          ne: 'आफ्नै रिपोर्टका अपडेटहरू।' },
   mydataSub:           { en: 'What you have contributed so far.',
                          ne: 'अहिलेसम्म तपाईंले योगदान गर्नुभएको।' },
+  appearanceSub:       { en: 'Light or dark mode.',
+                         ne: 'उज्यालो वा अँध्यारो थिम।' },
   accountSub:          { en: 'Language and sign-in.',
                          ne: 'भाषा र साइन-इन।' },
   aboutSub:            { en: 'App info and legal links.',
@@ -84,6 +87,9 @@ const I18N = {
   fixed:               { en: 'Fixed',                 ne: 'ठीक गरिएका' },
   english:             { en: 'English',               ne: 'English' },
   nepali:              { en: 'नेपाली',                ne: 'नेपाली' },
+  themeLight:          { en: 'Light',                 ne: 'उज्यालो' },
+  themeDark:           { en: 'Dark',                  ne: 'अँध्यारो' },
+  themeSystem:         { en: 'System',                ne: 'प्रणाली' },
   changePassword:      { en: 'Change password',       ne: 'पासवर्ड परिवर्तन गर्नुस्' },
   currentPwd:          { en: 'Current password',      ne: 'हालको पासवर्ड' },
   newPwd:              { en: 'New password',           ne: 'नयाँ पासवर्ड' },
@@ -132,7 +138,7 @@ function isValidEmail(v) {
 function SavedPill({ visible }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 text-[#C2410C] bg-[#F4ECE6] text-sm font-medium px-2.5 py-0.5 rounded-full transition-opacity duration-300 ${
+      className={`inline-flex items-center gap-1 text-sadak-brand bg-sadak-tint text-sm font-medium px-2.5 py-0.5 rounded-full transition-opacity duration-300 ${
         visible ? 'opacity-100' : 'opacity-0 pointer-events-none'
       }`}
       aria-live="polite"
@@ -147,16 +153,16 @@ function SavedPill({ visible }) {
 function Toggle({ value, onChange, label, helper, id }) {
   const handleClick = () => onChange(!value)
   return (
-    <div className="flex items-start justify-between py-4 border-b border-[#E4E2DD] last:border-0 gap-4">
+    <div className="flex items-start justify-between py-4 border-b border-sadak-border last:border-0 gap-4">
       <div className="flex-1 min-w-0">
         <label
           htmlFor={id}
-          className="block text-[15px] font-semibold text-[#111111] cursor-pointer"
+          className="block text-[15px] font-semibold text-sadak-text cursor-pointer"
         >
           {label}
         </label>
         {helper && (
-          <p className="text-sm text-[#4B5563] mt-0.5 leading-relaxed">{helper}</p>
+          <p className="text-sm text-sadak-muted mt-0.5 leading-relaxed">{helper}</p>
         )}
       </div>
       <button
@@ -165,8 +171,8 @@ function Toggle({ value, onChange, label, helper, id }) {
         aria-checked={value}
         onClick={handleClick}
         className={`relative shrink-0 w-11 h-6 rounded-full transition-colors duration-200 mt-0.5
-          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] focus-visible:ring-offset-2
-          ${value ? 'bg-[#C2410C]' : 'bg-[#E4E2DD]'}`}
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand focus-visible:ring-offset-2
+          ${value ? 'bg-sadak-brand' : 'bg-sadak-border'}`}
         style={{ minHeight: 44, minWidth: 44 }}
       >
         <span
@@ -184,15 +190,15 @@ function Card({ id, title, titleNe, subtitle, subtitleNe, children, lang, border
   return (
     <div
       id={id}
-      className={`bg-white rounded-2xl border shadow-sm overflow-hidden mb-4 scroll-mt-20 ${
-        border || 'border-[#E4E2DD]'
+      className={`bg-sadak-card rounded-2xl border shadow-sm overflow-hidden mb-4 scroll-mt-20 ${
+        border || 'border-sadak-border'
       } ${className}`}
     >
       {title && (
-        <div className="px-6 py-4 border-b border-[#E4E2DD]">
-          <p className="font-bold text-[#111111] text-base">{t(title, titleNe || title)}</p>
+        <div className="px-6 py-4 border-b border-sadak-border">
+          <p className="font-bold text-sadak-text text-base">{t(title, titleNe || title)}</p>
           {subtitle && (
-            <p className="text-sm text-[#4B5563] mt-0.5 leading-relaxed">
+            <p className="text-sm text-sadak-muted mt-0.5 leading-relaxed">
               {t(subtitle, subtitleNe || subtitle)}
             </p>
           )}
@@ -210,17 +216,17 @@ function Field({ label, helper, error, children, htmlFor, className = '' }) {
       {label && (
         <label
           htmlFor={htmlFor}
-          className="block text-sm font-semibold text-[#111111] mb-1"
+          className="block text-sm font-semibold text-sadak-text mb-1"
         >
           {label}
         </label>
       )}
       {children}
       {error && (
-        <p className="mt-1 text-sm text-[#ef4444]">{error}</p>
+        <p className="mt-1 text-sm text-red-500">{error}</p>
       )}
       {!error && helper && (
-        <p className="mt-1 text-sm text-[#4B5563] leading-relaxed">{helper}</p>
+        <p className="mt-1 text-sm text-sadak-muted leading-relaxed">{helper}</p>
       )}
     </div>
   )
@@ -236,26 +242,26 @@ function RadioOption({ selected, onClick, label, helper, id, name }) {
       id={id}
       onClick={onClick}
       className={`w-full flex items-start gap-3 p-4 rounded-xl border-2 mb-2 last:mb-0 text-left transition-colors
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] focus-visible:ring-offset-1
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand focus-visible:ring-offset-1
         ${selected
-          ? 'border-[#C2410C] bg-[#F4ECE6]'
-          : 'border-[#E4E2DD] bg-white hover:border-[#C2410C]/40'
+          ? 'border-sadak-brand bg-sadak-tint'
+          : 'border-sadak-border bg-sadak-card hover:border-sadak-brand/40'
         }`}
       style={{ minHeight: 44 }}
     >
       {/* Radio circle */}
       <span
         className={`mt-0.5 w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center
-          ${selected ? 'border-[#C2410C] bg-[#C2410C]' : 'border-[#E4E2DD] bg-white'}`}
+          ${selected ? 'border-sadak-brand bg-sadak-brand' : 'border-sadak-border bg-sadak-card'}`}
       >
         {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
       </span>
       <div className="flex-1 min-w-0">
-        <span className={`text-sm font-semibold ${selected ? 'text-[#C2410C]' : 'text-[#111111]'}`}>
+        <span className={`text-sm font-semibold ${selected ? 'text-sadak-brand' : 'text-sadak-text'}`}>
           {label}
         </span>
         {helper && (
-          <p className="text-sm text-[#4B5563] mt-0.5 leading-relaxed">{helper}</p>
+          <p className="text-sm text-sadak-muted mt-0.5 leading-relaxed">{helper}</p>
         )}
       </div>
     </button>
@@ -265,12 +271,12 @@ function RadioOption({ selected, onClick, label, helper, id, name }) {
 // ── Skeleton ───────────────────────────────────────────────────────────────────
 function Skel() {
   return (
-    <div className="bg-white rounded-2xl border border-[#E4E2DD] p-6 mb-4 animate-pulse">
-      <div className="h-5 bg-[#E4E2DD] rounded w-1/3 mb-4" />
+    <div className="bg-sadak-card rounded-2xl border border-sadak-border p-6 mb-4 animate-pulse">
+      <div className="h-5 bg-sadak-border rounded w-1/3 mb-4" />
       <div className="space-y-3">
-        <div className="h-10 bg-[#F4ECE6] rounded-xl" />
-        <div className="h-10 bg-[#F4ECE6] rounded-xl" />
-        <div className="h-10 bg-[#F4ECE6] rounded-xl w-4/5" />
+        <div className="h-10 bg-sadak-tint rounded-xl" />
+        <div className="h-10 bg-sadak-tint rounded-xl" />
+        <div className="h-10 bg-sadak-tint rounded-xl w-4/5" />
       </div>
     </div>
   )
@@ -282,6 +288,7 @@ const SIDEBAR_NAV = [
   { id: 'privacy',       labelEn: 'Privacy',        labelNe: 'गोपनीयता' },
   { id: 'notifications', labelEn: 'Notifications',  labelNe: 'सूचनाहरू' },
   { id: 'mydata',        labelEn: 'My data',        labelNe: 'मेरो डेटा' },
+  { id: 'appearance',    labelEn: 'Appearance',     labelNe: 'रूप' },
   { id: 'account',       labelEn: 'Account',        labelNe: 'खाता' },
   { id: 'about',         labelEn: 'About',          labelNe: 'बारेमा' },
 ]
@@ -289,7 +296,7 @@ const SIDEBAR_NAV = [
 // ── Main component ─────────────────────────────────────────────────────────────
 export default function Settings() {
   const { user, logout } = useAuth()
-  const { lang, setLang: setContextLang } = useSettings()
+  const { lang, setLang: setContextLang, theme, setTheme } = useSettings()
   const navigate = useNavigate()
 
   // Language: synced from context (which reads localStorage + account API)
@@ -570,7 +577,7 @@ export default function Settings() {
   // ── Loading state ──────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FAFAF8]">
+      <div className="min-h-screen bg-sadak-page">
         <div className="max-w-6xl mx-auto px-4 py-10 flex gap-8">
           <div className="w-56 hidden lg:block"><Skel /></div>
           <div className="flex-1">{[1, 2, 3].map((i) => <Skel key={i} />)}</div>
@@ -581,25 +588,25 @@ export default function Settings() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-[#FAFAF8]">
+    <div className="min-h-screen bg-sadak-page">
       <TopBar />
 
       {/* ── Delete modal ── */}
       {delModal && (
-        <div className="fixed inset-0 bg-[#111111]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-7 border border-[#E4E2DD]">
-            <div className="w-12 h-12 bg-[#FEF2F2] rounded-full flex items-center justify-center mb-4">
-              <AlertTriangle size={22} className="text-[#B42318]" strokeWidth={2} />
+        <div className="fixed inset-0 bg-sadak-text/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-sadak-card rounded-2xl shadow-2xl w-full max-w-md p-7 border border-sadak-border">
+            <div className="w-12 h-12 bg-red-50 dark:bg-red-950 rounded-full flex items-center justify-center mb-4">
+              <AlertTriangle size={22} className="text-red-700" strokeWidth={2} />
             </div>
-            <h3 className="font-bold text-[#111111] text-xl mb-2">{t('deleteAccountQ')}</h3>
-            <p className="text-sm text-[#4B5563] leading-relaxed mb-1">{t('deleteModal')}</p>
-            <p className="text-sm font-semibold text-[#B42318] mb-6">{t('cannotUndo')}</p>
+            <h3 className="font-bold text-sadak-text text-xl mb-2">{t('deleteAccountQ')}</h3>
+            <p className="text-sm text-sadak-muted leading-relaxed mb-1">{t('deleteModal')}</p>
+            <p className="text-sm font-semibold text-red-700 mb-6">{t('cannotUndo')}</p>
 
             {hasPassword ? (
               <div className="mb-3">
                 <label
                   htmlFor="del-pwd"
-                  className="block text-xs font-bold text-[#111111] uppercase tracking-wide mb-2"
+                  className="block text-xs font-bold text-sadak-text uppercase tracking-wide mb-2"
                 >
                   {t('confirmWithPwd')}
                 </label>
@@ -609,14 +616,14 @@ export default function Settings() {
                   value={delPass}
                   onChange={(e) => { setDelPass(e.target.value); setDelErr('') }}
                   placeholder="••••••••"
-                  className="w-full border border-[#E4E2DD] rounded-xl px-4 py-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] transition-all"
+                  className="w-full border border-sadak-border bg-sadak-card text-sadak-text rounded-xl px-4 py-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand transition-all"
                 />
               </div>
             ) : (
               <div className="mb-3">
                 <label
                   htmlFor="del-confirm"
-                  className="block text-xs font-bold text-[#111111] uppercase tracking-wide mb-2"
+                  className="block text-xs font-bold text-sadak-text uppercase tracking-wide mb-2"
                 >
                   {t('typeDelete')}
                 </label>
@@ -626,13 +633,13 @@ export default function Settings() {
                   value={delPass}
                   onChange={(e) => { setDelPass(e.target.value); setDelErr('') }}
                   placeholder="DELETE"
-                  className="w-full border border-[#E4E2DD] rounded-xl px-4 py-3 text-sm font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B42318] transition-all"
+                  className="w-full border border-sadak-border bg-sadak-card text-sadak-text rounded-xl px-4 py-3 text-sm font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600 transition-all"
                 />
               </div>
             )}
 
             {delErr && (
-              <p className="text-sm text-[#ef4444] font-medium mb-4 bg-[#FEF2F2] rounded-lg px-3 py-2">
+              <p className="text-sm text-red-600 font-medium mb-4 bg-red-50 dark:bg-red-950 rounded-lg px-3 py-2">
                 {delErr}
               </p>
             )}
@@ -641,13 +648,13 @@ export default function Settings() {
               <button
                 onClick={doDelete}
                 disabled={delLoading || (hasPassword ? !delPass : delPass !== 'DELETE')}
-                className="flex-1 bg-[#B42318] hover:bg-[#8A1C12] disabled:opacity-50 text-white font-bold py-3 rounded-xl text-sm transition-colors min-h-[44px]"
+                className="flex-1 bg-red-700 hover:bg-red-900 disabled:opacity-50 text-white font-bold py-3 rounded-xl text-sm transition-colors min-h-[44px]"
               >
                 {delLoading ? 'Deleting…' : t('deleteForever')}
               </button>
               <button
                 onClick={() => { setDelModal(false); setDelPass(''); setDelErr('') }}
-                className="flex-1 border border-[#E4E2DD] text-[#4B5563] font-semibold py-3 rounded-xl text-sm hover:bg-[#FAFAF8] transition-colors min-h-[44px]"
+                className="flex-1 border border-sadak-border text-sadak-muted font-semibold py-3 rounded-xl text-sm hover:bg-sadak-tint transition-colors min-h-[44px]"
               >
                 {t('cancelBtn')}
               </button>
@@ -661,7 +668,7 @@ export default function Settings() {
         {/* ── Desktop sidebar ── */}
         <aside className="hidden lg:block w-56 shrink-0">
           <div className="sticky top-10">
-            <p className="text-xs font-bold text-[#4B5563] uppercase tracking-widest mb-3 px-3">
+            <p className="text-xs font-bold text-sadak-muted uppercase tracking-widest mb-3 px-3">
               {t('settings')}
             </p>
             <nav>
@@ -673,10 +680,10 @@ export default function Settings() {
                     key={item.id}
                     onClick={() => scrollTo(item.id)}
                     className={`w-full text-left flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-all mb-0.5
-                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]
+                      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand
                       ${isActive
-                        ? 'border-l-2 border-[#C2410C] bg-[#F4ECE6] text-[#C2410C] font-semibold pl-2.5'
-                        : 'text-[#4B5563] hover:text-[#111111] hover:bg-[#F4ECE6]/50'
+                        ? 'border-l-2 border-sadak-brand bg-sadak-tint text-sadak-brand font-semibold pl-2.5'
+                        : 'text-sadak-muted hover:text-sadak-text hover:bg-sadak-tint/50'
                       }`}
                     style={{ minHeight: 44 }}
                   >
@@ -703,14 +710,14 @@ export default function Settings() {
             {/* Avatar */}
             <div className="flex items-center gap-4 mb-6">
               <div
-                className="w-14 h-14 rounded-full bg-[#C2410C] flex items-center justify-center text-white text-lg font-bold shrink-0"
+                className="w-14 h-14 rounded-full bg-sadak-brand flex items-center justify-center text-white text-lg font-bold shrink-0"
                 aria-hidden="true"
               >
                 {inits(profileName || user?.name || '')}
               </div>
               <div>
-                <p className="font-semibold text-[#111111]">{profileName || user?.name || ''}</p>
-                <p className="text-sm text-[#4B5563]">{profilePhone}</p>
+                <p className="font-semibold text-sadak-text">{profileName || user?.name || ''}</p>
+                <p className="text-sm text-sadak-muted">{profilePhone}</p>
               </div>
               <div className="ml-auto">
                 <SavedPill visible={profileSaved} />
@@ -729,8 +736,8 @@ export default function Settings() {
                 value={profileName}
                 onChange={(e) => { setProfileName(e.target.value); setProfileNameErr('') }}
                 onBlur={() => saveProfileField({ name: profileName.trim() })}
-                className="w-full border border-[#E4E2DD] rounded-xl px-4 py-2.5 text-sm text-[#111111] bg-white
-                  focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] transition-all"
+                className="w-full border border-sadak-border rounded-xl px-4 py-2.5 text-sm text-sadak-text bg-sadak-card
+                  focus:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand transition-all"
                 style={{ minHeight: 44 }}
               />
             </Field>
@@ -807,7 +814,7 @@ export default function Settings() {
             subtitle={t('privacySub')}
           >
             <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-bold text-[#111111]">
+              <p className="text-sm font-bold text-sadak-text mb-4">
                 {lang === 'ne' ? 'रिपोर्टमा नाम कसरी देखिन्छ' : 'How your name appears on reports'}
               </p>
               <SavedPill visible={privSaved} />
@@ -831,7 +838,7 @@ export default function Settings() {
             </div>
 
             <div className="mb-4">
-              <p className="text-sm font-bold text-[#111111] mb-3">
+              <p className="text-sm font-bold text-sadak-text mb-3">
                 {lang === 'ne' ? 'सार्वजनिक रूपमा देखिने स्थान' : 'Location shown publicly'}
               </p>
               <div role="radiogroup" aria-label="Location privacy" className="mb-2">
@@ -860,10 +867,10 @@ export default function Settings() {
             </div>
 
             {privErr && (
-              <p className="text-sm text-[#ef4444] mb-3">{privErr}</p>
+              <p className="text-sm text-red-500 mb-3">{privErr}</p>
             )}
 
-            <div className="border-t border-[#E4E2DD] pt-4">
+            <div className="border-t border-sadak-border pt-4">
               <Toggle
                 id="priv-leaderboard"
                 value={privLeaderboard}
@@ -894,8 +901,8 @@ export default function Settings() {
               label={t('statusUpdates')}
               helper={t('statusUpdatesHelper')}
             />
-            <div className="mt-4 bg-[#FAFAF8] border border-[#E4E2DD] rounded-xl px-4 py-3">
-              <p className="text-sm text-[#4B5563] leading-relaxed">{t('moreAlerts')}</p>
+            <div className="mt-4 bg-sadak-tint border border-sadak-border rounded-xl px-4 py-3">
+              <p className="text-sm text-sadak-muted leading-relaxed">{t('moreAlerts')}</p>
             </div>
           </Card>
 
@@ -916,17 +923,60 @@ export default function Settings() {
               ].map(({ key, label, value }) => (
                 <div
                   key={key}
-                  className="bg-white border border-[#E4E2DD] rounded-xl p-4 text-center"
+                  className="bg-sadak-tint border border-sadak-border rounded-xl p-4 text-center"
                 >
-                  <p className="text-2xl font-extrabold text-[#111111]">{value}</p>
-                  <p className="text-xs text-[#4B5563] mt-1 font-medium leading-tight">{label}</p>
+                  <p className="text-2xl font-extrabold text-sadak-text">{value}</p>
+                  <p className="text-xs text-sadak-muted mt-1 font-medium leading-tight">{label}</p>
                 </div>
               ))}
             </div>
           </Card>
 
           {/* ════════════════════════════════════════
-              SECTION 5 — Account
+              SECTION 5 — Appearance
+          ════════════════════════════════════════ */}
+          <Card
+            id="appearance"
+            title={t('appearance')}
+            lang={lang}
+            subtitle={t('appearanceSub')}
+          >
+            <div className="mb-4">
+              <p className="text-sm font-bold text-sadak-text mb-3">
+                {lang === 'ne' ? 'थिम' : 'Theme'}
+              </p>
+              <div role="radiogroup" aria-label="Theme" className="flex flex-col gap-2">
+                {[
+                  { key: 'light', labelEn: t('themeLight'), labelNe: t('themeLight'), icon: <Sun size={16} /> },
+                  { key: 'dark', labelEn: t('themeDark'), labelNe: t('themeDark'), icon: <Moon size={16} /> },
+                  { key: 'system', labelEn: t('themeSystem'), labelNe: t('themeSystem'), icon: <Monitor size={16} /> },
+                ].map(({ key, labelEn, icon }) => {
+                  const sel = theme === key
+                  return (
+                    <button
+                      key={key}
+                      role="radio"
+                      aria-checked={sel}
+                      onClick={() => setTheme(key)}
+                      className={`flex items-center gap-3 py-3 px-4 rounded-xl border-2 text-sm font-semibold transition-all
+                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand
+                        ${sel
+                          ? 'border-sadak-brand bg-sadak-tint text-sadak-brand'
+                          : 'border-sadak-border bg-sadak-card text-sadak-text hover:border-sadak-brand/40'
+                        }`}
+                      style={{ minHeight: 44 }}
+                    >
+                      {icon}
+                      <span>{labelEn}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </Card>
+
+          {/* ════════════════════════════════════════
+              SECTION 6 — Account
           ════════════════════════════════════════ */}
           <Card
             id="account"
@@ -936,7 +986,7 @@ export default function Settings() {
           >
             {/* Language */}
             <div className="mb-5">
-              <p className="text-sm font-bold text-[#111111] mb-3">
+              <p className="text-sm font-bold text-sadak-text mb-3">
                 {lang === 'ne' ? 'भाषा' : 'Language'}
               </p>
               <div role="radiogroup" aria-label="Language" className="flex gap-2">
@@ -952,10 +1002,10 @@ export default function Settings() {
                       aria-checked={sel}
                       onClick={() => handleLangChange(code)}
                       className={`flex-1 py-2.5 rounded-xl border-2 text-sm font-semibold transition-all
-                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]
+                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand
                         ${sel
-                          ? 'bg-[#F4ECE6] border-[#C2410C] text-[#C2410C]'
-                          : 'bg-white border-[#E4E2DD] text-[#4B5563] hover:border-[#C2410C]/40'
+                          ? 'bg-sadak-tint border-sadak-brand text-sadak-brand'
+                          : 'bg-sadak-card border-sadak-border text-sadak-muted hover:border-sadak-brand/40'
                         }`}
                       style={{ minHeight: 44 }}
                     >
@@ -971,24 +1021,24 @@ export default function Settings() {
 
             {/* Change password */}
             {hasPassword && (
-              <div className="border-t border-[#E4E2DD] pt-4 mb-4">
+              <div className="border-t border-sadak-border pt-4 mb-4">
                 <button
                   onClick={() => { setShowPwdForm((s) => !s); setPwdErr('') }}
-                  className="w-full flex items-center justify-between text-sm font-semibold text-[#111111]
-                    hover:text-[#C2410C] transition-colors min-h-[44px]
-                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] rounded-lg px-1"
+                  className="w-full flex items-center justify-between text-sm font-semibold text-sadak-text
+                    hover:text-sadak-brand transition-colors min-h-[44px]
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand rounded-lg px-1"
                 >
                   <span className="flex items-center gap-2">
                     {t('changePassword')}
                     {pwdSaved && <SavedPill visible={pwdSaved} />}
                   </span>
-                  <ChevronRight size={16} className="text-[#4B5563]" />
+                  <ChevronRight size={16} className="text-sadak-muted" />
                 </button>
 
                 {showPwdForm && (
                   <form onSubmit={handlePasswordSubmit} className="mt-4 space-y-3">
                     <div>
-                      <label htmlFor="pwd-current" className="block text-sm font-semibold text-[#111111] mb-1">
+                      <label htmlFor="pwd-current" className="block text-sm font-semibold text-sadak-text mb-1">
                         {t('currentPwd')}
                       </label>
                       <input
@@ -996,14 +1046,14 @@ export default function Settings() {
                         type="password"
                         value={pwdCurrent}
                         onChange={(e) => { setPwdCurrent(e.target.value); setPwdErr('') }}
-                        className="w-full border border-[#E4E2DD] rounded-xl px-4 py-2.5 text-sm
-                          focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] transition-all"
+                        className="w-full border border-sadak-border bg-sadak-card text-sadak-text rounded-xl px-4 py-2.5 text-sm
+                          focus:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand transition-all"
                         style={{ minHeight: 44 }}
                         required
                       />
                     </div>
                     <div>
-                      <label htmlFor="pwd-new" className="block text-sm font-semibold text-[#111111] mb-1">
+                      <label htmlFor="pwd-new" className="block text-sm font-semibold text-sadak-text mb-1">
                         {t('newPwd')}
                       </label>
                       <input
@@ -1011,16 +1061,16 @@ export default function Settings() {
                         type="password"
                         value={pwdNew}
                         onChange={(e) => { setPwdNew(e.target.value); setPwdErr('') }}
-                        className="w-full border border-[#E4E2DD] rounded-xl px-4 py-2.5 text-sm
-                          focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] transition-all"
+                        className="w-full border border-sadak-border bg-sadak-card text-sadak-text rounded-xl px-4 py-2.5 text-sm
+                          focus:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand transition-all"
                         style={{ minHeight: 44 }}
                         minLength={8}
                         required
                       />
-                      <p className="text-xs text-[#4B5563] mt-1">{t('pwdMin8')}</p>
+                      <p className="text-xs text-sadak-muted mt-1">{t('pwdMin8')}</p>
                     </div>
                     <div>
-                      <label htmlFor="pwd-confirm" className="block text-sm font-semibold text-[#111111] mb-1">
+                      <label htmlFor="pwd-confirm" className="block text-sm font-semibold text-sadak-text mb-1">
                         {t('confirmPwd')}
                       </label>
                       <input
@@ -1028,29 +1078,29 @@ export default function Settings() {
                         type="password"
                         value={pwdConfirm}
                         onChange={(e) => { setPwdConfirm(e.target.value); setPwdErr('') }}
-                        className="w-full border border-[#E4E2DD] rounded-xl px-4 py-2.5 text-sm
-                          focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] transition-all"
+                        className="w-full border border-sadak-border bg-sadak-card text-sadak-text rounded-xl px-4 py-2.5 text-sm
+                          focus:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand transition-all"
                         style={{ minHeight: 44 }}
                         required
                       />
                     </div>
                     {pwdErr && (
-                      <p className="text-sm text-[#ef4444]">{pwdErr}</p>
+                      <p className="text-sm text-red-500">{pwdErr}</p>
                     )}
                     <div className="flex gap-3 pt-1">
                       <button
                         type="submit"
                         disabled={pwdSaving || !pwdCurrent || !pwdNew || !pwdConfirm}
-                        className="flex-1 bg-[#C2410C] hover:bg-[#111111] disabled:opacity-50 text-white font-semibold
-                          py-2.5 rounded-xl text-sm transition-colors min-h-[44px]"
+                        className="flex-1 bg-sadak-brand hover:opacity-85 disabled:opacity-50 text-white font-semibold
+                          py-2.5 rounded-xl text-sm transition-opacity min-h-[44px]"
                       >
                         {pwdSaving ? t('saving') : t('updatePassword')}
                       </button>
                       <button
                         type="button"
                         onClick={() => { setShowPwdForm(false); setPwdErr('') }}
-                        className="flex-1 border border-[#E4E2DD] text-[#4B5563] font-semibold
-                          py-2.5 rounded-xl text-sm hover:bg-[#FAFAF8] transition-colors min-h-[44px]"
+                        className="flex-1 border border-sadak-border text-sadak-muted font-semibold
+                          py-2.5 rounded-xl text-sm hover:bg-sadak-tint transition-colors min-h-[44px]"
                       >
                         {t('cancel')}
                       </button>
@@ -1061,12 +1111,12 @@ export default function Settings() {
             )}
 
             {/* Log out */}
-            <div className={hasPassword ? '' : 'border-t border-[#E4E2DD] pt-4'}>
+            <div className={hasPassword ? '' : 'border-t border-sadak-border pt-4'}>
               <button
                 onClick={handleLogout}
-                className="w-full border border-[#E4E2DD] text-[#C2410C] bg-[#FAFAF8] font-semibold
-                  py-3 rounded-xl text-sm hover:bg-[#F4ECE6] transition-colors min-h-[44px]
-                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C]"
+                className="w-full border border-sadak-border text-sadak-brand bg-sadak-tint font-semibold
+                  py-3 rounded-xl text-sm hover:bg-sadak-tint-2 transition-colors min-h-[44px]
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand"
               >
                 {t('logOut')}
               </button>
@@ -1078,16 +1128,16 @@ export default function Settings() {
           ════════════════════════════════════════ */}
           <div
             id="delete"
-            className="bg-white rounded-2xl border border-[#F3B8B1] shadow-sm overflow-hidden mb-4 scroll-mt-20"
+            className="bg-sadak-card rounded-2xl border border-red-300 dark:border-red-900 shadow-sm overflow-hidden mb-4 scroll-mt-20"
           >
             <div className="px-6 py-5">
-              <p className="font-bold text-[#B42318] text-base mb-2">{t('deleteAccount')}</p>
-              <p className="text-sm text-[#4B5563] leading-relaxed mb-5">{t('deleteDesc')}</p>
+              <p className="font-bold text-red-700 text-base mb-2">{t('deleteAccount')}</p>
+              <p className="text-sm text-sadak-muted leading-relaxed mb-5">{t('deleteDesc')}</p>
               <button
                 onClick={() => setDelModal(true)}
-                className="border border-[#B42318] text-[#B42318] bg-white hover:bg-[#FEF2F2]
+                className="border border-red-700 text-red-700 bg-sadak-card hover:bg-red-50 dark:hover:bg-red-950
                   font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors min-h-[44px]
-                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42318]"
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
               >
                 {t('deleteBtn')}
               </button>
@@ -1095,7 +1145,7 @@ export default function Settings() {
           </div>
 
           {/* ════════════════════════════════════════
-              SECTION 6 — About
+              SECTION 7 — About
           ════════════════════════════════════════ */}
           <Card
             id="about"
@@ -1103,44 +1153,44 @@ export default function Settings() {
             lang={lang}
             subtitle={t('aboutSub')}
           >
-            <div className="divide-y divide-[#E4E2DD]">
+            <div className="divide-y divide-sadak-border">
               <Link
                 to="/privacy"
-                className="flex items-center justify-between py-3.5 text-sm text-[#111111] hover:text-[#C2410C] transition-colors min-h-[44px]
-                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] rounded-lg"
+                className="flex items-center justify-between py-3.5 text-sm text-sadak-text hover:text-sadak-brand transition-colors min-h-[44px]
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand rounded-lg"
               >
                 <span className="font-medium">{t('privacyPolicy')}</span>
-                <ChevronRight size={16} className="text-[#4B5563] shrink-0" />
+                <ChevronRight size={16} className="text-sadak-muted shrink-0" />
               </Link>
 
               <Link
                 to="/terms"
-                className="flex items-center justify-between py-3.5 text-sm text-[#111111] hover:text-[#C2410C] transition-colors min-h-[44px]
-                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] rounded-lg"
+                className="flex items-center justify-between py-3.5 text-sm text-sadak-text hover:text-sadak-brand transition-colors min-h-[44px]
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand rounded-lg"
               >
                 <span className="font-medium">{t('termsOfUse')}</span>
-                <ChevronRight size={16} className="text-[#4B5563] shrink-0" />
+                <ChevronRight size={16} className="text-sadak-muted shrink-0" />
               </Link>
 
               {/* Contact us — only shown when VITE_CONTACT_EMAIL is set in the environment */}
               {import.meta.env.VITE_CONTACT_EMAIL && (
                 <a
                   href={`mailto:${import.meta.env.VITE_CONTACT_EMAIL}`}
-                  className="flex items-center justify-between py-3.5 text-sm text-[#111111] hover:text-[#C2410C] transition-colors min-h-[44px]
-                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C2410C] rounded-lg"
+                  className="flex items-center justify-between py-3.5 text-sm text-sadak-text hover:text-sadak-brand transition-colors min-h-[44px]
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand rounded-lg"
                 >
                   <span className="font-medium">{t('contactUs')}</span>
-                  <ChevronRight size={16} className="text-[#4B5563] shrink-0" />
+                  <ChevronRight size={16} className="text-sadak-muted shrink-0" />
                 </a>
               )}
 
               <div className="flex items-center justify-between py-3.5 min-h-[44px]">
-                <span className="text-sm font-medium text-[#111111]">{t('appVersion')}</span>
-                <span className="text-sm text-[#4B5563]">{APP_VERSION}</span>
+                <span className="text-sm font-medium text-sadak-text">{t('appVersion')}</span>
+                <span className="text-sm text-sadak-muted">{APP_VERSION}</span>
               </div>
             </div>
 
-            <p className="mt-5 text-xs text-[#4B5563] leading-relaxed border-t border-[#E4E2DD] pt-4">
+            <p className="mt-5 text-xs text-sadak-muted leading-relaxed border-t border-sadak-border pt-4">
               {t('footerNote')}
             </p>
           </Card>

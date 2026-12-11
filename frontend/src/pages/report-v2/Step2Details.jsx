@@ -278,7 +278,7 @@ export default function Step2Details() {
         {/* SECTION: How serious? */}
         <section>
           <h2 className="text-base font-bold text-sadak-text mb-3">{t('howSerious')}</h2>
-          <div className="flex rounded-2xl overflow-hidden border border-sadak-card">
+          <div className="flex rounded-2xl overflow-hidden border border-sadak-border">
             {SEVERITY_OPTIONS.map((opt, i) => {
               const selected = severity === opt.key
               return (
@@ -291,7 +291,7 @@ export default function Step2Details() {
                       : { background: '#FFFFFF', color: '#111111' }
                   }
                   className={`flex-1 min-h-[44px] text-sm font-semibold transition-colors
-                    ${i > 0 ? 'border-l border-sadak-card' : ''}
+                    ${i > 0 ? 'border-l border-sadak-border' : ''}
                     ${selected ? 'border-2' : 'active:bg-sadak-bg'}`}
                 >
                   {t(opt.labelKey)}
@@ -316,7 +316,7 @@ export default function Step2Details() {
               onChange={(e) => setDescription(e.target.value.slice(0, 500))}
               placeholder={t('descriptionPlaceholder')}
               rows={4}
-              className="w-full bg-white border border-sadak-card rounded-2xl px-4 py-3 text-sm text-sadak-text placeholder-sadak-muted resize-none focus:outline-none focus:border-sadak-brand transition-colors"
+              className="w-full bg-sadak-card border border-sadak-border rounded-2xl px-4 py-3 text-sm text-sadak-text placeholder-sadak-muted resize-none focus:outline-none focus:border-sadak-brand transition-colors"
             />
             <span className="absolute bottom-3 right-3 text-xs text-sadak-muted">
               {description.length}/500

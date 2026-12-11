@@ -14,13 +14,114 @@
      Map controls         : 1060   (above sheet, below nav)
      BottomNav            : 1100   (always on top, "+" button visible)
    --nav-h matches BottomNav h-16 (64px). Used by map sheet bottom offset.  */
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Theme CSS Variables — Light (default) & Dark
+   ══════════════════════════════════════════════════════════════════════════ */
+
 :root {
   --nav-h: 64px;
+  
+  /* ── Light mode colors ── */
+  --color-page: #FAFAF8;
+  --color-card: #FFFFFF;      /* White cards/panels in light mode */
+  --color-tint: #F4ECE6;
+  --color-tint-2: #E4D9CE;
+  --color-border: #E4E2DD;
+  --color-text: #111111;
+  --color-text-muted: #4B5563;
+  
+  /* Brand */
+  --color-brand: #C2410C;
+  --color-brand-dark: #9A3412;
+  --color-brand-hover: #111111;
+  --color-accent: #E8590C;
+  
+  /* Status colors (unchanged in dark mode) */
+  --color-status-open: #B42318;
+  --color-status-progress: #E0A100;
+  --color-status-fixed: #15803D;
+  
+  /* Severity (unchanged in dark mode) */
+  --color-sev-dangerous: #8A1C12;
+  --color-sev-dangerous-bg: #FEF2F2;
+  --color-sev-dangerous-border: #FECACA;
+  --color-sev-serious: #7A5200;
+  --color-sev-serious-bg: #FFFBEB;
+  --color-sev-serious-border: #FDE68A;
+  --color-sev-minor: #4B5563;
+  --color-sev-minor-bg: #F9FAFB;
+  --color-sev-minor-border: #E5E7EB;
+}
+
+.dark {
+  /* ── Dark mode colors ── */
+  --color-page: #121110;
+  --color-card: #1C1A18;      /* Dark card background */
+  --color-tint: #2A241F;
+  --color-tint-2: #34302B;
+  --color-border: #34302B;
+  --color-text: #F3F1EC;
+  --color-text-muted: #B4AEA5;
+  
+  /* Brand — adjusted for dark backgrounds */
+  --color-brand: #C2410C;
+  --color-brand-dark: #9A3412;
+  --color-brand-hover: #F3F1EC;  /* Light buttons on dark */
+  --color-accent: #FB923C;  /* Brighter brand text/links */
+  
+  /* Status colors with dark backgrounds */
+  --color-status-open: #FCA5A5;
+  --color-status-open-bg: #3F1512;
+  --color-status-progress: #FCD34D;
+  --color-status-progress-bg: #3A2A05;
+  --color-status-fixed: #86EFAC;
+  --color-status-fixed-bg: #0F2E1A;
+  
+  /* Severity in dark (keep light mode palette for now; can override if needed) */
 }
 
 /* Leaflet z-index fix inside modals */
 .leaflet-container {
   z-index: 1;
+}
+
+/* Comments & Reviews collapsible expand animation */
+.comments-expand {
+  animation: expandDown 0.2s ease-out;
+}
+
+@keyframes expandDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Global toast slide-in (used by GlobalToast in App.jsx and ToastList in Settings.jsx) */
+@keyframes toastSlide {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Leaflet z-index fix inside modals */
+.leaflet-container {
+  z-index: 1;
+}
+
+/* Dark mode: darken map tiles only; pins keep their status colors */
+.dark .leaflet-tile-pane {
+  filter: brightness(0.6) saturate(0.8);
 }
 
 /* Comments & Reviews collapsible expand animation */

@@ -90,13 +90,13 @@ export default function MyReports() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>
+    <div className="min-h-screen bg-sadak-page" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>
       <TopBar />
 
       {/* Toast */}
       {toast && (
         <div className={`fixed bottom-6 right-6 z-[9999] px-4 py-3 rounded-2xl shadow-2xl text-sm font-medium text-white
-          ${toast.type === 'error' ? 'bg-[#B42318]' : 'bg-gray-900'}`}
+          ${toast.type === 'error' ? 'bg-[#B42318]' : 'bg-sadak-ink'}`}
           style={{animation:'slideUp .3s ease-out'}}>
           {toast.msg}
         </div>
@@ -109,14 +109,14 @@ export default function MyReports() {
         {stats && (
           <div className="grid grid-cols-4 gap-3 mb-5">
             {[
-              { label:'Total',    val: stats.total_reports,   color:'#C2410C', bg:'bg-[#F4ECE6]' },
-              { label:'Pending',  val: stats.pending,         color:'#9ca3af', bg:'bg-[#FAFAF8]' },
-              { label:'Working',  val: stats.in_progress,     color:'#E0A100', bg:'bg-[#FAFAF8]' },
-              { label:'Fixed',    val: stats.fixed,           color:'#15803D', bg:'bg-[#FAFAF8]' },
+              { label:'Total',    val: stats.total_reports,   color:'#C2410C', bg:'bg-sadak-tint' },
+              { label:'Pending',  val: stats.pending,         color:'#9ca3af', bg:'bg-sadak-page' },
+              { label:'Working',  val: stats.in_progress,     color:'#E0A100', bg:'bg-sadak-page' },
+              { label:'Fixed',    val: stats.fixed,           color:'#15803D', bg:'bg-sadak-page' },
             ].map(s => (
-              <div key={s.label} className={`${s.bg} rounded-2xl p-3 text-center border border-[#E4E2DD] shadow-sm`}>
+              <div key={s.label} className={`${s.bg} rounded-2xl p-3 text-center border border-sadak-border shadow-sm`}>
                 <p className="text-xl font-extrabold" style={{color: s.color}}>{s.val}</p>
-                <p className="text-xs text-[#4B5563] mt-0.5 font-medium">{s.label}</p>
+                <p className="text-xs text-sadak-muted mt-0.5 font-medium">{s.label}</p>
               </div>
             ))}
           </div>
@@ -129,18 +129,18 @@ export default function MyReports() {
           </svg>
           <input value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Search reports by title or address…"
-          className="w-full bg-white border border-[#E4E2DD] rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#C2410C]/40 focus:border-[#C2410C] transition-all"/>
+          className="w-full bg-sadak-card border border-sadak-border rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#C2410C]/40 focus:border-[#C2410C] transition-all"/>
           {search && (
             <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">✕</button>
           )}
         </div>
 
         {/* Tab bar */}
-        <div className="flex gap-1 bg-white rounded-xl border border-[#E4E2DD] p-1 mb-4 shadow-sm">
+        <div className="flex gap-1 bg-sadak-card rounded-xl border border-sadak-border p-1 mb-4 shadow-sm">
           {TABS.map(t => (
             <button key={t} onClick={() => setTab(t)}
               className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${
-                tab === t ? 'bg-[#C2410C] text-white shadow-sm' : 'text-[#4B5563] hover:text-[#111111] hover:bg-[#FAFAF8]'
+                tab === t ? 'bg-[#C2410C] text-white shadow-sm' : 'text-sadak-muted hover:text-sadak-text hover:bg-sadak-tint'
               }`}>
               {TAB_LABEL[t]}
               <span className={`ml-1 ${tab === t ? 'text-white/80' : 'text-[#4B5563]'}`}>({counts[t]})</span>
@@ -152,16 +152,16 @@ export default function MyReports() {
         {loading ? (
           <div className="text-center py-16">
             <div className="animate-spin w-7 h-7 border-4 border-[#C2410C] border-t-transparent rounded-full mx-auto mb-3"/>
-            <p className="text-[#4B5563] text-sm">Loading your reports…</p>
+            <p className="text-sadak-muted text-sm">Loading your reports…</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-[#E4E2DD] shadow-sm p-12 text-center">
+          <div className="bg-sadak-card rounded-2xl border border-sadak-border shadow-sm p-12 text-center">
             <p className="text-3xl mb-3">📋</p>
-            <p className="text-[#4B5563] font-medium text-sm">
+            <p className="text-sadak-muted font-medium text-sm">
               {search ? 'No reports match your search' : tab === 'all' ? "You haven't reported anything yet" : `No ${TAB_LABEL[tab].toLowerCase()} reports`}
             </p>
             {tab === 'all' && !search && (
-              <Link to="/report/new" className="inline-block mt-4 bg-[#C2410C] text-white text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-[#111111] transition-colors">
+              <Link to="/report/new" className="inline-block mt-4 bg-[#C2410C] text-white text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-sadak-ink transition-colors">
                 Report your first road issue →
               </Link>
             )}
@@ -172,13 +172,13 @@ export default function MyReports() {
               const sta = STA[r.status] || STA.pending
               const sev = SEV[r.severity] || SEV.medium
               return (
-                <Link key={r.id} to={`/reports/${r.id}`} className="block bg-white rounded-2xl border border-[#E4E2DD] shadow-sm overflow-hidden hover:border-[#C2410C]/40 transition-colors">
+                <Link key={r.id} to={`/reports/${r.id}`} className="block bg-sadak-card rounded-2xl border border-sadak-border shadow-sm overflow-hidden hover:border-[#C2410C]/40 transition-colors">
                   {/* Severity colour bar */}
                   <div className={`h-1 ${sev.bar}`}/>
                   <div className="p-4">
                     <div className="flex items-start gap-3">
                       {/* Photo thumbnail or placeholder */}
-                      <div className="w-14 h-14 rounded-xl bg-[#FAFAF8] shrink-0 overflow-hidden flex items-center justify-center">
+                      <div className="w-14 h-14 rounded-xl bg-sadak-page shrink-0 overflow-hidden flex items-center justify-center">
                         {r.photo_url ? (
                           <img
                             src={getPhotoUrl(r.photo_url)}
@@ -193,7 +193,7 @@ export default function MyReports() {
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2 mb-1">
-                          <h3 className="text-sm font-bold text-gray-900 leading-snug truncate">{r.title}</h3>
+                          <h3 className="text-sm font-bold text-sadak-text leading-snug truncate">{r.title}</h3>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${sta.bg} ${sta.text}`}>
                               {sta.icon} {sta.label}
@@ -211,15 +211,15 @@ export default function MyReports() {
                         </div>
 
                         {r.address && (
-                          <p className="text-xs text-gray-400 truncate mb-1.5">📍 {r.address}</p>
+                          <p className="text-xs text-sadak-muted truncate mb-1.5">📍 {r.address}</p>
                         )}
 
                         <div className="flex items-center gap-3 flex-wrap">
                           <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${sev.badge}`}>
                             {sev.label}
                           </span>
-                          <span className="text-xs text-gray-400">👍 {r.upvotes} confirmed</span>
-                          <span className="text-xs text-gray-400">{timeAgo(r.created_at)}</span>
+                          <span className="text-xs text-sadak-muted">👍 {r.upvotes} confirmed</span>
+                          <span className="text-xs text-sadak-muted">{timeAgo(r.created_at)}</span>
                           {r.damage_type && (
                             <span className="text-xs bg-purple-50 text-purple-600 px-2 py-0.5 rounded-full">
                               🤖 {r.damage_type.replace(/_/g,' ')}
@@ -245,7 +245,7 @@ export default function MyReports() {
                             {deleting === r.id ? 'Deleting…' : 'Yes, delete'}
                           </button>
                           <button onClick={e => { e.preventDefault(); e.stopPropagation(); setDel(null) }}
-                            className="text-xs border border-gray-200 text-gray-600 font-semibold px-3 py-1.5 rounded-lg hover:bg-gray-50">
+                            className="text-xs border border-sadak-border text-sadak-muted font-semibold px-3 py-1.5 rounded-lg hover:bg-sadak-tint">
                             Cancel
                           </button>
                         </div>

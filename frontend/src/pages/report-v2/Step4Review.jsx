@@ -141,7 +141,7 @@ export default function Step4Review() {
           )}
           <button
             onClick={() => navigate('/')}
-            className="w-full h-12 rounded-2xl border border-sadak-card bg-white text-sadak-text font-semibold"
+            className="w-full h-12 rounded-2xl border border-sadak-border bg-sadak-card text-sadak-text font-semibold"
           >
             {t('backToHome')}
           </button>
@@ -192,7 +192,7 @@ export default function Step4Review() {
       <h1 className="text-xl font-bold mb-4" style={{ color: '#C2410C' }}>{t('checkAndSend')}</h1>
 
       {/* Summary card */}
-      <div className="bg-white border border-sadak-card rounded-2xl p-4">
+      <div className="bg-sadak-card border border-sadak-border rounded-2xl p-4">
         <div className="flex gap-3 items-start">
           {/* Photo thumbnail with +N badge */}
           <div className="relative shrink-0" style={{ width: 60, height: 60 }}>
@@ -235,7 +235,7 @@ export default function Step4Review() {
         </div>
 
         {/* Edit links */}
-        <div className="flex gap-3 mt-3 pt-3 border-t border-sadak-card">
+        <div className="flex gap-3 mt-3 pt-3 border-t border-sadak-border">
           <button
             onClick={() => navigate('/report/new')}
             className="text-xs underline"
@@ -279,7 +279,7 @@ export default function Step4Review() {
                 style={
                   isAnonymous === opt.value
                     ? { borderColor: '#C2410C', background: '#C2410C' }
-                    : { borderColor: '#E4E2DD' }
+                    : { borderColor: 'var(--color-border)' }
                 }
               />
               <span className="text-sm font-semibold text-sadak-text">{opt.title}</span>

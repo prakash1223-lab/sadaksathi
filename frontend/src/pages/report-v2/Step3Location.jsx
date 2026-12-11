@@ -256,7 +256,7 @@ export default function Step3Location() {
             onChange={(e) => setLandmark(e.target.value)}
             maxLength={120}
             placeholder={t('landmarkPlaceholder')}
-            className="w-full min-h-[44px] px-3 py-2.5 bg-white border border-sadak-card rounded-xl text-sadak-text text-sm placeholder:text-sadak-muted focus:outline-none focus:ring-2 focus:ring-sadak-brand"
+            className="w-full min-h-[44px] px-3 py-2.5 bg-sadak-card border border-sadak-border rounded-xl text-sadak-text text-sm placeholder:text-sadak-muted focus:outline-none focus:ring-2 focus:ring-sadak-brand"
           />
         </div>
 
@@ -311,7 +311,7 @@ function DuplicateCard({ report, lang, onUpvote, onDismiss, onNavigate }) {
   const t = (key) => tr(key, lang)
   const canOnlyView = report.already_upvoted || report.is_own
   return (
-    <div className="border-2 rounded-xl p-3 flex flex-col gap-3 bg-white" style={{ borderColor: '#E0A100' }}>
+    <div className="border-2 rounded-xl p-3 flex flex-col gap-3 bg-sadak-card" style={{ borderColor: '#E0A100' }}>
       <div className="flex gap-3 items-start">
         {/* Thumbnail */}
         <div
@@ -335,7 +335,7 @@ function DuplicateCard({ report, lang, onUpvote, onDismiss, onNavigate }) {
         {canOnlyView ? (
           <button
             onClick={onNavigate}
-            className="flex-1 h-11 rounded-xl border border-sadak-card bg-white text-sadak-text text-sm font-medium"
+            className="flex-1 h-11 rounded-xl border border-sadak-border bg-sadak-card text-sadak-text text-sm font-medium"
           >
             {t('viewReport')}
           </button>
@@ -350,7 +350,7 @@ function DuplicateCard({ report, lang, onUpvote, onDismiss, onNavigate }) {
             </button>
             <button
               onClick={onDismiss}
-              className="flex-1 h-11 rounded-xl border border-sadak-card bg-white text-sadak-text text-sm font-medium"
+              className="flex-1 h-11 rounded-xl border border-sadak-border bg-sadak-card text-sadak-text text-sm font-medium"
             >
               {t('itsDifferent')}
             </button>

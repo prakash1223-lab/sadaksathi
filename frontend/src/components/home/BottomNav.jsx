@@ -26,14 +26,13 @@ export default function BottomNav() {
 
   const itemClass = (path) =>
     `flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors w-full h-full ${
-      isActive(path) ? 'text-[#C2410C]' : 'text-[#4B5563]'
+      isActive(path) ? 'text-sadak-brand' : 'text-sadak-muted'
     }`
 
   return (
     // h-16 = 64px — matches --nav-h in index.css.
     // z-[1100] puts the nav above Leaflet (max ~1000) and the map sheet (z-1050).
-    // ring-white on the + button is visible because the nav is fully opaque (bg-white).
-    <nav className="fixed bottom-0 left-0 right-0 h-16 z-[1100] bg-white border-t border-[#E4E2DD] md:hidden">
+    <nav className="fixed bottom-0 left-0 right-0 h-16 z-[1100] bg-sadak-card border-t border-sadak-border md:hidden">
       <div className="w-full h-full flex items-center justify-around px-2">
 
         <Link to="/" className={itemClass('/')}>
@@ -46,10 +45,10 @@ export default function BottomNav() {
           <span className="text-[10px]">Explore</span>
         </Link>
 
-        {/* Raised "+" — sits 16px above the nav surface, ring-white for visibility */}
+        {/* Raised "+" — ring color adapts to dark mode via ring-sadak-card */}
         <button
           onClick={() => goProtected('/report/new')}
-          className="relative -top-4 w-14 h-14 rounded-full bg-[#C2410C] text-white flex items-center justify-center shadow-xl hover:bg-[#111111] transition-colors ring-4 ring-white shrink-0"
+          className="relative -top-4 w-14 h-14 rounded-full bg-sadak-brand text-white flex items-center justify-center shadow-xl hover:opacity-85 transition-opacity ring-4 ring-sadak-card shrink-0"
           aria-label="Report an issue"
         >
           <Plus size={24} />
@@ -63,7 +62,7 @@ export default function BottomNav() {
         <button
           onClick={() => goProtected('/profile')}
           className={`flex flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors w-full h-full ${
-            isActive('/profile') || isActive('/settings') ? 'text-[#C2410C]' : 'text-[#4B5563]'
+            isActive('/profile') || isActive('/settings') ? 'text-sadak-brand' : 'text-sadak-muted'
           }`}
           aria-label="Profile"
         >

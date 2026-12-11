@@ -16,12 +16,12 @@ function Toast({ msg, onClose }) {
   }, [onClose])
   return (
     <div
-      className="fixed bottom-6 right-6 z-[9999] bg-gray-900 text-white px-5 py-3 rounded-2xl shadow-2xl text-sm font-medium flex items-center gap-3 max-w-xs"
+      className="fixed bottom-6 right-6 z-[9999] bg-sadak-tint-2 text-sadak-text px-5 py-3 rounded-2xl shadow-2xl text-sm font-medium flex items-center gap-3 max-w-xs border border-sadak-border"
       style={{ animation: 'slideUp 0.3s ease-out' }}
     >
       <span className="text-lg">🔔</span>
       <span>{msg}</span>
-      <button onClick={onClose} className="ml-auto text-gray-400 hover:text-white text-xs">✕</button>
+      <button onClick={onClose} className="ml-auto text-sadak-muted hover:text-sadak-text text-xs">✕</button>
     </div>
   )
 }
@@ -100,7 +100,7 @@ export default function NotificationBell({ lang = 'en' }) {
       <div className="relative" ref={ref}>
         <button
           onClick={openBell}
-          className="relative flex items-center justify-center w-9 h-9 rounded-full border border-[#E4E2DD] hover:border-[#C2410C] hover:text-[#C2410C] text-[#4B5563] transition-colors min-h-[44px] min-w-[44px]"
+          className="relative flex items-center justify-center w-9 h-9 rounded-full border border-sadak-border hover:border-sadak-brand hover:text-sadak-brand text-sadak-muted transition-colors min-h-[44px] min-w-[44px]"
           aria-label={t('notifications', lang)}
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -116,16 +116,16 @@ export default function NotificationBell({ lang = 'en' }) {
 
         {open && (
           <div
-            className="absolute right-0 top-full mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-[#E4E2DD] overflow-hidden z-[600]"
+            className="absolute right-0 top-full mt-2 w-80 bg-sadak-card rounded-2xl shadow-2xl border border-sadak-border overflow-hidden z-[600]"
             style={{ animation: 'dd-fade 0.15s ease-out' }}
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#E4E2DD] bg-[#FAFAF8]">
-              <p className="font-bold text-[#111111] text-sm">{t('notifications', lang)}</p>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-sadak-border bg-sadak-tint">
+              <p className="font-bold text-sadak-text text-sm">{t('notifications', lang)}</p>
               {unread > 0 && (
                 <button
                   onClick={handleMarkAllRead}
-                  className="text-xs text-[#C2410C] font-semibold hover:underline"
+                  className="text-xs text-sadak-brand font-semibold hover:underline"
                 >
                   {t('markAllRead', lang)}
                 </button>
@@ -133,9 +133,9 @@ export default function NotificationBell({ lang = 'en' }) {
             </div>
 
             {/* List — max-h-72 so it fits on small phone screens */}
-            <div className="max-h-72 overflow-y-auto divide-y divide-[#E4E2DD]">
+            <div className="max-h-72 overflow-y-auto divide-y divide-sadak-border">
               {notifs.length === 0 ? (
-                <div className="text-center py-8 text-[#4B5563] text-sm">
+                <div className="text-center py-8 text-sadak-muted text-sm">
                   {t('noNotifications', lang)}
                 </div>
               ) : (
@@ -145,16 +145,16 @@ export default function NotificationBell({ lang = 'en' }) {
                       key={n.id}
                       to={`/reports/${n.report_id}`}
                       onClick={() => handleClickNotif(n)}
-                      className={`block w-full text-left px-4 py-3 hover:bg-[#F4ECE6] transition-colors ${!n.is_read ? 'bg-[#F4ECE6]' : 'bg-white'}`}
+                      className={`block w-full text-left px-4 py-3 hover:bg-sadak-tint transition-colors ${!n.is_read ? 'bg-sadak-tint' : 'bg-sadak-card'}`}
                     >
                       <div className="flex items-start gap-2">
-                        {!n.is_read && <span className="w-2 h-2 rounded-full bg-[#C2410C] mt-1.5 shrink-0" />}
+                        {!n.is_read && <span className="w-2 h-2 rounded-full bg-sadak-brand mt-1.5 shrink-0" />}
                         <div className={!n.is_read ? '' : 'ml-4'}>
-                          <p className="text-sm text-[#111111] leading-snug">{n.message}</p>
+                          <p className="text-sm text-sadak-text leading-snug">{n.message}</p>
                           {n.report_title && (
-                            <p className="text-xs text-[#4B5563] mt-0.5 truncate">{n.report_title}</p>
+                            <p className="text-xs text-sadak-muted mt-0.5 truncate">{n.report_title}</p>
                           )}
-                          <p className="text-xs text-[#4B5563] mt-0.5">{timeAgo(n.created_at)}</p>
+                          <p className="text-xs text-sadak-muted mt-0.5">{timeAgo(n.created_at)}</p>
                         </div>
                       </div>
                     </Link>
@@ -162,16 +162,16 @@ export default function NotificationBell({ lang = 'en' }) {
                     <button
                       key={n.id}
                       onClick={() => handleClickNotif(n)}
-                      className={`w-full text-left px-4 py-3 hover:bg-[#F4ECE6] transition-colors ${!n.is_read ? 'bg-[#F4ECE6]' : 'bg-white'}`}
+                      className={`w-full text-left px-4 py-3 hover:bg-sadak-tint transition-colors ${!n.is_read ? 'bg-sadak-tint' : 'bg-sadak-card'}`}
                     >
                       <div className="flex items-start gap-2">
-                        {!n.is_read && <span className="w-2 h-2 rounded-full bg-[#C2410C] mt-1.5 shrink-0" />}
+                        {!n.is_read && <span className="w-2 h-2 rounded-full bg-sadak-brand mt-1.5 shrink-0" />}
                         <div className={!n.is_read ? '' : 'ml-4'}>
-                          <p className="text-sm text-[#111111] leading-snug">{n.message}</p>
+                          <p className="text-sm text-sadak-text leading-snug">{n.message}</p>
                           {n.report_title && (
-                            <p className="text-xs text-[#4B5563] mt-0.5 truncate">{n.report_title}</p>
+                            <p className="text-xs text-sadak-muted mt-0.5 truncate">{n.report_title}</p>
                           )}
-                          <p className="text-xs text-[#4B5563] mt-0.5">{timeAgo(n.created_at)}</p>
+                          <p className="text-xs text-sadak-muted mt-0.5">{timeAgo(n.created_at)}</p>
                         </div>
                       </div>
                     </button>

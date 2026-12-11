@@ -5,15 +5,10 @@ import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
 import TopBar from '../components/TopBar'
 
-function avatarColor(name = '') {
-  // Use sadak-brand for all avatars in leaderboard; individual color variation not needed here
-  return 'bg-[#C2410C]'
-}
-
 const RANK_STYLE = {
-  1: { bg: 'bg-yellow-50 border-yellow-200', badge: '🥇', text: 'text-yellow-700' },
-  2: { bg: 'bg-gray-50  border-gray-200',    badge: '🥈', text: 'text-gray-600'   },
-  3: { bg: 'bg-orange-50 border-orange-200', badge: '🥉', text: 'text-orange-700' },
+  1: { badge: '🥇' },
+  2: { badge: '🥈' },
+  3: { badge: '🥉' },
 }
 
 export default function Leaderboard() {
@@ -30,91 +25,91 @@ export default function Leaderboard() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8]">
+    <div className="min-h-screen bg-sadak-page">
       <TopBar />
       <div className="max-w-lg mx-auto px-4 py-8">
-      <div className="flex items-center gap-3 mb-6">
-        <Link to="/profile" className="text-gray-400 hover:text-gray-600 text-sm">← Back</Link>
-        <h1 className="text-xl font-bold text-gray-900">🏆 Kathmandu Leaderboard</h1>
-      </div>
-
-      {/* Banner if user has hidden themselves from leaderboard */}
-      {!leaderboardEnabled && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-xl px-4 py-3 mb-5 flex items-start gap-3">
-          <span className="text-lg shrink-0">👁️</span>
-          <div>
-            <p className="text-sm font-semibold text-yellow-800">You are hidden from the leaderboard.</p>
-            <p className="text-xs text-yellow-700 mt-0.5">
-              Enable in <Link to="/settings" className="underline font-medium">Settings → Privacy</Link> to appear in rankings.
-            </p>
-          </div>
+        <div className="flex items-center gap-3 mb-6">
+          <Link to="/profile" className="text-sadak-muted hover:text-sadak-text text-sm">← Back</Link>
+          <h1 className="text-xl font-bold text-sadak-text">🏆 Kathmandu Leaderboard</h1>
         </div>
-      )}
 
-      <p className="text-sm text-gray-500 mb-6">
-        Top reporters ranked by impact score — (fixed × 20) + (upvotes × 2) + (reports × 5)
-      </p>
-
-      {loading ? (
-        <div className="text-center py-20 text-gray-400 text-sm">Loading...</div>
-      ) : (
-        <div className="space-y-3">
-          {entries.map((entry) => {
-            const style = RANK_STYLE[entry.rank] || { bg: 'bg-white border-gray-100', badge: `#${entry.rank}`, text: 'text-gray-500' }
-            const isMe = user && entry.user_id === user.id
-
-            return (
-              <div
-                key={entry.rank}
-                className={`flex items-center gap-4 border rounded-2xl px-4 py-3 shadow-sm transition-all ${style.bg} ${isMe ? 'ring-2 ring-[#C2410C]' : ''}`}
-              >
-                {/* Rank badge */}
-                <span className={`text-xl w-8 text-center font-bold shrink-0 ${style.text}`}>
-                  {style.badge}
-                </span>
-
-                {/* Avatar */}
-                <div className={`${avatarColor(entry.name)} w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0`}>
-                  {entry.avatar_initials}
-                </div>
-
-                {/* Name + stats */}
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-gray-900 text-sm flex items-center gap-1.5">
-                    {entry.name}
-                    {isMe && <span className="text-xs bg-[#F4ECE6] text-[#C2410C] px-1.5 py-0.5 rounded-full font-medium">You</span>}
-                  </p>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    {entry.total_reports} reports · {entry.fixed} fixed
-                  </p>
-                </div>
-
-                {/* Impact score */}
-                <div className="text-right shrink-0">
-                  <p className="font-bold text-[#C2410C] text-sm">{entry.impact_score}</p>
-                  <p className="text-xs text-[#4B5563]">impact</p>
-                </div>
-              </div>
-            )
-          })}
-
-          {entries.length === 0 && (
-            <div className="text-center py-12 text-gray-400 text-sm">
-              No reporters yet. Be the first!
+        {/* Banner if user has hidden themselves from leaderboard */}
+        {!leaderboardEnabled && (
+          <div className="bg-sadak-tint border border-sadak-border rounded-xl px-4 py-3 mb-5 flex items-start gap-3">
+            <span className="text-lg shrink-0">👁️</span>
+            <div>
+              <p className="text-sm font-semibold text-sadak-text">You are hidden from the leaderboard.</p>
+              <p className="text-xs text-sadak-muted mt-0.5">
+                Enable in <Link to="/settings" className="underline font-medium text-sadak-brand">Settings → Privacy</Link> to appear in rankings.
+              </p>
             </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
 
-      <div className="mt-8 text-center">
-        <Link
-          to="/report/new"
-          className="inline-block bg-[#C2410C] hover:bg-[#111111] text-white font-semibold px-6 py-3 rounded-full text-sm transition-colors"
-        >
-          Report a Problem to Climb the Rankings
-        </Link>
+        <p className="text-sm text-sadak-muted mb-6">
+          Top reporters ranked by impact score — (fixed × 20) + (upvotes × 2) + (reports × 5)
+        </p>
+
+        {loading ? (
+          <div className="text-center py-20 text-sadak-muted text-sm">Loading...</div>
+        ) : (
+          <div className="space-y-3">
+            {entries.map((entry) => {
+              const style = RANK_STYLE[entry.rank]
+              const isMe = user && entry.user_id === user.id
+
+              return (
+                <div
+                  key={entry.rank}
+                  className={`flex items-center gap-4 border border-sadak-border rounded-2xl px-4 py-3 shadow-sm transition-all bg-sadak-card ${isMe ? 'ring-2 ring-sadak-brand' : ''}`}
+                >
+                  {/* Rank badge */}
+                  <span className="text-xl w-8 text-center font-bold shrink-0 text-sadak-muted">
+                    {style?.badge || `#${entry.rank}`}
+                  </span>
+
+                  {/* Avatar */}
+                  <div className="bg-sadak-brand w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0">
+                    {entry.avatar_initials}
+                  </div>
+
+                  {/* Name + stats */}
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-sadak-text text-sm flex items-center gap-1.5">
+                      {entry.name}
+                      {isMe && <span className="text-xs bg-sadak-tint text-sadak-brand px-1.5 py-0.5 rounded-full font-medium">You</span>}
+                    </p>
+                    <p className="text-xs text-sadak-muted mt-0.5">
+                      {entry.total_reports} reports · {entry.fixed} fixed
+                    </p>
+                  </div>
+
+                  {/* Impact score */}
+                  <div className="text-right shrink-0">
+                    <p className="font-bold text-sadak-brand text-sm">{entry.impact_score}</p>
+                    <p className="text-xs text-sadak-muted">impact</p>
+                  </div>
+                </div>
+              )
+            })}
+
+            {entries.length === 0 && (
+              <div className="text-center py-12 text-sadak-muted text-sm">
+                No reporters yet. Be the first!
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="mt-8 text-center">
+          <Link
+            to="/report/new"
+            className="inline-block bg-sadak-brand hover:opacity-85 text-white font-semibold px-6 py-3 rounded-full text-sm transition-opacity"
+          >
+            Report a Problem to Climb the Rankings
+          </Link>
+        </div>
       </div>
-    </div>
     </div>
   )
 }

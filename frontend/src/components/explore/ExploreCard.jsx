@@ -13,17 +13,38 @@ const CAT_LABELS = {
   environment:           { en: 'Environment',  ne: 'वातावरण' },
 }
 
-const STATUS_STYLES = {
-  pending:     { en: 'Open',        ne: 'खुला',       cls: 'text-[#B42318] bg-[#FDE7E5]' },
-  in_progress: { en: 'In progress', ne: 'प्रक्रियामा', cls: 'text-[#7A5200] bg-[#FFF1CC]' },
-  fixed:       { en: 'Fixed',       ne: 'समाधान',     cls: 'text-[#15803D] bg-[#F0FDF4]' },
-}
-
 function initials(name = '') {
   const p = (name || '').trim().split(' ')
   return p.length >= 2
     ? (p[0][0] + p[p.length - 1][0]).toUpperCase()
     : (name || '').slice(0, 2).toUpperCase() || '?'
+}
+
+// Status badge — dark mode uses CSS variables for colored backgrounds
+function StatusBadge({ status, lang = 'en' }) {
+  if (status === 'in_progress') {
+    return (
+      <span className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
+        style={{ background: 'var(--color-status-progress-bg, #FFF8E1)', color: 'var(--color-status-progress, #E0A100)' }}>
+        {lang === 'ne' ? 'प्रक्रियामा' : 'In progress'}
+      </span>
+    )
+  }
+  if (status === 'fixed') {
+    return (
+      <span className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
+        style={{ background: 'var(--color-status-fixed-bg, #F0FDF4)', color: 'var(--color-status-fixed, #15803D)' }}>
+        {lang === 'ne' ? 'समाधान' : 'Fixed'}
+      </span>
+    )
+  }
+  // open / pending
+  return (
+    <span className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
+      style={{ background: 'var(--color-status-open-bg, #FDE7E5)', color: 'var(--color-status-open, #B42318)' }}>
+      {lang === 'ne' ? 'खुला' : 'Open'}
+    </span>
+  )
 }
 
 /**
@@ -34,7 +55,6 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
   const navigate = useNavigate()
   const { isLoggedIn, user } = useAuth()
 
-  const status = STATUS_STYLES[report.status] || STATUS_STYLES.pending
   const catEntry = report.category ? CAT_LABELS[report.category] : null
   const categoryLabel = catEntry
     ? (catEntry[lang] || catEntry.en)
@@ -87,45 +107,43 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
 
   return (
     <div
-      className="bg-white rounded-2xl border border-[#E4E2DD] shadow-sm p-4 mb-3 cursor-pointer hover:shadow-md transition-shadow"
+      className="bg-sadak-card rounded-2xl border border-sadak-border shadow-sm p-4 mb-3 cursor-pointer hover:shadow-md transition-shadow"
       onClick={handleCardClick}
       role="article"
     >
       {/* Header row */}
       <div className="flex items-start gap-3 mb-3">
         {/* Avatar */}
-        <div className="w-9 h-9 rounded-full bg-[#C2410C] flex items-center justify-center text-white text-xs font-bold shrink-0">
+        <div className="w-9 h-9 rounded-full bg-sadak-brand flex items-center justify-center text-white text-xs font-bold shrink-0">
           {initials(report.reporter?.name)}
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-semibold text-sm text-[#111111] truncate">
+            <span className="font-semibold text-sm text-sadak-text truncate">
               {report.reporter?.name || t('aCitizen', lang)}
             </span>
-            <span className="text-xs text-[#4B5563]">{timeAgo(report.created_at, lang)}</span>
+            <span className="text-xs text-sadak-muted">{timeAgo(report.created_at, lang)}</span>
           </div>
           {areaDisplay && (
-            <p className="text-xs text-[#4B5563] truncate">{areaDisplay}</p>
+            <p className="text-xs text-sadak-muted truncate">{areaDisplay}</p>
           )}
         </div>
 
         {/* Status pill */}
-        <span className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ${status.cls}`}>
-          {status[lang] || status.en}
-        </span>
+        <StatusBadge status={report.status} lang={lang} />
       </div>
 
       {/* Description */}
       {report.description && (
-        <p className="text-sm text-[#111111] mb-3 line-clamp-3 leading-relaxed">
+        <p className="text-sm text-sadak-text mb-3 line-clamp-3 leading-relaxed">
           {report.description}
         </p>
       )}
 
       {/* Photo */}
       {report.photo_url && (
-        <div className="relative rounded-xl overflow-hidden mb-3 bg-[#F4ECE6]">
+        <div className="relative rounded-xl overflow-hidden mb-3 bg-sadak-tint">
           <img
             src={report.photo_url}
             alt={report.area_name || 'Report photo'}
@@ -144,26 +162,26 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
       {/* Category chip */}
       {categoryLabel && (
         <div className="mb-3">
-          <span className="inline-block px-2.5 py-1 rounded-full text-xs font-medium bg-[#F4ECE6] text-[#C2410C] border border-[#E4E2DD]">
+          <span className="inline-block px-2.5 py-1 rounded-full text-xs font-medium bg-sadak-tint text-sadak-brand border border-sadak-border">
             {categoryLabel}
           </span>
         </div>
       )}
 
       {/* Footer row */}
-      <div className="flex items-center gap-4 pt-1 border-t border-[#F4ECE6]">
+      <div className="flex items-center gap-4 pt-1 border-t border-sadak-tint">
         {/* Upvote */}
         <button
           onClick={handleUpvote}
           disabled={upvoteDisabled}
           className={`flex items-center gap-1.5 text-xs font-medium transition-colors ${
             report.has_upvoted
-              ? 'text-[#C2410C]'
-              : 'text-[#4B5563] hover:text-[#C2410C]'
+              ? 'text-sadak-brand'
+              : 'text-sadak-muted hover:text-sadak-brand'
           } ${upvoteDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
           aria-label="Upvote"
         >
-          <ThumbsUp size={15} className={report.has_upvoted ? 'fill-[#C2410C]' : ''} />
+          <ThumbsUp size={15} className={report.has_upvoted ? 'fill-sadak-brand' : ''} />
           <span>{report.upvotes ?? 0}</span>
         </button>
 
@@ -171,7 +189,7 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
         <Link
           to={`/reports/${report.id}`}
           onClick={(e) => e.stopPropagation()}
-          className="flex items-center gap-1.5 text-xs text-[#4B5563] hover:text-[#C2410C] transition-colors font-medium"
+          className="flex items-center gap-1.5 text-xs text-sadak-muted hover:text-sadak-brand transition-colors font-medium"
           aria-label="Comments"
         >
           <MessageCircle size={15} />
@@ -181,7 +199,7 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
         {/* Share */}
         <button
           onClick={handleShare}
-          className="flex items-center gap-1.5 text-xs text-[#4B5563] hover:text-[#C2410C] transition-colors font-medium ml-auto"
+          className="flex items-center gap-1.5 text-xs text-sadak-muted hover:text-sadak-brand transition-colors font-medium ml-auto"
           aria-label="Share"
         >
           <Share2 size={15} />

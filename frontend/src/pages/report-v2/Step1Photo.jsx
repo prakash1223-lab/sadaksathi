@@ -35,7 +35,7 @@ function UploadArea({ onFiles, t }) {
       </button>
       <button
         onClick={onFiles.gallery}
-        className="w-full min-h-[44px] flex items-center justify-center gap-2.5 bg-white border border-sadak-card text-sadak-text font-semibold text-sm py-3.5 rounded-2xl active:bg-sadak-bg transition-colors"
+        className="w-full min-h-[44px] flex items-center justify-center gap-2.5 bg-sadak-card border border-sadak-border text-sadak-text font-semibold text-sm py-3.5 rounded-2xl active:bg-sadak-bg transition-colors"
       >
         <ImageIcon size={20} />
         {t('chooseFromGallery')}
@@ -55,12 +55,12 @@ function AiCard({ onRetry, retryAfter, retryNow }) {
   if (aiLoading) {
     // Skeleton
     return (
-      <div className="bg-white rounded-3xl border border-sadak-card p-4 animate-pulse">
+      <div className="bg-sadak-card rounded-3xl border border-sadak-border p-4 animate-pulse">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-sadak-card" />
+          <div className="w-10 h-10 rounded-2xl bg-sadak-chip" />
           <div className="flex-1 space-y-2">
-            <div className="h-3 w-40 bg-sadak-card rounded-full" />
-            <div className="h-3 w-56 bg-sadak-card rounded-full" />
+            <div className="h-3 w-40 bg-sadak-chip rounded-full" />
+            <div className="h-3 w-56 bg-sadak-chip rounded-full" />
           </div>
         </div>
         <p className="text-xs text-sadak-muted mt-3 text-center">{t('checkingYourPhoto')}</p>
@@ -72,7 +72,7 @@ function AiCard({ onRetry, retryAfter, retryNow }) {
   // "not a civic issue" null result below.
   if (aiError) {
     return (
-      <div className="bg-white rounded-3xl border border-sadak-card p-4">
+      <div className="bg-sadak-card rounded-3xl border border-sadak-border p-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-amber-100 flex items-center justify-center shrink-0">
             <AlertTriangle size={20} className="text-amber-600" />
@@ -84,7 +84,7 @@ function AiCard({ onRetry, retryAfter, retryNow }) {
         <button
           onClick={onRetry}
           disabled={is429Cooldown}
-          className="mt-3 w-full min-h-[44px] rounded-2xl border-2 border-sadak-card font-semibold text-sm text-sadak-text active:bg-sadak-bg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="mt-3 w-full min-h-[44px] rounded-2xl border-2 border-sadak-border font-semibold text-sm text-sadak-text active:bg-sadak-bg disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           {t('tryAgain')}
         </button>
@@ -101,7 +101,7 @@ function AiCard({ onRetry, retryAfter, retryNow }) {
     const subLabel = lang === 'ne' ? sub?.labelNp : sub?.labelEn
 
     return (
-      <div className="bg-white rounded-3xl border border-sadak-card p-4">
+      <div className="bg-sadak-card rounded-3xl border border-sadak-border p-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" style={{ background: '#F4ECE6' }}>
             <Sparkles size={20} style={{ color: '#C2410C' }} />
@@ -125,7 +125,7 @@ function AiCard({ onRetry, retryAfter, retryNow }) {
   // ai_status="unavailable": Gemini was down/quota/timeout — user must pick manually
   if (aiResult && aiResult.ai_status === 'unavailable') {
     return (
-      <div className="bg-white rounded-3xl border border-sadak-card p-4">
+      <div className="bg-sadak-card rounded-3xl border border-sadak-border p-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-amber-50 flex items-center justify-center shrink-0">
             <AlertTriangle size={20} className="text-amber-500" />
@@ -138,7 +138,7 @@ function AiCard({ onRetry, retryAfter, retryNow }) {
 
   // ai_status="ok" with category=null — Gemini ran but found no civic issue in the photo
   return (
-    <div className="bg-white rounded-3xl border border-sadak-card p-4">
+    <div className="bg-sadak-card rounded-3xl border border-sadak-border p-4">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-2xl bg-sadak-bg flex items-center justify-center shrink-0">
           <ShieldCheck size={20} className="text-sadak-muted" />
@@ -297,7 +297,7 @@ export default function Step1Photo() {
         <p className="text-sm text-sadak-muted mb-6 leading-relaxed">{t('startWithPhoto')}</p>
 
         {photos.length === 0 ? (
-          <div className="rounded-3xl border-2 border-dashed border-sadak-card bg-white/60 px-6 py-12 flex flex-col items-center gap-6 mb-6"
+          <div className="rounded-3xl border-2 border-dashed border-sadak-border bg-sadak-card/60 px-6 py-12 flex flex-col items-center gap-6 mb-6"
           >
             <div className="w-16 h-16 rounded-3xl flex items-center justify-center" style={{ background: '#F4ECE6' }}>
               <Camera size={28} style={{ color: '#C2410C' }} />
@@ -348,7 +348,7 @@ export default function Step1Photo() {
               {photos.length < MAX_PHOTOS && (
                 <button
                   onClick={() => addMoreRef.current?.click()}
-                  className="flex items-center gap-1.5 h-14 px-4 rounded-xl border-2 border-dashed border-sadak-card bg-white/60 text-sadak-muted text-xs font-medium active:bg-white transition-colors"
+                  className="flex items-center gap-1.5 h-14 px-4 rounded-xl border-2 border-dashed border-sadak-border bg-sadak-card/60 text-sadak-muted text-xs font-medium active:bg-sadak-card transition-colors"
                 >
                   <Plus size={18} />
                   {t('addPhoto')}

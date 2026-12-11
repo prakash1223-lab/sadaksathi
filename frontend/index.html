@@ -41,6 +41,24 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
   </head>
   <body>
+    <!-- Theme init: runs before React mounts to avoid white flash -->
+    <script>
+      (function () {
+        var stored = null;
+        try { stored = localStorage.getItem('sadak_theme'); } catch (e) {}
+        var theme = stored || 'system';
+        if (theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+        // Watch for system changes in real-time (applies when theme === 'system')
+        window.__sadakDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        window.__sadakDarkQuery.addEventListener('change', function (e) {
+          try { if ((localStorage.getItem('sadak_theme') || 'system') === 'system') {
+            document.documentElement.classList.toggle('dark', e.matches);
+          }} catch (_) {}
+        });
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

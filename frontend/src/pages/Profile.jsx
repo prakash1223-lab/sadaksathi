@@ -115,30 +115,30 @@ function EditModal({ user, lang, onClose, onSaved }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm bg-[#FAFAF8] rounded-2xl border border-[#E4E2DD] shadow-xl p-5"
+        className="w-full max-w-sm bg-sadak-card rounded-2xl border border-sadak-border shadow-xl p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-[#111111]">{t('editProfile', lang)}</h2>
-          <button onClick={onClose} className="text-[#4B5563] hover:text-[#111111] transition-colors">
+          <h2 className="text-base font-semibold text-sadak-text">{t('editProfile', lang)}</h2>
+          <button onClick={onClose} className="text-sadak-muted hover:text-sadak-text transition-colors">
             <X size={18} />
           </button>
         </div>
 
         <div className="space-y-3">
           <div>
-            <label className="block text-xs font-medium text-[#4B5563] mb-1">{t('fullNameLabel', lang)}</label>
+            <label className="block text-xs font-medium text-sadak-muted mb-1">{t('fullNameLabel', lang)}</label>
             <input
-              className="w-full border border-[#E4E2DD] rounded-lg px-3 py-2 text-sm text-[#111111] bg-white focus:outline-none focus:ring-2 focus:ring-[#C2410C]/30 focus:border-[#C2410C]"
+              className="w-full border border-sadak-border rounded-lg px-3 py-2 text-sm text-sadak-text bg-sadak-card focus:outline-none focus:ring-2 focus:ring-[#C2410C]/30 focus:border-[#C2410C]"
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#4B5563] mb-1">{t('emailLabel', lang)}</label>
+            <label className="block text-xs font-medium text-sadak-muted mb-1">{t('emailLabel', lang)}</label>
             <input
               type="email"
-              className="w-full border border-[#E4E2DD] rounded-lg px-3 py-2 text-sm text-[#111111] bg-white focus:outline-none focus:ring-2 focus:ring-[#C2410C]/30 focus:border-[#C2410C]"
+              className="w-full border border-sadak-border rounded-lg px-3 py-2 text-sm text-sadak-text bg-sadak-card focus:outline-none focus:ring-2 focus:ring-[#C2410C]/30 focus:border-[#C2410C]"
               value={form.email}
               onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
             />
@@ -150,7 +150,7 @@ function EditModal({ user, lang, onClose, onSaved }) {
         <div className="flex gap-2 mt-4">
           <button
             onClick={onClose}
-            className="flex-1 border border-[#E4E2DD] text-[#4B5563] text-sm font-medium py-2 rounded-lg hover:bg-[#F4ECE6] transition-colors"
+            className="flex-1 border border-sadak-border text-sadak-muted text-sm font-medium py-2 rounded-lg hover:bg-sadak-tint transition-colors"
           >
             {t('cancel', lang)}
           </button>
@@ -176,7 +176,7 @@ function Toast({ msg, onClose }) {
   }, [onClose])
 
   return (
-    <div className="fixed top-4 right-4 z-[200] bg-[#111111] text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+    <div className="fixed top-4 right-4 z-[200] bg-sadak-ink text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
       <Check size={14} className="text-[#C2410C]" />
       {msg}
     </div>
@@ -186,7 +186,7 @@ function Toast({ msg, onClose }) {
 // ── Shared card wrapper ───────────────────────────────────────────────────────
 function Card({ children, className = '' }) {
   return (
-    <div className={`bg-white border border-[#E4E2DD] rounded-2xl overflow-hidden ${className}`}>
+    <div className={`bg-sadak-card border border-sadak-border rounded-2xl overflow-hidden ${className}`}>
       {children}
     </div>
   )
@@ -224,7 +224,7 @@ export default function Profile() {
   // Loading state
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-[#FAFAF8]">
+      <div className="flex items-center justify-center min-h-screen bg-sadak-page">
         <Loader2 size={28} className="animate-spin text-[#C2410C]" />
       </div>
     )
@@ -253,7 +253,7 @@ export default function Profile() {
   const latest3 = reports.slice(0, 3)
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8] pb-24">
+    <div className="min-h-screen bg-sadak-page pb-24">
       <TopBar />
       {toast && <Toast msg={toast} onClose={() => setToast('')} />}
       {editing && (
@@ -288,14 +288,14 @@ export default function Profile() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setEditing(true)}
-                    className="flex items-center gap-1.5 text-xs font-medium text-[#111111] border border-[#E4E2DD] px-3 py-1.5 rounded-lg hover:bg-[#F4ECE6] transition-colors"
+                    className="flex items-center gap-1.5 text-xs font-medium text-sadak-text border border-sadak-border px-3 py-1.5 rounded-lg hover:bg-sadak-tint transition-colors"
                   >
                     <Pencil size={12} />
                     {t('editProfile', lang)}
                   </button>
                   <Link
                     to="/settings"
-                    className="flex items-center gap-1.5 text-xs font-medium text-[#111111] border border-[#E4E2DD] px-3 py-1.5 rounded-lg hover:bg-[#F4ECE6] transition-colors"
+                    className="flex items-center gap-1.5 text-xs font-medium text-sadak-text border border-sadak-border px-3 py-1.5 rounded-lg hover:bg-sadak-tint transition-colors"
                   >
                     <SettingsIcon size={12} />
                     {t('settings', lang)}
@@ -303,12 +303,12 @@ export default function Profile() {
                 </div>
               </div>
               <div className="mt-3">
-                <p className="text-base font-semibold text-[#111111] leading-tight">{user.name}</p>
+                <p className="text-base font-semibold text-sadak-text leading-tight">{user.name}</p>
                 {user.email && (
-                  <p className="text-xs text-[#4B5563] mt-0.5">{user.email}</p>
+                  <p className="text-xs text-sadak-muted mt-0.5">{user.email}</p>
                 )}
                 {user.joined_date && (
-                  <p className="text-xs text-[#4B5563] mt-1">
+                  <p className="text-xs text-sadak-muted mt-1">
                     {t('memberSince', lang)} {formatMonthYear(user.joined_date, lang)}
                   </p>
                 )}
@@ -319,11 +319,11 @@ export default function Profile() {
           {/* 4. Level card */}
           <Card className="order-4 lg:order-none">
             <div className="p-5">
-              <p className="text-xs font-semibold text-[#4B5563] uppercase tracking-wide mb-3">
+              <p className="text-xs font-semibold text-sadak-muted uppercase tracking-wide mb-3">
                 {t('levelTitle', lang)}
               </p>
               <div className="flex items-baseline justify-between mb-1">
-                <span className="text-base font-semibold text-[#111111]">
+                <span className="text-base font-semibold text-sadak-text">
                   {t(level.key, lang)}
                 </span>
                 <span className="text-sm font-semibold text-[#C2410C]">
@@ -337,7 +337,7 @@ export default function Profile() {
                 />
               </div>
               {level.next ? (
-                <p className="text-xs text-[#4B5563]">
+                <p className="text-xs text-sadak-muted">
                   {t('pointsToNextLevel', lang)
                     .replace('{n}', fmt(level.nextPts - score, lang))
                     .replace('{level}', t(level.next, lang))}
@@ -346,7 +346,7 @@ export default function Profile() {
                 <p className="text-xs text-[#C2410C] font-medium">{t('legendComplete', lang)}</p>
               )}
               {rank != null && (
-                <p className="text-xs text-[#4B5563] mt-1">
+                <p className="text-xs text-sadak-muted mt-1">
                   {t('leaderboardRank', lang).replace('{n}', fmt(rank, lang))}
                 </p>
               )}
@@ -356,36 +356,36 @@ export default function Profile() {
           {/* 5. Account card */}
           <Card className="order-5 lg:order-none">
             <div className="px-5 pt-5 pb-2">
-              <p className="text-xs font-semibold text-[#4B5563] uppercase tracking-wide">
+              <p className="text-xs font-semibold text-sadak-muted uppercase tracking-wide">
                 {t('accountTitle', lang)}
               </p>
             </div>
-            <div className="divide-y divide-[#E4E2DD]">
+            <div className="divide-y divide-sadak-border">
               <Link
                 to="/my-reports"
-                className="flex items-center justify-between px-5 py-3.5 hover:bg-[#FAFAF8] transition-colors"
+                className="flex items-center justify-between px-5 py-3.5 hover:bg-sadak-tint transition-colors"
               >
-                <div className="flex items-center gap-3 text-sm font-medium text-[#111111]">
-                  <FileText size={16} className="text-[#4B5563]" />
+                <div className="flex items-center gap-3 text-sm font-medium text-sadak-text">
+                  <FileText size={16} className="text-sadak-muted" />
                   {t('myReportsLink', lang)}
                 </div>
-                <ChevronRight size={16} className="text-[#4B5563]" />
+                <ChevronRight size={16} className="text-sadak-muted" />
               </Link>
               <Link
                 to="/settings"
-                className="flex items-center justify-between px-5 py-3.5 hover:bg-[#FAFAF8] transition-colors"
+                className="flex items-center justify-between px-5 py-3.5 hover:bg-sadak-tint transition-colors"
               >
-                <div className="flex items-center gap-3 text-sm font-medium text-[#111111]">
-                  <SettingsIcon size={16} className="text-[#4B5563]" />
+                <div className="flex items-center gap-3 text-sm font-medium text-sadak-text">
+                  <SettingsIcon size={16} className="text-sadak-muted" />
                   {t('settingsPassword', lang)}
                 </div>
-                <ChevronRight size={16} className="text-[#4B5563]" />
+                <ChevronRight size={16} className="text-sadak-muted" />
               </Link>
               <button
                 onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-5 py-3.5 text-sm font-medium text-[#111111] hover:bg-[#FAFAF8] transition-colors"
+                className="w-full flex items-center gap-3 px-5 py-3.5 text-sm font-medium text-sadak-text hover:bg-sadak-tint transition-colors"
               >
-                <LogOut size={16} className="text-[#4B5563]" />
+                <LogOut size={16} className="text-sadak-muted" />
                 {t('logOut', lang)}
               </button>
             </div>
@@ -399,17 +399,17 @@ export default function Profile() {
           {/* 2. My numbers card */}
           <Card className="order-2 lg:order-none">
             <div className="p-5">
-              <p className="text-xs font-semibold text-[#4B5563] uppercase tracking-wide mb-3">
+              <p className="text-xs font-semibold text-sadak-muted uppercase tracking-wide mb-3">
                 {t('myNumbers', lang)}
               </p>
               <div className="grid grid-cols-2 gap-3 mb-3">
-                <div className="bg-[#F4ECE6] rounded-xl p-3">
+                <div className="bg-sadak-tint rounded-xl p-3">
                   <p className="text-2xl font-bold text-[#C2410C]">{totalCount}</p>
-                  <p className="text-xs text-[#4B5563] mt-0.5">{t('totalReports', lang)}</p>
+                  <p className="text-xs text-sadak-muted mt-0.5">{t('totalReports', lang)}</p>
                 </div>
-                <div className="bg-[#F4ECE6] rounded-xl p-3">
+                <div className="bg-sadak-tint rounded-xl p-3">
                   <p className="text-2xl font-bold text-[#C2410C]">{upvotesCount}</p>
-                  <p className="text-xs text-[#4B5563] mt-0.5">{t('upvotesReceived', lang)}</p>
+                  <p className="text-xs text-sadak-muted mt-0.5">{t('upvotesReceived', lang)}</p>
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -438,24 +438,24 @@ export default function Profile() {
           {/* 3. My reports card */}
           <Card className="order-3 lg:order-none">
             <div className="p-5 pb-3">
-              <p className="text-xs font-semibold text-[#4B5563] uppercase tracking-wide">
+              <p className="text-xs font-semibold text-sadak-muted uppercase tracking-wide">
                 {t('myReports', lang)}
               </p>
             </div>
 
             {latest3.length === 0 ? (
               <div className="px-5 pb-5 text-center">
-                <p className="text-sm text-[#4B5563] mb-3">{t('noReportsYet', lang)}</p>
+                <p className="text-sm text-sadak-muted mb-3">{t('noReportsYet', lang)}</p>
                 <Link
                   to="/report/new"
-                  className="inline-flex items-center gap-2 bg-[#C2410C] text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-[#111111] transition-colors"
+                  className="inline-flex items-center gap-2 bg-[#C2410C] text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-sadak-ink transition-colors"
                 >
                   {t('reportNow', lang)}
                 </Link>
               </div>
             ) : (
               <>
-                <div className="divide-y divide-[#E4E2DD]">
+                <div className="divide-y divide-sadak-border">
                   {latest3.map((report) => {
                     const areaName = lang === 'ne' && report.area_name_ne
                       ? report.area_name_ne
@@ -464,32 +464,32 @@ export default function Profile() {
                       <Link
                         key={report.id}
                         to={`/reports/${report.id}`}
-                        className="flex items-start gap-3 px-5 py-3.5 hover:bg-[#FAFAF8] transition-colors"
+                        className="flex items-start gap-3 px-5 py-3.5 hover:bg-sadak-tint transition-colors"
                       >
-                        <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 bg-[#E4E2DD]">
+                        <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 bg-sadak-border">
                           {report.photo_url ? (
                             <img src={report.photo_url} alt="" className="w-full h-full object-cover" />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-[#4B5563]">
+                            <div className="w-full h-full flex items-center justify-center text-sadak-muted">
                               <FileText size={20} />
                             </div>
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
-                            <p className="text-sm font-medium text-[#111111] leading-snug truncate">
+                            <p className="text-sm font-medium text-sadak-text leading-snug truncate">
                               {getCategoryLabel(report, lang)}
                             </p>
                             <StatusBadge status={report.status} lang={lang} />
                           </div>
                           {areaName && (
-                            <p className="text-xs text-[#4B5563] mt-0.5 truncate">{areaName}</p>
+                            <p className="text-xs text-sadak-muted mt-0.5 truncate">{areaName}</p>
                           )}
-                          <p className="text-xs text-[#4B5563] mt-0.5">{timeAgo(report.created_at, lang)}</p>
+                          <p className="text-xs text-sadak-muted mt-0.5">{timeAgo(report.created_at, lang)}</p>
                           {report.is_anonymous && (
                             <div className="flex items-center gap-1 mt-1">
-                              <Lock size={10} className="text-[#4B5563] shrink-0" />
-                              <span className="text-xs text-[#4B5563]">{t('anonymousNote', lang)}</span>
+                              <Lock size={10} className="text-sadak-muted shrink-0" />
+                              <span className="text-xs text-sadak-muted">{t('anonymousNote', lang)}</span>
                             </div>
                           )}
                         </div>
