@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import or_ as _sql_or, and_ as _sql_and, func as _sql_func
 from pydantic import BaseModel
 from typing import Optional, List
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import os, uuid, math, json
 
 from core.database import get_db
@@ -24,6 +25,7 @@ from core.privacy import (
 from models.report import Report, SeverityEnum, StatusEnum
 from models.user import User
 from models.upvote import Upvote
+from models.comment import Comment
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -74,6 +76,8 @@ class ReportOut(BaseModel):
     updated_at: datetime
     fixed_at: Optional[datetime]
     extra_photo_urls: Optional[str]
+    has_upvoted: bool = False
+    comment_count: int = 0
     class Config:
         from_attributes = True
 
@@ -158,6 +162,27 @@ async def describe_report(
         return {"description": None, "error": "Could not generate description"}
 
 
+@router.get("/weekly-counts")
+def weekly_counts(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Public endpoint: Open/In-progress/Fixed counts for public (non-anonymous)
+    reports created in the last 7 days. No auth required."""
+    since = datetime.now(timezone.utc) - timedelta(days=7)
+    base = (
+        db.query(Report)
+        .filter(
+            sql_exclude_anonymous(),
+            Report.created_at >= since,
+        )
+    )
+    open_count      = base.filter(Report.status == "pending").count()
+    in_progress_count = base.filter(Report.status == "in_progress").count()
+    fixed_count     = base.filter(Report.status == "fixed").count()
+    return {"open": open_count, "in_progress": in_progress_count, "fixed": fixed_count}
+
+
 @router.get("", response_model=List[ReportOut])
 def list_reports(
     request: Request,
@@ -169,6 +194,13 @@ def list_reports(
     max_lng: Optional[float] = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, le=100),
+    # ── New explore params ───────────────────────────────────────────────────
+    sort: Optional[str] = Query(None),           # latest | popular | nearby
+    category: Optional[str] = Query(None),       # filter by category
+    q: Optional[str] = Query(None),              # full-text search
+    public_only: Optional[bool] = Query(None),   # exclude anonymous for everyone
+    lat: Optional[float] = Query(None),          # for nearby sort
+    lng: Optional[float] = Query(None),          # for nearby sort
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_user),
 ):
@@ -182,15 +214,51 @@ def list_reports(
         "medium":    ["serious",   "medium"],
         "low":       ["minor",     "low"],
     }
-    q = db.query(Report).options(joinedload(Report.reporter))
-    if status:   q = q.filter(Report.status == status)
+    dbq = db.query(Report).options(joinedload(Report.reporter))
+    if status:   dbq = dbq.filter(Report.status == status)
     if severity:
         allowed = _SEV_ALIASES.get(severity, [severity])
-        q = q.filter(Report.severity.in_(allowed))
-    # Anonymous reports are invisible to everyone except the owner (profile)
-    # and admins (admin views).
-    if not (current_user and current_user.is_admin):
-        q = exclude_anonymous(q)
+        dbq = dbq.filter(Report.severity.in_(allowed))
+    # public_only=true excludes anonymous reports for everyone including admins.
+    if public_only:
+        dbq = dbq.filter(sql_exclude_anonymous())
+    elif not (current_user and current_user.is_admin):
+        # Anonymous reports are invisible to everyone except the owner (profile)
+        # and admins (admin views).
+        dbq = exclude_anonymous(dbq)
+
+    # ── Category filter ───────────────────────────────────────────────────────
+    if category:
+        # Matches reports where category == param OR
+        # (category IS NULL AND LEGACY_TYPE_MAP maps damage_type to this category)
+        legacy_damage_types = [
+            dt for dt, pair in LEGACY_TYPE_MAP.items() if pair[0] == category
+        ]
+        if legacy_damage_types:
+            dbq = dbq.filter(
+                _sql_or(
+                    Report.category == category,
+                    _sql_and(
+                        Report.category.is_(None),
+                        Report.damage_type.in_(legacy_damage_types),
+                    ),
+                )
+            )
+        else:
+            dbq = dbq.filter(Report.category == category)
+
+    # ── Full-text search ──────────────────────────────────────────────────────
+    if q:
+        pattern = f"%{q}%"
+        dbq = dbq.filter(
+            _sql_or(
+                Report.area_name.ilike(pattern),
+                Report.area_name_ne.ilike(pattern),
+                Report.description.ilike(pattern),
+                Report.category.ilike(pattern),
+            )
+        )
+
     # Bbox filter: apply when any bbox param is provided.
     #
     # The SQL query only fetches a PADDED SUPERSET (each bound widened by
@@ -205,22 +273,75 @@ def list_reports(
         min_lat is not None and max_lat is not None
         and min_lng is not None and max_lng is not None
     )
+
+    # ── Sort ──────────────────────────────────────────────────────────────────
+    # For bbox queries we continue to handle sorting after the box filter.
+    # For non-bbox, apply DB-level sort where possible.
+    sort = (sort or 'latest').lower()
+
     if has_bbox:
-        q = q.filter(
+        dbq = dbq.filter(
             Report.latitude.between(min_lat - BLUR_PAD_DEGREES, max_lat + BLUR_PAD_DEGREES),
             Report.longitude.between(min_lng - BLUR_PAD_DEGREES, max_lng + BLUR_PAD_DEGREES),
         )
-        rows = q.order_by(Report.created_at.desc()).all()
+        rows = dbq.order_by(Report.created_at.desc()).all()
         in_box = []
         for report in rows:
             dlat, dlng = coords_for(report, current_user)
             if min_lat <= dlat <= max_lat and min_lng <= dlng <= max_lng:
                 in_box.append(report)
-        reports = in_box[skip: skip + limit]
+        reports_all = in_box
     else:
-        reports = q.order_by(Report.created_at.desc()).offset(skip).limit(limit).all()
+        if sort == 'popular':
+            rows = dbq.order_by(Report.upvotes.desc()).all()
+        elif sort == 'nearby' and lat is not None and lng is not None:
+            rows = dbq.all()
+        else:
+            rows = dbq.order_by(Report.created_at.desc()).all()
+        reports_all = rows
 
-    return [serialize_report(report, current_user) for report in reports]
+    # Python-level sort for nearby (must use displayed coords)
+    if sort == 'nearby' and lat is not None and lng is not None:
+        def _haversine(lat1, lon1, lat2, lon2):
+            R = 6371000
+            phi1, phi2 = math.radians(lat1), math.radians(lat2)
+            dphi = math.radians(lat2 - lat1)
+            dlambda = math.radians(lon2 - lon1)
+            a = (math.sin(dphi / 2) ** 2
+                 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2)
+            return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+        reports_all = sorted(
+            reports_all,
+            key=lambda r: _haversine(lat, lng, *coords_for(r, current_user)),
+        )
+
+    # Apply paging after all in-Python sorting
+    reports = reports_all[skip: skip + limit]
+
+    # ── Fetch upvoted_ids and comment_counts for the result set ───────────────
+    report_ids = [r.id for r in reports]
+
+    upvoted_ids: set = set()
+    if current_user and report_ids:
+        upvotes = (
+            db.query(Upvote.report_id)
+            .filter(Upvote.user_id == current_user.id, Upvote.report_id.in_(report_ids))
+            .all()
+        )
+        upvoted_ids = {row[0] for row in upvotes}
+
+    comment_counts: dict = {}
+    if report_ids:
+        counts = (
+            db.query(Comment.report_id, _sql_func.count(Comment.id))
+            .filter(Comment.report_id.in_(report_ids))
+            .group_by(Comment.report_id)
+            .all()
+        )
+        comment_counts = {row[0]: row[1] for row in counts}
+
+    return [serialize_report(report, current_user, upvoted_ids, comment_counts) for report in reports]
 
 
 class HeatmapPoint(BaseModel):
@@ -348,6 +469,26 @@ def get_report(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_user),
 ):
+    from sqlalchemy import func as _func
+
+    def _fetch_upvoted_and_counts(report):
+        upvoted_ids: set = set()
+        if current_user:
+            exists = (
+                db.query(Upvote)
+                .filter(Upvote.user_id == current_user.id, Upvote.report_id == report.id)
+                .first()
+            )
+            if exists:
+                upvoted_ids = {report.id}
+        count_row = (
+            db.query(_func.count(Comment.id))
+            .filter(Comment.report_id == report.id)
+            .scalar()
+        )
+        comment_counts = {report.id: count_row or 0}
+        return upvoted_ids, comment_counts
+
     # Try to find a non-anonymous report first (the common path).
     report = (
         db.query(Report)
@@ -356,7 +497,8 @@ def get_report(
         .first()
     )
     if report:
-        return serialize_report(report, current_user)
+        upvoted_ids, comment_counts = _fetch_upvoted_and_counts(report)
+        return serialize_report(report, current_user, upvoted_ids, comment_counts)
 
     # Row exists but is anonymous — allow owner and admin.
     report = (
@@ -366,7 +508,8 @@ def get_report(
         .first()
     )
     if report and is_privileged(current_user, report):
-        return serialize_report(report, current_user)
+        upvoted_ids, comment_counts = _fetch_upvoted_and_counts(report)
+        return serialize_report(report, current_user, upvoted_ids, comment_counts)
 
     raise HTTPException(status_code=404, detail="Report not found")
 
@@ -566,7 +709,15 @@ def upvote_report(
     db.refresh(report)
     # Serialized with privacy rules — never leak the reporter's phone or
     # exact location to a public viewer.
-    return serialize_report(report, current_user)
+    # After upvoting, the current user has upvoted this report.
+    upvoted_ids = {report.id}
+    count_row = (
+        db.query(_sql_func.count(Comment.id))
+        .filter(Comment.report_id == report.id)
+        .scalar()
+    )
+    comment_counts = {report.id: count_row or 0}
+    return serialize_report(report, current_user, upvoted_ids, comment_counts)
 
 
 @router.patch("/{report_id}", response_model=ReportOut)

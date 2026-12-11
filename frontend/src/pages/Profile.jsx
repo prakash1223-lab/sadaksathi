@@ -32,6 +32,7 @@ import { useSettings } from '../context/SettingsContext'
 import { t } from '../i18n'
 import { timeAgo, formatMonthYear } from '../utils/time'
 import { CATEGORIES, LEGACY_TYPE_MAP } from '../constants/categories'
+import TopBar from '../components/TopBar'
 
 // ── Level thresholds ─────────────────────────────────────────────────────────
 const LEVELS = [
@@ -253,6 +254,7 @@ export default function Profile() {
 
   return (
     <div className="min-h-screen bg-[#FAFAF8] pb-24">
+      <TopBar />
       {toast && <Toast msg={toast} onClose={() => setToast('')} />}
       {editing && (
         <EditModal

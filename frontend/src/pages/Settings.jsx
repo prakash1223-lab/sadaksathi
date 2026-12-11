@@ -19,6 +19,7 @@ import {
   updateNotifications, updatePrivacy, updateAccount,
   getContributions, deleteAccount,
 } from '../api/settings'
+import TopBar from '../components/TopBar'
 
 // ── Version from package.json ─────────────────────────────────────────────────
 // __APP_VERSION__ is injected at build time by vite.config.js (define plugin).
@@ -581,6 +582,7 @@ export default function Settings() {
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-[#FAFAF8]">
+      <TopBar />
 
       {/* ── Delete modal ── */}
       {delModal && (
@@ -653,18 +655,6 @@ export default function Settings() {
           </div>
         </div>
       )}
-
-      {/* ── Mobile header ── */}
-      <header className="lg:hidden sticky top-0 z-30 bg-white border-b border-[#E4E2DD] h-14 flex items-center px-4 gap-3">
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center justify-center w-9 h-9 rounded-full hover:bg-[#F4ECE6] transition-colors min-h-[44px] min-w-[44px]"
-          aria-label="Back"
-        >
-          <ChevronLeft size={20} className="text-[#111111]" />
-        </button>
-        <span className="text-[#111111] font-bold text-base">{t('settings')}</span>
-      </header>
 
       <div className="max-w-6xl mx-auto px-4 py-6 lg:py-10 flex gap-8">
 

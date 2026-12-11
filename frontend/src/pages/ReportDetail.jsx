@@ -20,7 +20,7 @@ import { getPhotoUrl } from '../utils/photo'
 import { makeMapPin } from '../utils/mapPin'
 import { CATEGORIES, getCategory, getSubtype } from '../constants/categories'
 import { STATUS_BADGE } from '../constants/status'
-import Header from '../components/home/Header'
+import TopBar from '../components/TopBar'
 import { normalizeSeverity } from '../api/reports'
 import { t as tr } from '../i18n'
 
@@ -361,13 +361,11 @@ export default function ReportDetail() {
         .leaflet-container{z-index:1}
       `}</style>
 
-      {/* â”€â”€ Desktop header (md+) â”€â”€ */}
-      <div className="hidden md:block">
-        <Header activeNav="" />
-      </div>
+      {/* -- Top bar -- */}
+      <TopBar />
 
-      {/* â”€â”€ Phone top bar (< md) â”€â”€ */}
-      <div className="md:hidden flex items-center gap-3 px-4 h-12 border-b border-sadak-border bg-white sticky top-0 z-30">
+      {/* -- Phone back nav (< md) -- */}
+      <div className="md:hidden flex items-center gap-3 px-4 h-12 border-b border-sadak-border bg-white sticky top-14 z-30">
         <button
           onClick={handleBack}
           aria-label={t('back')}

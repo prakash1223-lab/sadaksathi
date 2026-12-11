@@ -141,8 +141,13 @@ def author_label(user, viewer, is_anonymous: bool = False) -> str:
     return name
 
 
-def serialize_report(report, viewer) -> dict:
-    """Full ReportOut-shaped dict with all privacy rules applied."""
+def serialize_report(report, viewer, upvoted_ids=None, comment_counts=None) -> dict:
+    """Full ReportOut-shaped dict with all privacy rules applied.
+
+    upvoted_ids: set of report_ids the current viewer has upvoted, or None.
+    comment_counts: dict of report_id -> int comment count, or None.
+    Callers that pass None get has_upvoted=False and comment_count=0.
+    """
     lat, lng = coords_for(report, viewer)
     privileged = is_privileged(viewer, report)
     if privileged:
@@ -162,6 +167,15 @@ def serialize_report(report, viewer) -> dict:
             "phone": "",
         }
         reporter_id = 0
+
+    has_upvoted = False
+    if upvoted_ids is not None and viewer is not None:
+        has_upvoted = report.id in upvoted_ids
+
+    comment_count = 0
+    if comment_counts is not None:
+        comment_count = comment_counts.get(report.id, 0)
+
     return {
         "id": report.id,
         "title": report.title,
@@ -187,6 +201,8 @@ def serialize_report(report, viewer) -> dict:
         "updated_at": report.updated_at,
         "fixed_at": report.fixed_at,
         "extra_photo_urls": report.extra_photo_urls,
+        "has_upvoted": has_upvoted,
+        "comment_count": comment_count,
     }
 
 

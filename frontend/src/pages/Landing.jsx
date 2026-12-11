@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import api from '../api/client'
 import { useSettings } from '../context/SettingsContext'
-import Header from '../components/home/Header'
+import TopBar from '../components/TopBar'
 import Hero from '../components/home/Hero'
 import StatsStrip from '../components/home/StatsStrip'
 import HowItWorks from '../components/home/HowItWorks'
@@ -54,7 +54,7 @@ export default function Landing() {
       className="min-h-screen bg-[#FAFAF8] font-['Plus_Jakarta_Sans']"
       style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
     >
-      <Header onLangChange={setLang} />
+      <TopBar />
 
       <main className="pb-20 md:pb-0" style={{ overflowX: 'hidden' }}>
         {/* Loading / error overlay for initial load */}
@@ -63,7 +63,7 @@ export default function Landing() {
             <div className="text-center px-6">
               <div className="w-10 h-10 rounded-full border-4 border-[#C2410C] border-t-transparent animate-spin mx-auto mb-4" />
               <p className="font-semibold text-[#111111] mb-1">
-                {t('Waking up the server…', '????? ???? ??????…')}
+                {t('Waking up the serverï¿½', '????? ???? ??????ï¿½')}
               </p>
               <p className="text-sm text-[#4B5563]">
                 {t(

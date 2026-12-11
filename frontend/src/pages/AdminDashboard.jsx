@@ -15,6 +15,7 @@ import {
 } from '../api/admin'
 import { CATEGORIES, LEGACY_TYPE_MAP } from '../constants/categories'
 import { compressPhoto } from '../utils/compressPhoto'
+import TopBar from '../components/TopBar'
 
 // ── Palette constants ─────────────────────────────────────────────────────────
 const C = {
@@ -292,6 +293,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen" style={{ background: C.bg }}>
+      <TopBar />
       {confirm && (
         <ConfirmModal
           report={confirm}
@@ -299,26 +301,6 @@ export default function AdminDashboard() {
           onCancel={() => setConfirm(null)}
         />
       )}
-
-      {/* ── Header ── */}
-      <header className="bg-white border-b" style={{ borderColor: C.border }}>
-        <div className="max-w-7xl mx-auto px-4 h-12 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="font-extrabold text-sm" style={{ color: C.brand }}>SadakSathi</span>
-            <span className="text-gray-300 hidden sm:inline">|</span>
-            <span className="text-gray-500 text-xs hidden sm:inline">Admin</span>
-          </div>
-          <div className="flex items-center gap-3 text-xs">
-            <Link to="/map" className="text-gray-400 hover:text-gray-700 transition-colors">← Map</Link>
-            <span className="text-gray-300">|</span>
-            <span className="text-gray-500">{user?.name}</span>
-            <button
-              onClick={() => { logout(); navigate('/login') }}
-              className="text-gray-400 hover:text-gray-700 transition-colors"
-            >Logout</button>
-          </div>
-        </div>
-      </header>
 
       {/* ── Two-column layout (desktop) / single column (phone) ── */}
       <div className="max-w-7xl mx-auto px-4 py-6">

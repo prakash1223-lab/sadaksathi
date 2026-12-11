@@ -1,6 +1,5 @@
-import { Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom'
+﻿import { Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom'
 import { useState, useEffect } from 'react'
-import Navbar from './components/Navbar'
 import BottomNav from './components/home/BottomNav'
 import Landing from './pages/Landing'
 import MapView from './pages/MapView'
@@ -19,6 +18,7 @@ import Settings from './pages/Settings'
 import { useAuth } from './context/AuthContext'
 import { ReportWizardProvider } from './contexts/ReportWizardContext'
 import { Step1Photo, Step2Details, Step3Location, Step4Placeholder, Step4Review } from './pages/report-v2'
+import Explore from './pages/Explore'
 
 // ── Global toast ─────────────────────────────────────────────────────────────
 // Receives 'global-toast' events fired by the axios interceptor in client.js.
@@ -83,20 +83,17 @@ function GuestRoute({ children }) {
   return isLoggedIn ? <Navigate to="/map" replace /> : children
 }
 
-// Pages with their own full-screen layout (no shared Navbar)
-// /report/new* is the new wizard — full-screen, no Navbar or BottomNav.
-const STANDALONE = ['/login', '/register', '/signup', '/terms', '/privacy', '/map', '/admin', '/', '/my-reports']
-const isStandalone = (pathname) =>
-  STANDALONE.includes(pathname) || pathname.startsWith('/report/new') || pathname.startsWith('/reports/')
+// Pages with their own full-screen layout (no shared TopBar)
+// /report/new* is the new wizard — full-screen, no TopBar or BottomNav.
+// TopBar is now embedded in each page that uses it.
+// BottomNav manages its own visibility via its SHOW_PATHS constant.
 
 export default function App() {
   const location = useLocation()
-  const isStandalonePage = isStandalone(location.pathname)
 
   return (
     <div className="min-h-screen bg-[#FAFAF8]">
       <GlobalToast />
-      {!isStandalonePage && <Navbar />}
       <BottomNav />
       <Routes>
         {/* Public */}
@@ -104,6 +101,7 @@ export default function App() {
         <Route path="/map"         element={<MapView />} />          {/* public — viewers don't need login */}
         <Route path="/reports/:id" element={<ReportDetail />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
+        <Route path="/explore"     element={<Explore />} />
 
         {/* Auth */}
         <Route path="/login"    element={<GuestRoute><Login /></GuestRoute>} />

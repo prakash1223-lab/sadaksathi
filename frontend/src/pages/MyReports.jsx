@@ -6,6 +6,7 @@ import api from '../api/client'
 import { timeAgo, formatDate } from '../utils/time'
 import { API_BASE } from '../api/client'
 import { getPhotoUrl } from '../utils/photo'
+import TopBar from '../components/TopBar'
 
 function avatarCol(n = '') {
   const c = ['#ef4444','#f97316','#f59e0b','#16a34a','#0284c7','#6366f1','#9333ea','#ec4899']
@@ -90,6 +91,7 @@ export default function MyReports() {
 
   return (
     <div className="min-h-screen bg-gray-50" style={{fontFamily:"'Inter',system-ui,sans-serif"}}>
+      <TopBar />
 
       {/* Toast */}
       {toast && (
@@ -100,25 +102,6 @@ export default function MyReports() {
         </div>
       )}
       <style>{`@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}`}</style>
-
-      {/* Header */}
-      <header className="bg-white border-b border-[#E4E2DD] text-[#111111] sticky top-0 z-30" style={{height:52}}>
-        <div className="h-full flex items-center gap-3 px-4 max-w-3xl mx-auto">
-          <button onClick={() => navigate('/profile')}
-            className="flex items-center gap-1.5 text-[#4B5563] hover:text-[#C2410C] text-sm font-medium transition-colors">
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/>
-            </svg>
-            Profile
-          </button>
-          <span className="text-[#E4E2DD]">|</span>
-          <span className="text-sm font-semibold flex-1 text-[#111111]">My Reports</span>
-          <Link to="/report/new"
-            className="text-xs bg-[#C2410C] text-white font-bold px-3 py-1.5 rounded-lg hover:bg-[#111111] transition-colors">
-            + New
-          </Link>
-        </div>
-      </header>
 
       <div className="max-w-3xl mx-auto px-4 py-6">
 

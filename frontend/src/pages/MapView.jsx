@@ -20,7 +20,7 @@ import { getPhotoUrl } from '../utils/photo'
 import { CATEGORIES, getCategory, getSubtype, LEGACY_TYPE_MAP } from '../constants/categories'
 import { STATUS_COLOR, STATUS_CLASS } from '../constants/status'
 import { makeMapPin, categoryIconSvg } from '../utils/mapPin'
-import Header from '../components/home/Header'
+import TopBar from '../components/TopBar'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const KATHMANDU = [27.7172, 85.324]
@@ -547,68 +547,8 @@ export default function MapView() {
         ::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:2px}
       `}</style>
 
-      {/* ═══ DESKTOP HEADER (md+) ═══ */}
-      <div className="hidden md:block shrink-0 z-30">
-        <Header activeNav="map" />
-      </div>
-
-      {/* ═══ MOBILE TOP BAR (< md) ═══ */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-[500] bg-white/95 backdrop-blur-sm shadow-sm">
-        <div className="flex items-center gap-2 px-3 py-2">
-          {/* Search */}
-          <div className="flex-1 relative flex items-center bg-[#FAFAF8] border border-[#E4E2DD] rounded-xl px-3 gap-2">
-            <Search size={14} className="text-[#4B5563] shrink-0" />
-            <input
-              value={searchQ}
-              onChange={e => handleSearchChange(e.target.value)}
-              placeholder={lang === 'ne' ? 'ठाउँ खोज्नुस्…' : 'Search place…'}
-              className="flex-1 bg-transparent text-sm py-2 text-[#111111] placeholder-[#4B5563]/60 focus:outline-none"
-            />
-          </div>
-          {/* Filters button */}
-          <button
-            onClick={() => setMobileFiltersOpen(true)}
-            className="relative flex items-center gap-1.5 bg-white border border-[#E4E2DD] rounded-xl px-3 py-2 text-xs font-semibold text-[#111111]"
-          >
-            <SlidersHorizontal size={14} />
-            Filters
-            {activeFilterCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#C2410C] text-white text-[9px] font-bold flex items-center justify-center">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-          {/* Layers button */}
-          <button
-            onClick={() => switchView(view === 'pins' ? 'heat' : 'pins')}
-            className={`flex items-center justify-center w-9 h-9 rounded-xl border border-[#E4E2DD] ${view === 'heat' ? 'bg-[#C2410C] text-white' : 'bg-white text-[#4B5563]'}`}
-          >
-            <Layers size={16} />
-          </button>
-        </div>
-        {/* Category chips strip */}
-        <div className="overflow-x-auto flex gap-2 px-3 pb-2 no-scrollbar" style={{ scrollbarWidth: 'none' }}>
-          <button
-            onClick={() => setCat('all')}
-            className={`chip-btn flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border ${catF === 'all' ? 'bg-[#111111] text-white border-[#111111]' : 'bg-white text-[#4B5563] border-[#E4E2DD]'}`}
-          >
-            All · {catCounts.all}
-          </button>
-          {Object.values(CATEGORIES).map(cat => {
-            const Icon = ICON_MAP[cat.key]
-            return (
-              <button
-                key={cat.key}
-                onClick={() => setCat(cat.key)}
-                className={`chip-btn flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${catF === cat.key ? 'bg-[#111111] text-white border-[#111111]' : 'bg-white text-[#4B5563] border-[#E4E2DD]'}`}
-              >
-                {Icon && <Icon size={12} />}
-                {cat.labelEn} · {catCounts[cat.key] || 0}
-              </button>
-            )
-          })}
-        </div>
-      </div>
+      {/* ═══ TOP BAR (desktop + mobile) ═══ */}
+      <TopBar />
 
       {/* ═══ BODY ═══ */}
       <div className="flex flex-1 overflow-hidden">

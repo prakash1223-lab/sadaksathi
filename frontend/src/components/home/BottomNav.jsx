@@ -1,10 +1,10 @@
 import { useNavigate, useLocation, Link } from 'react-router-dom'
-import { Home, Map, Plus, Bell, User } from 'lucide-react'
+import { Home, Map, Plus, Compass, User } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
 // Nav height must match --nav-h in index.css (64px + safe-area).
 // We set an explicit h-16 (64px) so the sheet can reliably sit at bottom:var(--nav-h).
-const SHOW_PATHS = ['/', '/map', '/leaderboard', '/my-reports', '/profile', '/settings']
+const SHOW_PATHS = ['/', '/map', '/leaderboard', '/my-reports', '/profile', '/settings', '/explore']
 
 export default function BottomNav() {
   const location = useLocation()
@@ -41,12 +41,12 @@ export default function BottomNav() {
           <span className="text-[10px]">Home</span>
         </Link>
 
-        <Link to="/map" className={itemClass('/map')}>
-          <Map size={20} />
-          <span className="text-[10px]">Map</span>
+        <Link to="/explore" className={itemClass('/explore')}>
+          <Compass size={20} />
+          <span className="text-[10px]">Explore</span>
         </Link>
 
-        {/* Raised green "+" — sits 16px above the nav surface, ring-white for visibility */}
+        {/* Raised "+" — sits 16px above the nav surface, ring-white for visibility */}
         <button
           onClick={() => goProtected('/report/new')}
           className="relative -top-4 w-14 h-14 rounded-full bg-[#C2410C] text-white flex items-center justify-center shadow-xl hover:bg-[#111111] transition-colors ring-4 ring-white shrink-0"
@@ -55,14 +55,10 @@ export default function BottomNav() {
           <Plus size={24} />
         </button>
 
-        <button
-          onClick={() => goProtected('/my-reports')}
-          className={itemClass('/my-reports')}
-          aria-label="Alerts"
-        >
-          <Bell size={20} />
-          <span className="text-[10px]">Alerts</span>
-        </button>
+        <Link to="/map" className={itemClass('/map')}>
+          <Map size={20} />
+          <span className="text-[10px]">Map</span>
+        </Link>
 
         <button
           onClick={() => goProtected('/profile')}

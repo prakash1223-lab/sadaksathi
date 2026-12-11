@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Hide scrollbar visually while keeping scroll functionality */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
 /* ── Bottom nav height CSS variable ─────────────────────────────────────────
    z-index ladder (mobile):
      Leaflet tiles/panes  : 1–400

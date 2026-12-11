@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getLeaderboard } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
+import TopBar from '../components/TopBar'
 
 function avatarColor(name = '') {
   // Use sadak-brand for all avatars in leaderboard; individual color variation not needed here
@@ -29,7 +30,9 @@ export default function Leaderboard() {
   }, [])
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-8">
+    <div className="min-h-screen bg-[#FAFAF8]">
+      <TopBar />
+      <div className="max-w-lg mx-auto px-4 py-8">
       <div className="flex items-center gap-3 mb-6">
         <Link to="/profile" className="text-gray-400 hover:text-gray-600 text-sm">← Back</Link>
         <h1 className="text-xl font-bold text-gray-900">🏆 Kathmandu Leaderboard</h1>
@@ -111,6 +114,7 @@ export default function Leaderboard() {
           Report a Problem to Climb the Rankings
         </Link>
       </div>
+    </div>
     </div>
   )
 }
