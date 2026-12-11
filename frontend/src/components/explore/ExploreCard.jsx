@@ -25,7 +25,7 @@ function StatusBadge({ status, lang = 'en' }) {
   if (status === 'in_progress') {
     return (
       <span className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
-        style={{ background: 'var(--color-status-progress-bg, #FFF8E1)', color: 'var(--color-status-progress, #E0A100)' }}>
+        style={{ background: 'var(--color-status-progress-bg, #FFF8E1)', color: 'var(--color-status-progress-text, #7A5200)' }}>
         {lang === 'ne' ? 'प्रक्रियामा' : 'In progress'}
       </span>
     )

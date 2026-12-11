@@ -44,9 +44,9 @@ export default function WeeklyStats({ lang = 'en' }) {
           <div className="flex-1 rounded-xl p-3 text-center"
             style={{ background: 'var(--color-status-progress-bg, #FFF1CC)' }}>
             <span className="block text-lg font-bold"
-              style={{ color: 'var(--color-status-progress, #E0A100)' }}>{counts.in_progress}</span>
+              style={{ color: 'var(--color-status-progress-text, #7A5200)' }}>{counts.in_progress}</span>
             <span className="block text-xs mt-0.5"
-              style={{ color: 'var(--color-status-progress, #E0A100)' }}>{t('inProgress', lang)}</span>
+              style={{ color: 'var(--color-status-progress-text, #7A5200)' }}>{t('inProgress', lang)}</span>
           </div>
           <div className="flex-1 rounded-xl p-3 text-center"
             style={{ background: 'var(--color-status-fixed-bg, #F0FDF4)' }}>

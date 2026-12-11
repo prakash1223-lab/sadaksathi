@@ -33,7 +33,7 @@
   
   /* Brand */
   --color-brand: #C2410C;
-  --color-brand-dark: #9A3412;
+  --color-brand-dark: #111111;
   --color-brand-hover: #111111;
   --color-accent: #E8590C;
   
@@ -52,6 +52,17 @@
   --color-sev-minor: #4B5563;
   --color-sev-minor-bg: #F9FAFB;
   --color-sev-minor-border: #E5E7EB;
+  --color-accent-rgb: 232 89 12;
+  --color-border-rgb: 228 226 221;
+  --color-brand-rgb: 194 65 12;
+  --color-brand-dark-rgb: 17 17 17;
+  --color-brand-hover-rgb: 17 17 17;
+  --color-card-rgb: 255 255 255;
+  --color-page-rgb: 250 250 248;
+  --color-text-rgb: 17 17 17;
+  --color-text-muted-rgb: 75 85 99;
+  --color-tint-rgb: 244 236 230;
+  --color-tint-2-rgb: 228 217 206;
 }
 
 .dark {
@@ -77,8 +88,20 @@
   --color-status-progress-bg: #3A2A05;
   --color-status-fixed: #86EFAC;
   --color-status-fixed-bg: #0F2E1A;
+  --color-status-progress-text: #FCD34D;
   
   /* Severity in dark (keep light mode palette for now; can override if needed) */
+  --color-accent-rgb: 251 146 60;
+  --color-border-rgb: 52 48 43;
+  --color-brand-rgb: 194 65 12;
+  --color-brand-dark-rgb: 154 52 18;
+  --color-brand-hover-rgb: 243 241 236;
+  --color-card-rgb: 28 26 24;
+  --color-page-rgb: 18 17 16;
+  --color-text-rgb: 243 241 236;
+  --color-text-muted-rgb: 180 174 165;
+  --color-tint-rgb: 42 36 31;
+  --color-tint-2-rgb: 52 48 43;
 }
 
 /* Leaflet z-index fix inside modals */
@@ -119,10 +142,6 @@
   z-index: 1;
 }
 
-/* Dark mode: darken map tiles only; pins keep their status colors */
-.dark .leaflet-tile-pane {
-  filter: brightness(0.6) saturate(0.8);
-}
 
 /* Comments & Reviews collapsible expand animation */
 .comments-expand {

@@ -162,7 +162,7 @@ export default function TopBar() {
             </button>
 
             {/* Theme toggle */}
-            <ThemeToggle />
+            <span className="hidden md:inline-flex"><ThemeToggle /></span>
 
             {isLoggedIn ? (
               <>

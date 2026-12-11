@@ -1,0 +1,156 @@
+/* ── Dark mode overrides ──────────────────────────────────────────────
+   Everything here is scoped under .dark, so light mode cannot change.
+   It covers colors that are still written directly in the components. */
+.dark { color-scheme: dark; }
+.dark body { background-color: #121110; color: #F3F1EC; }
+.dark .bg-\[\#111111\] { background-color: #2E2A26; }
+.dark .bg-\[\#E4D9CE\] { background-color: #34302B; }
+.dark .bg-\[\#E4E2DD\] { background-color: #34302B; }
+.dark .bg-\[\#F0FDF4\] { background-color: #0F2E1A; }
+.dark .bg-\[\#F4ECE6\] { background-color: #2A241F; }
+.dark .bg-\[\#F9FAFB\] { background-color: #2A241F; }
+.dark .bg-\[\#FAFAF8\] { background-color: #121110; }
+.dark .bg-\[\#FDE7E5\] { background-color: #3F1512; }
+.dark .bg-\[\#FEF2F2\] { background-color: #3F1512; }
+.dark .bg-\[\#FFF1CC\] { background-color: #3A2A05; }
+.dark .bg-\[\#FFFBEB\] { background-color: #3A2A05; }
+.dark .bg-amber-100 { background-color: #3A2A05; }
+.dark .bg-amber-50 { background-color: #3A2A05; }
+.dark .bg-gray-100 { background-color: #2A241F; }
+.dark .bg-gray-200 { background-color: #34302B; }
+.dark .bg-gray-50 { background-color: #121110; }
+.dark .bg-gray-50\/50 { background-color: rgb(18 17 16 / 0.5); }
+.dark .bg-green-100 { background-color: #0F2E1A; }
+.dark .bg-green-200 { background-color: #1F5A33; }
+.dark .bg-green-50 { background-color: #0F2E1A; }
+.dark .bg-green-50\/60 { background-color: rgb(15 46 26 / 0.6); }
+.dark .bg-green-50\/70 { background-color: rgb(15 46 26 / 0.7); }
+.dark .bg-orange-200 { background-color: #3A2012; }
+.dark .bg-red-100 { background-color: #3F1512; }
+.dark .bg-red-50 { background-color: #3F1512; }
+.dark .bg-white { background-color: #1C1A18; }
+.dark .bg-white\/60 { background-color: rgb(28 26 24 / 0.6); }
+.dark .bg-white\/70 { background-color: rgb(28 26 24 / 0.7); }
+.dark .bg-white\/80 { background-color: rgb(28 26 24 / 0.8); }
+.dark .bg-white\/90 { background-color: rgb(28 26 24 / 0.9); }
+.dark .bg-white\/95 { background-color: rgb(28 26 24 / 0.95); }
+.dark .bg-yellow-100 { background-color: #3A2A05; }
+.dark .bg-yellow-50 { background-color: #3A2A05; }
+.dark .bg-yellow-50\/40 { background-color: rgb(58 42 5 / 0.4); }
+.dark .bg-yellow-50\/70 { background-color: rgb(58 42 5 / 0.7); }
+.dark .border-\[\#111111\] { border-color: #6F685F; }
+.dark .border-\[\#E4E2DD\] { border-color: #34302B; }
+.dark .border-amber-200 { border-color: #6B5210; }
+.dark .border-gray-100 { border-color: #34302B; }
+.dark .border-gray-200 { border-color: #34302B; }
+.dark .border-gray-300 { border-color: #4A443D; }
+.dark .border-green-100 { border-color: #1F5A33; }
+.dark .border-green-200 { border-color: #1F5A33; }
+.dark .border-red-100 { border-color: #7F2A22; }
+.dark .border-red-200 { border-color: #7F2A22; }
+.dark .border-white { border-color: #1C1A18; }
+.dark .border-yellow-200 { border-color: #6B5210; }
+.dark .divide-\[\#E4E2DD\] > :not([hidden]) ~ :not([hidden]) { border-color: #34302B; }
+.dark .from-gray-50 { --tw-gradient-from: #121110 var(--tw-gradient-from-position); }
+.dark .from-orange-50 { --tw-gradient-from: #3A2012 var(--tw-gradient-from-position); }
+.dark .from-red-100 { --tw-gradient-from: #3F1512 var(--tw-gradient-from-position); }
+.dark .placeholder-\[\#4B5563\]\/60::placeholder { color: rgb(180 174 165 / 0.6); }
+.dark .text-\[\#111111\] { color: #F3F1EC; }
+.dark .text-\[\#15803D\] { color: #86EFAC; }
+.dark .text-\[\#4B5563\] { color: #B4AEA5; }
+.dark .text-\[\#7A5200\] { color: #FCD34D; }
+.dark .text-\[\#8A1C12\] { color: #FCA5A5; }
+.dark .text-\[\#B42318\] { color: #FCA5A5; }
+.dark .text-\[\#C2410C\] { color: #FB923C; }
+.dark .text-\[\#E8590C\] { color: #FB923C; }
+.dark .text-amber-500 { color: #FCD34D; }
+.dark .text-amber-600 { color: #FCD34D; }
+.dark .text-amber-700 { color: #FCD34D; }
+.dark .text-amber-800 { color: #FCD34D; }
+.dark .text-gray-300 { color: #6F685F; }
+.dark .text-gray-400 { color: #8C857B; }
+.dark .text-gray-500 { color: #B4AEA5; }
+.dark .text-gray-600 { color: #B4AEA5; }
+.dark .text-gray-700 { color: #D6D1C9; }
+.dark .text-gray-800 { color: #F3F1EC; }
+.dark .text-gray-900 { color: #F3F1EC; }
+.dark .text-green-600 { color: #86EFAC; }
+.dark .text-green-700 { color: #86EFAC; }
+.dark .text-green-800 { color: #86EFAC; }
+.dark .text-orange-600 { color: #FB923C; }
+.dark .text-orange-700 { color: #FB923C; }
+.dark .text-orange-800 { color: #FB923C; }
+.dark .text-red-500 { color: #FCA5A5; }
+.dark .text-red-600 { color: #FCA5A5; }
+.dark .text-red-700 { color: #FCA5A5; }
+.dark .text-red-800 { color: #FCA5A5; }
+.dark .text-yellow-600 { color: #FCD34D; }
+.dark .text-yellow-700 { color: #FCD34D; }
+.dark .text-yellow-800 { color: #FCD34D; }
+.dark .to-gray-100\/50 { --tw-gradient-to: rgb(42 36 31 / 0.5) var(--tw-gradient-to-position); }
+.dark .to-red-50 { --tw-gradient-to: #3F1512 var(--tw-gradient-to-position); }
+.dark .hover\:bg-\[\#111111\]:hover { background-color: #9A3412; }
+.dark .hover\:bg-\[\#F4ECE6\]:hover { background-color: #2A241F; }
+.dark .hover\:bg-\[\#FAFAF8\]:hover { background-color: #121110; }
+.dark .hover\:bg-gray-100:hover { background-color: #2A241F; }
+.dark .hover\:bg-gray-50:hover { background-color: #121110; }
+.dark .hover\:bg-red-50:hover { background-color: #3F1512; }
+.dark .hover\:bg-red-50\/50:hover { background-color: rgb(63 21 18 / 0.5); }
+.dark .hover\:bg-white:hover { background-color: #1C1A18; }
+.dark .hover\:border-gray-300:hover { border-color: #4A443D; }
+.dark .hover\:border-white\/60:hover { border-color: rgb(28 26 24 / 0.6); }
+.dark .hover\:text-\[\#111111\]:hover { color: #F3F1EC; }
+.dark .hover\:text-\[\#C2410C\]:hover { color: #FB923C; }
+.dark .hover\:text-gray-600:hover { color: #B4AEA5; }
+.dark .hover\:text-gray-700:hover { color: #D6D1C9; }
+.dark .hover\:text-red-500:hover { color: #FCA5A5; }
+.dark .hover\:text-red-600:hover { color: #FCA5A5; }
+/* Black filter chips and buttons become light */
+.dark button.bg-\[\#111111\] { background-color: #F3F1EC; color: #121110; border-color: #F3F1EC; }
+/* Colors written as inline styles */
+.dark [style*="background: rgb(255, 255, 255)"], .dark [style*="background-color: rgb(255, 255, 255)"] { background-color: #1C1A18 !important; }
+.dark [style*="background: rgb(250, 250, 248)"], .dark [style*="background-color: rgb(250, 250, 248)"] { background-color: #121110 !important; }
+.dark [style*="background: rgb(244, 236, 230)"], .dark [style*="background-color: rgb(244, 236, 230)"] { background-color: #2A241F !important; }
+.dark [style*="background: rgb(228, 217, 206)"], .dark [style*="background-color: rgb(228, 217, 206)"] { background-color: #34302B !important; }
+.dark [style*="background: rgb(228, 226, 221)"], .dark [style*="background-color: rgb(228, 226, 221)"] { background-color: #34302B !important; }
+.dark [style*="background: rgb(249, 250, 251)"], .dark [style*="background-color: rgb(249, 250, 251)"] { background-color: #2A241F !important; }
+.dark [style*="background: rgb(253, 231, 229)"], .dark [style*="background-color: rgb(253, 231, 229)"] { background-color: #3F1512 !important; }
+.dark [style*="background: rgb(254, 242, 242)"], .dark [style*="background-color: rgb(254, 242, 242)"] { background-color: #3F1512 !important; }
+.dark [style*="background: rgb(255, 241, 204)"], .dark [style*="background-color: rgb(255, 241, 204)"] { background-color: #3A2A05 !important; }
+.dark [style*="background: rgb(255, 251, 235)"], .dark [style*="background-color: rgb(255, 251, 235)"] { background-color: #3A2A05 !important; }
+.dark [style*="background: rgb(240, 253, 244)"], .dark [style*="background-color: rgb(240, 253, 244)"] { background-color: #0F2E1A !important; }
+.dark [style^="color: rgb(17, 17, 17)"], .dark [style*="; color: rgb(17, 17, 17)"] { color: #F3F1EC !important; }
+.dark [style^="color: rgb(75, 85, 99)"], .dark [style*="; color: rgb(75, 85, 99)"] { color: #B4AEA5 !important; }
+.dark [style^="color: rgb(194, 65, 12)"], .dark [style*="; color: rgb(194, 65, 12)"] { color: #FB923C !important; }
+.dark [style^="color: rgb(180, 35, 24)"], .dark [style*="; color: rgb(180, 35, 24)"] { color: #FCA5A5 !important; }
+.dark [style^="color: rgb(138, 28, 18)"], .dark [style*="; color: rgb(138, 28, 18)"] { color: #FCA5A5 !important; }
+.dark [style^="color: rgb(122, 82, 0)"], .dark [style*="; color: rgb(122, 82, 0)"] { color: #FCD34D !important; }
+.dark [style^="color: rgb(21, 128, 61)"], .dark [style*="; color: rgb(21, 128, 61)"] { color: #86EFAC !important; }
+.dark [style*="border-color: rgb(228, 226, 221)"], .dark [style*="solid rgb(228, 226, 221)"] { border-color: #34302B !important; }
+/* Map popups and controls */
+.dark .leaflet-popup-content-wrapper, .dark .leaflet-popup-tip { background: #1C1A18; color: #F3F1EC; }
+.dark .leaflet-bar a { background: #1C1A18; color: #F3F1EC; border-color: #34302B; }
+.dark .leaflet-container { background: #121110; }
+/* Borders with no color class (dividers, plain borders) */
+:where(.dark *), :where(.dark *)::before, :where(.dark *)::after { border-color: #34302B; }
+/* Hill shapes on the Home page */
+.dark svg [fill="#E4D9CE"], .dark svg [fill="#e4d9ce"] { fill: #2A241F; }
+.dark svg [fill="#F4ECE6"], .dark svg [fill="#f4ece6"] { fill: #1C1A18; }
+/* Inputs that have no background class */
+:where(.dark input:not([type="checkbox"]):not([type="radio"]), .dark select, .dark textarea) { background-color: #1C1A18; color: #F3F1EC; }
+/* Inline "white" and "black" cards (Home page steps) */
+.dark [style*="background: white"], .dark [style*="background-color: white"] { background-color: #1C1A18 !important; }
+.dark [style*="background: rgb(17, 17, 17)"] { background-color: #2E2A26 !important; }
+/* Black panels and toasts stay black, as in light mode */
+.dark .bg-sadak-ink { background-color: #111111; }
+.dark .hover\:bg-sadak-ink:hover { background-color: #9A3412; }
+.dark .lg\:w-1\/2.bg-sadak-ink { border-right: 1px solid #34302B; }
+.dark .bg-sadak-text\/60 { background-color: rgb(0 0 0 / 0.7); }
+/* Highlighted rows */
+.dark .sidebar-card:hover { background: #2A241F; }
+.dark [style*="background: rgb(255, 251, 240)"] { background-color: #2A241F !important; }
+/* Text and buttons inside map pin pop-ups */
+.dark .leaflet-popup [style*="color:#111827"] { color: #F3F1EC !important; }
+.dark .leaflet-popup [style*="color:#6b7280"] { color: #B4AEA5 !important; }
+.dark .leaflet-popup a[style*="background:#f9fafb"] { background: #2A241F !important; border-color: #34302B !important; color: #F3F1EC !important; }
+.dark .leaflet-popup hr { border-top-color: #34302B !important; }
