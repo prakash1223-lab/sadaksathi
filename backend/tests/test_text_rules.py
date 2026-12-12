@@ -61,6 +61,30 @@ from core.security import create_access_token  # noqa: E402
     "Visit bit.ly/xyz for the form",
     # Email embedded in sentence
     "Send to test@example.com please",
+
+    # ── Fix 1: bypass — phone glued to letters must be blocked ──────────────
+    "call9841234567",
+    "फोन9841234567",
+    "9841234567abc",
+
+    # ── Fix 2: dates that are part of a longer phone-like string ────────────
+    # These must still be blocked (not mistakenly stripped as dates)
+    "2026-12-12-9841234567",
+
+    # ── Fix 3: TLD links that are genuinely links ───────────────────────────
+    "bit.ly/abc",
+    "visit abc.np",
+    "wa.me/977984",
+    "t.me/abc",
+    "go to site.com",
+
+    # ── Additional must-block from task spec ────────────────────────────────
+    "9 8 4 1 2 3 4 5 6 7",
+    "+977-984-1234567",
+    "९८४१२३४५६७",
+    "01-4412345",
+    "mail me at a@b.com",
+    "www.test",
 ])
 def test_blocked(text):
     assert contains_blocked_contact(text), f"Should have been blocked: {text!r}"
@@ -101,9 +125,38 @@ def test_blocked(text):
     # Currency
     "Rs. 500",
     "Cost is NPR 1200",
+
+    # ── Fix 2: date false-positives — these must be ALLOWED ─────────────────
+    "Reported on 2026-12-12 and still not fixed",
+    "Opened on 15.12.2026 near the bridge",
+    "BS date 2083-08-27 was the last visit",
+    "२०८३-०८-२७ मा रिपोर्ट गरियो",
+
+    # ── Fix 3: missing space after full stop — must be ALLOWED ──────────────
+    "Please fix this road now.Me and my family use it",
+
+    # ── Additional must-allow from task spec ────────────────────────────────
+    "Pothole is 2 meters wide and 15 cm deep",
+    "Ward 10, near 3 shops, since 2023, Rs. 5000",
+    "I saw it at 7:30 pm",
+    "Coordinates 27.7172, 85.3240",
+    "Rs 1,00,000 was spent",
+    "वडा नं. १० मा",
 ])
 def test_allowed(text):
     assert not contains_blocked_contact(text), f"Should have been allowed: {text!r}"
+
+
+# ── Unit tests: must-block phone-with-separators (from spec) ─────────────────
+
+@pytest.mark.parametrize("text", [
+    # These must still be BLOCKED (phone-like, not dates)
+    "9841234567",
+    "98-41-23-45-67",
+    "984-123-4567",
+])
+def test_phone_separator_blocked(text):
+    assert contains_blocked_contact(text), f"Should have been blocked: {text!r}"
 
 
 # ── Route tests ───────────────────────────────────────────────────────────────

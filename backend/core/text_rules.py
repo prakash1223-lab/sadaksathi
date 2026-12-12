@@ -17,6 +17,36 @@ def _normalise(text: str) -> str:
     return text.translate(_NEPALI_DIGITS).translate(_ARABIC_INDIC_DIGITS)
 
 
+# ── Date removal (fix false-positives) ───────────────────────────────────────
+# Remove date-like tokens from already-digit-normalised text before the phone
+# check.  A "date token" matches yyyy-mm-dd, dd-mm-yyyy (and . / variants)
+# where yyyy is 4 digits, mm and dd are 1–2 digits, and both separators are
+# the same character.  Only removed when NOT preceded or followed by another
+# digit (so a phone number is never consumed as a date).
+#
+# Groups:
+#   (1) yyyy sep mm sep dd   — ISO-ish order
+#   (2) dd sep mm sep yyyy   — day-first order
+
+_DATE_TOKEN = re.compile(
+    r"""
+    (?<!\d)                           # not preceded by a digit
+    (?:
+        \d{4}([-./])\d{1,2}\1\d{1,2} # yyyy SEP mm SEP dd  (backreference \1)
+        |
+        \d{1,2}([-./])\d{1,2}\2\d{4} # dd SEP mm SEP yyyy  (backreference \2)
+    )
+    (?!\d)                            # not followed by a digit
+    """,
+    re.VERBOSE,
+)
+
+
+def _strip_dates(text: str) -> str:
+    """Remove date-like tokens so they are not misidentified as phone numbers."""
+    return _DATE_TOKEN.sub(" ", text)
+
+
 # ── Phone-number pattern ──────────────────────────────────────────────────────
 # Optional leading "+" then:
 # digit, then 1-or-more groups of (optional-single-separator digit+),
@@ -26,24 +56,20 @@ def _normalise(text: str) -> str:
 # a digit, is optionally preceded by "+", and contains at least 7 digits total,
 # with the constraint that no two separators appear back-to-back.
 #
-# Pattern breakdown:
-#   \+?           optional leading plus
-#   \d            first digit
-#   (?:[- .()]\d|\d)+   one or more of: (single separator then digit) OR just digit
-#
-# Then verify the total digit count is >= 7 via a helper.
-#
-# We use a broader initial regex to find candidates and then filter.
+# Fix (bypass): use (?<!\d) / (?!\d) instead of (?<!\w) / (?!\w) so that a
+# phone number glued to letters (e.g. "call9841234567", "9841234567abc") is
+# still detected.  Word characters include letters; digit-only guards ensure
+# that only digit continuation is excluded, not letters.
 
 _PHONE_CANDIDATE = re.compile(
     r"""
-    (?<!\w)         # not preceded by a word character (avoid matching inside words)
+    (?<!\d)         # not preceded by a digit (but letters/symbols are fine)
     (\+?            # optional leading plus
     \d              # first digit
     (?:[\ \-.()\d]  # then: separator or digit
     (?!\s{2})       # not followed by double space (extra guard)
     )*\d)           # end with a digit
-    (?!\w)          # not followed by word char
+    (?!\d)          # not followed by a digit (but letters/symbols are fine)
     """,
     re.VERBOSE,
 )
@@ -66,7 +92,9 @@ def _is_phone(token: str) -> bool:
 
 
 def _contains_phone(text: str) -> bool:
-    for m in _PHONE_CANDIDATE.finditer(text):
+    # Remove date-like tokens first so e.g. "2026-12-12" is not flagged.
+    cleaned = _strip_dates(text)
+    for m in _PHONE_CANDIDATE.finditer(cleaned):
         if _is_phone(m.group(0)):
             return True
     return False
@@ -91,12 +119,50 @@ _TLD_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# Fix (false-positive on missing space after full stop):
+# When a TLD match is Capitalised (first letter upper, rest lower — like "Me"
+# or "Co"), AND the character immediately before the dot is a lower-case letter,
+# AND the match is NOT followed by a "/", it is a sentence break, not a URL.
+# "fix.me"  → lowercase TLD → still blocked
+# "now.Me"  → Capitalised TLD, preceded by lowercase 'w' → allowed
+# "bit.ly"  → lowercase TLD → blocked
+# "wa.me/9" → '/' follows  → blocked
+_CAPITALISED_TLD = re.compile(r"^[A-Z][a-z]+$")
+
+
+def _is_sentence_break(full_text: str, match) -> bool:
+    """Return True when this TLD match is a sentence break, not a URL."""
+    matched = match.group(0)
+    # Extract only the TLD part (after the dot, strip trailing '/' or word-boundary)
+    dot_pos = matched.index(".")
+    tld_part = matched[dot_pos + 1:].rstrip("/")
+
+    # TLD must be Capitalised (first upper, rest lower)
+    if not _CAPITALISED_TLD.match(tld_part):
+        return False
+
+    # The character right before the dot must be a lower-case letter
+    dot_abs = match.start() + dot_pos
+    if dot_abs == 0:
+        return False
+    preceding = full_text[dot_abs - 1]
+    if not preceding.islower():
+        return False
+
+    # Must NOT be followed by "/"
+    after_match = full_text[match.end():]
+    if after_match.startswith("/"):
+        return False
+
+    return True
+
 
 def _contains_link(text: str) -> bool:
     if _EXPLICIT_SCHEME.search(text):
         return True
-    if _TLD_PATTERN.search(text):
-        return True
+    for m in _TLD_PATTERN.finditer(text):
+        if not _is_sentence_break(text, m):
+            return True
     return False
 
 
