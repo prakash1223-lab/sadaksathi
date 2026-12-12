@@ -12,8 +12,10 @@ import sqlite3
 
 import pytest
 
-sys.path.insert(0, os.path.dirname(__file__))
-from conftest import SEED, auth  # noqa: E402
+BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, BACKEND)
+
+from tests.conftest import SEED, auth  # noqa: E402
 
 
 # ── Fixture: set up a hidden report and hidden comment ────────────────────────
@@ -21,18 +23,20 @@ from conftest import SEED, auth  # noqa: E402
 @pytest.fixture(scope="session")
 def hidden_ids(client):
     """
-    Mark r_normal as hidden and add a hidden comment on r_plain.
+    Mark r_danger as hidden and add a hidden comment on r_blur2.
+    Both reports are not referenced by existing tests.
+    Restores DB state at teardown so the session-level DB is clean.
     Returns {"report_id": ..., "comment_id": ..., "plain_report_id": ...}
     """
     db_path = os.environ["DATABASE_URL"].replace("sqlite:///", "")
-    hidden_report_id = SEED["reports"]["r_normal"]["id"]
-    plain_report_id = SEED["reports"]["r_plain"]["id"]
+    hidden_report_id = SEED["reports"]["r_danger"]["id"]
+    plain_report_id = SEED["reports"]["r_blur2"]["id"]
     other_id = SEED["users"]["other"]["id"]
 
     raw = sqlite3.connect(db_path)
     raw.execute("UPDATE reports SET is_hidden=1 WHERE id=?", (hidden_report_id,))
 
-    # Insert a hidden comment on r_plain
+    # Insert a hidden comment on r_blur2
     raw.execute(
         "INSERT INTO comments (content, report_id, user_id, is_hidden) VALUES (?, ?, ?, 1)",
         ("This comment is hidden", plain_report_id, other_id),
@@ -41,11 +45,23 @@ def hidden_ids(client):
     hidden_comment_id = raw.execute("SELECT last_insert_rowid()").fetchone()[0]
     raw.close()
 
-    return {
+    # Remove hidden report from visible_ids so existing tests that count visible
+    # reports still see the correct number.
+    SEED["visible_ids"].discard(hidden_report_id)
+
+    yield {
         "report_id": hidden_report_id,
         "comment_id": hidden_comment_id,
         "plain_report_id": plain_report_id,
     }
+
+    # Teardown: restore DB state
+    raw = sqlite3.connect(db_path)
+    raw.execute("UPDATE reports SET is_hidden=0 WHERE id=?", (hidden_report_id,))
+    raw.execute("DELETE FROM comments WHERE id=?", (hidden_comment_id,))
+    raw.commit()
+    raw.close()
+    SEED["visible_ids"].add(hidden_report_id)
 
 
 # ── a) Public list does not return the hidden report ─────────────────────────
@@ -98,10 +114,11 @@ def test_detail_loggedout_gets_404(client, hidden_ids):
 
 # ── f) Detail: owner gets 200 ────────────────────────────────────────────────
 
-def test_detail_owner_gets_200(client, hidden_ids, owner_token):
+def test_detail_owner_gets_200(client, hidden_ids, other_token):
+    # r_danger is owned by 'other', so other_token is the owner
     r = client.get(
         f"/api/reports/{hidden_ids['report_id']}",
-        headers=auth(owner_token),
+        headers=auth(other_token),
     )
     assert r.status_code == 200
     assert r.json()["id"] == hidden_ids["report_id"]
@@ -122,10 +139,11 @@ def test_detail_admin_gets_200(client, hidden_ids, admin_token):
 
 # ── h) Upvote on a hidden report by stranger -> 404 ──────────────────────────
 
-def test_upvote_hidden_report_stranger_404(client, hidden_ids, other_token):
+def test_upvote_hidden_report_stranger_404(client, hidden_ids, owner_token):
+    # owner is not the author of r_danger, so they're a stranger
     r = client.post(
         f"/api/reports/{hidden_ids['report_id']}/upvote",
-        headers=auth(other_token),
+        headers=auth(owner_token),
     )
     assert r.status_code == 404
 
@@ -219,7 +237,8 @@ def test_leaderboard_excludes_hidden(client, hidden_ids):
 
 # ── n) Flagging a hidden report as a stranger -> 404 ─────────────────────────
 
-def test_flag_hidden_report_stranger_404(client, hidden_ids, other_token):
+def test_flag_hidden_report_stranger_404(client, hidden_ids, owner_token):
+    # owner is a stranger to r_danger (owned by other), gets 404 for hidden
     r = client.post(
         "/api/flags",
         json={
@@ -227,18 +246,18 @@ def test_flag_hidden_report_stranger_404(client, hidden_ids, other_token):
             "target_id": hidden_ids["report_id"],
             "reason": "spam",
         },
-        headers=auth(other_token),
+        headers=auth(owner_token),
     )
     assert r.status_code == 404
 
 
 # ── o) Un-hiding makes the report visible again ───────────────────────────────
 
-def test_unhide_restores_visibility(client, hidden_ids):
+def test_unhide_restores_visibility(client, hidden_ids, other_token):
     report_id = hidden_ids["report_id"]
     db_path = os.environ["DATABASE_URL"].replace("sqlite:///", "")
 
-    # Verify currently hidden
+    # Verify currently hidden (stranger gets 404)
     r = client.get(f"/api/reports/{report_id}")
     assert r.status_code == 404
 
