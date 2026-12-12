@@ -9,6 +9,7 @@ from core.database import get_db
 from core.security import get_current_user, get_optional_user
 from core.privacy import author_label, is_privileged, _is_anonymous, _is_hidden, sql_comment_visible
 from core.limiter import ip_limiter, user_limiter
+from core.text_rules import contains_blocked_contact
 from models.comment import Comment
 from models.review import Review
 from models.report import Report, StatusEnum
@@ -204,6 +205,12 @@ def add_comment(
     if (_is_anonymous(report) or _is_hidden(report)) and not is_privileged(current_user, report):
         raise HTTPException(status_code=404, detail="Report not found")
 
+    if contains_blocked_contact(body.content):
+        raise HTTPException(
+            status_code=400,
+            detail="Please do not post phone numbers, links or email addresses.",
+        )
+
     comment = Comment(
         content=body.content.strip(),
         report_id=report_id,
@@ -348,6 +355,12 @@ def add_review(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="You have already reviewed this report",
+        )
+
+    if body.content is not None and contains_blocked_contact(body.content):
+        raise HTTPException(
+            status_code=400,
+            detail="Please do not post phone numbers, links or email addresses.",
         )
 
     review = Review(

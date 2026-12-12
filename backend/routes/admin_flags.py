@@ -157,13 +157,22 @@ def list_flagged_targets(
     db: Session = Depends(get_db),
     admin: User = Depends(get_current_admin),
 ):
-    # Compute open_total: distinct targets that have at least 1 open flag.
-    open_total_q = (
+    # Compute open_total: distinct targets that have at least 1 open flag,
+    # counting only targets that still exist (skip orphan flags).
+    open_flags_pairs = (
         db.query(Flag.target_type, Flag.target_id)
         .filter(Flag.status == "open")
         .distinct()
+        .all()
     )
-    open_total = open_total_q.count()
+    open_total = 0
+    for ttype, tid in open_flags_pairs:
+        if ttype == "comment":
+            if db.query(Comment).filter(Comment.id == tid).first():
+                open_total += 1
+        else:
+            if db.query(Report).filter(Report.id == tid).first():
+                open_total += 1
 
     # Collect all flag rows, then group in Python (simpler cross-DB).
     base_q = db.query(Flag)

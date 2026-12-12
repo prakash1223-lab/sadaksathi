@@ -378,6 +378,8 @@ def delete_account(
     from core.storage import delete_photo
     from models.flag import Flag
     from models.comment import Comment
+    from models.review import Review
+    from models.sos_contact import CustomSosContact
 
     # ── C1: Flag cleanup BEFORE deleting the user ─────────────────────────────
     # 1. Clear resolved_by so foreign-key references to this user are released.
@@ -407,6 +409,21 @@ def delete_account(
             Flag.target_id.in_(report_ids_for_flags),
         ).delete(synchronize_session=False)
 
+    # 5. Delete flags targeting OTHER users' comments on this user's reports.
+    #    Collect those comment ids BEFORE the reports are deleted.
+    if report_ids_for_flags:
+        other_comment_ids = [
+            c.id for c in db.query(Comment.id).filter(
+                Comment.report_id.in_(report_ids_for_flags),
+                Comment.user_id != current_user.id,
+            ).all()
+        ]
+        if other_comment_ids:
+            db.query(Flag).filter(
+                Flag.target_type == "comment",
+                Flag.target_id.in_(other_comment_ids),
+            ).delete(synchronize_session=False)
+
     # ── Now delete comments, then reports ────────────────────────────────────
     try:
         db.query(Comment).filter(Comment.user_id == current_user.id).delete()
@@ -430,6 +447,9 @@ def delete_account(
 
     db.query(Upvote).filter(Upvote.user_id == current_user.id).delete()
     db.query(Notification).filter(Notification.user_id == current_user.id).delete()
+    # Delete this user's reviews and custom SOS contacts before deleting the user
+    db.query(Review).filter(Review.user_id == current_user.id).delete(synchronize_session=False)
+    db.query(CustomSosContact).filter(CustomSosContact.user_id == current_user.id).delete(synchronize_session=False)
     db.delete(current_user)
     db.commit()
 
