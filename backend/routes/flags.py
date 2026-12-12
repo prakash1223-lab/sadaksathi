@@ -1,6 +1,7 @@
 import sqlalchemy.exc
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
+from sqlalchemy import func, distinct
 from pydantic import BaseModel, Field
 from typing import Optional, Literal
 
@@ -102,5 +103,22 @@ def create_flag(
     except sqlalchemy.exc.IntegrityError:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="You already flagged this.")
+
+    # ── Auto-hide comment if >= 3 distinct open flaggers ─────────────────────
+    if body.target_type == "comment":
+        open_flaggers = (
+            db.query(func.count(distinct(Flag.flagger_id)))
+            .filter(
+                Flag.target_type == "comment",
+                Flag.target_id == body.target_id,
+                Flag.status == "open",
+            )
+            .scalar()
+        ) or 0
+        if open_flaggers >= 3:
+            comment = db.query(Comment).filter(Comment.id == body.target_id).first()
+            if comment and not comment.is_hidden:
+                comment.is_hidden = True
+                db.commit()
 
     return {"message": "Thanks. A moderator will check this."}

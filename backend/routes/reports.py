@@ -958,6 +958,23 @@ def delete_report(
     after_photo_url = report.after_photo_url
     extra_photo_urls_raw = report.extra_photo_urls
 
+    # ── C2: Flag cleanup BEFORE deleting the report ───────────────────────────
+    from models.flag import Flag
+    # Delete flags on comments of this report
+    comment_ids_for_flags = [
+        c.id for c in db.query(Comment.id).filter(Comment.report_id == report_id).all()
+    ]
+    if comment_ids_for_flags:
+        db.query(Flag).filter(
+            Flag.target_type == "comment",
+            Flag.target_id.in_(comment_ids_for_flags),
+        ).delete(synchronize_session=False)
+    # Delete flags on this report itself
+    db.query(Flag).filter(
+        Flag.target_type == "report",
+        Flag.target_id == report_id,
+    ).delete(synchronize_session=False)
+
     # Manually remove related rows that don't cascade via SQLAlchemy
     db.query(Upvote).filter(Upvote.report_id == report_id).delete()
     db.query(Comment).filter(Comment.report_id == report_id).delete()

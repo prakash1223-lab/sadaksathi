@@ -376,14 +376,43 @@ def delete_account(
     from models.upvote import Upvote
     from models.notification import Notification
     from core.storage import delete_photo
+    from models.flag import Flag
+    from models.comment import Comment
 
+    # ── C1: Flag cleanup BEFORE deleting the user ─────────────────────────────
+    # 1. Clear resolved_by so foreign-key references to this user are released.
+    db.query(Flag).filter(Flag.resolved_by == current_user.id).update(
+        {Flag.resolved_by: None}, synchronize_session=False
+    )
+    # 2. Delete flags this user placed.
+    db.query(Flag).filter(Flag.flagger_id == current_user.id).delete(
+        synchronize_session=False
+    )
+    # 3. Delete flags targeting this user's comments.
+    comment_ids = [
+        c.id for c in db.query(Comment.id).filter(Comment.user_id == current_user.id).all()
+    ]
+    if comment_ids:
+        db.query(Flag).filter(
+            Flag.target_type == "comment",
+            Flag.target_id.in_(comment_ids),
+        ).delete(synchronize_session=False)
+    # 4. Delete flags targeting this user's reports.
+    report_ids_for_flags = [
+        r.id for r in db.query(Report.id).filter(Report.reporter_id == current_user.id).all()
+    ]
+    if report_ids_for_flags:
+        db.query(Flag).filter(
+            Flag.target_type == "report",
+            Flag.target_id.in_(report_ids_for_flags),
+        ).delete(synchronize_session=False)
+
+    # ── Now delete comments, then reports ────────────────────────────────────
     try:
-        from models.comment import Comment
         db.query(Comment).filter(Comment.user_id == current_user.id).delete()
     except Exception:
         pass  # table may not exist in older DBs
 
-    # Collect all photo URLs before deleting rows
     reports = db.query(Report).filter(Report.reporter_id == current_user.id).all()
     photo_urls = []
     for r in reports:

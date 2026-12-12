@@ -245,6 +245,13 @@ def delete_comment(
             detail="You don't have permission to delete this comment",
         )
 
+    # ── C3: Delete flags targeting this comment ───────────────────────────────
+    from models.flag import Flag
+    db.query(Flag).filter(
+        Flag.target_type == "comment",
+        Flag.target_id == comment_id,
+    ).delete(synchronize_session=False)
+
     db.delete(comment)
     db.commit()
     return {"message": "Comment deleted"}
