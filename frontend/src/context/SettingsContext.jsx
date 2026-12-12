@@ -24,7 +24,7 @@ const DEFAULT_SETTINGS = {
   notifications: { status_updates:true, confirmations:true, nearby:true, nearby_radius:2, municipality:false, reminder:false, fixed_alerts:true },
   map:           { default_view:'pins', default_zoom:13, show_fixed:true, show_labels:true, cluster_pins:true },
   reporting:     { auto_ai:true, save_photos:false, require_photo:true, offline_mode:true, auto_sync:true },
-  privacy:       { show_name:true, anonymous:false, leaderboard:true, exact_location:true, blur_location:false, public_profile:true },
+  privacy:       { show_name:true, anonymous:false, leaderboard:false, exact_location:true, blur_location:false, public_profile:true },
   account:       { language:'en', theme:'system' },
 }
 

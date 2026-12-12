@@ -75,8 +75,8 @@ const I18N = {
   approxLocHelper:     { en: 'The pin is offset by about 500 m to protect your privacy. The position is consistent for each report.',
                          ne: 'तपाईंको गोपनीयता सुरक्षित गर्न पिन लगभग ५०० मिटर सार्दिन्छ। प्रत्येक रिपोर्टको स्थान स्थिर रहन्छ।' },
   leaderboard:         { en: 'Show me on the leaderboard', ne: 'लिडरबोर्डमा देखाउनुस्' },
-  leaderboardHelper:   { en: 'Others can see how many reports you have sent.',
-                         ne: 'अरूले तपाईंले कति रिपोर्ट पठाउनुभएको देख्न सक्छन्।' },
+  leaderboardHelper:   { en: 'Your name and your report count will be shown to others. This is off until you turn it on.',
+                         ne: 'तपाईंको नाम र रिपोर्ट संख्या अरूले देख्न सक्छन्। तपाईंले खोले सम्म यो बन्द रहन्छ।' },
   statusUpdates:       { en: 'Status updates',        ne: 'स्थिति अपडेट' },
   statusUpdatesHelper: { en: 'When one of your reports changes to In Progress or Fixed.',
                          ne: 'तपाईंको कुनै रिपोर्ट In Progress वा Fixed भयो भने।' },
@@ -328,7 +328,7 @@ export default function Settings() {
   const [privShowName, setPrivShowName]         = useState(true)
   const [privExact, setPrivExact]               = useState(true)
   const [privBlur, setPrivBlur]                 = useState(false)
-  const [privLeaderboard, setPrivLeaderboard]   = useState(true)
+  const [privLeaderboard, setPrivLeaderboard]   = useState(false)
   const [privSaved, setPrivSaved]               = useState(false)
   const [privErr, setPrivErr]                   = useState('')
 
@@ -377,7 +377,7 @@ export default function Settings() {
         setPrivShowName(priv.show_name !== false)
         setPrivExact(priv.exact_location !== false)
         setPrivBlur(!!priv.blur_location)
-        setPrivLeaderboard(priv.leaderboard !== false)
+        setPrivLeaderboard(priv.leaderboard === true)
 
         const notif = p.notifications || {}
         setNotifStatus(notif.status_updates !== false)

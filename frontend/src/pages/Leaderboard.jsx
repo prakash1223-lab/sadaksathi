@@ -14,7 +14,7 @@ const RANK_STYLE = {
 export default function Leaderboard() {
   const { user } = useAuth()
   const { settings } = useSettings()
-  const leaderboardEnabled = settings?.privacy?.leaderboard !== false
+  const leaderboardEnabled = settings?.privacy?.leaderboard === true
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -38,9 +38,9 @@ export default function Leaderboard() {
           <div className="bg-sadak-tint border border-sadak-border rounded-xl px-4 py-3 mb-5 flex items-start gap-3">
             <span className="text-lg shrink-0">👁️</span>
             <div>
-              <p className="text-sm font-semibold text-sadak-text">You are hidden from the leaderboard.</p>
+              <p className="text-sm font-semibold text-sadak-text">You are not on the leaderboard.</p>
               <p className="text-xs text-sadak-muted mt-0.5">
-                Enable in <Link to="/settings" className="underline font-medium text-sadak-brand">Settings → Privacy</Link> to appear in rankings.
+                Turn it on in <Link to="/settings" className="underline font-medium text-sadak-brand">Settings → Privacy</Link> to appear in the rankings.
               </p>
             </div>
           </div>
@@ -95,7 +95,8 @@ export default function Leaderboard() {
 
             {entries.length === 0 && (
               <div className="text-center py-12 text-sadak-muted text-sm">
-                No reporters yet. Be the first!
+                No one has joined the leaderboard yet. You can turn it on in{' '}
+                <Link to="/settings" className="underline font-medium text-sadak-brand">Settings → Privacy</Link>.
               </div>
             )}
           </div>
