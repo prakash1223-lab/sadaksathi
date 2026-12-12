@@ -40,6 +40,7 @@ class Report(Base):
     affected = Column(String(255), nullable=True)
     # Wizard v2 — anonymous & extra photo columns (nullable on old rows; DB default=false for is_anonymous)
     is_anonymous = Column(Boolean, nullable=True, default=False, server_default='false')
+    is_hidden = Column(Boolean, nullable=True, default=False, server_default='false')
     landmark = Column(String(120), nullable=True)
     extra_photo_urls = Column(Text, nullable=True)   # JSON array of strings, e.g. '["url2","url3"]'
     ai_category = Column(String(50), nullable=True)

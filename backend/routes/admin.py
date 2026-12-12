@@ -46,6 +46,7 @@ class AdminReportOut(BaseModel):
     after_photo_url: Optional[str]
     upvotes: int
     is_anonymous: Optional[bool]
+    is_hidden: Optional[bool] = None
     reporter: ReporterMin
     created_at: datetime
     updated_at: datetime

@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from pydantic import BaseModel, Field
 from typing import Optional, List
 from datetime import datetime, timezone
 
 from core.database import get_db
 from core.security import get_current_user, get_optional_user
-from core.privacy import author_label, is_privileged, _is_anonymous
+from core.privacy import author_label, is_privileged, _is_anonymous, _is_hidden, sql_comment_visible
 from core.limiter import ip_limiter, user_limiter
 from models.comment import Comment
 from models.review import Review
@@ -66,6 +67,7 @@ class CommentOut(BaseModel):
     created_at: datetime
     time_ago: str
     is_mine: bool
+    is_hidden: bool = False
 
     class Config:
         from_attributes = True
@@ -109,16 +111,20 @@ def list_comments(
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
-    # Anonymous reports are invisible to the public.
-    if _is_anonymous(report) and not is_privileged(current_user, report):
+    # Anonymous or hidden reports are invisible to the public.
+    if (_is_anonymous(report) or _is_hidden(report)) and not is_privileged(current_user, report):
         raise HTTPException(status_code=404, detail="Report not found")
 
-    comments = (
-        db.query(Comment)
-        .filter(Comment.report_id == report_id)
-        .order_by(Comment.created_at.asc())
-        .all()
-    )
+    base_q = db.query(Comment).filter(Comment.report_id == report_id)
+    if current_user is None:
+        base_q = base_q.filter(sql_comment_visible())
+    elif current_user.is_admin:
+        pass  # admin sees everything
+    else:
+        base_q = base_q.filter(
+            or_(sql_comment_visible(), Comment.user_id == current_user.id)
+        )
+    comments = base_q.order_by(Comment.created_at.asc()).all()
     return [
         CommentOut(
             id=c.id,
@@ -130,6 +136,7 @@ def list_comments(
             created_at=c.created_at,
             time_ago=_time_ago(c.created_at),
             is_mine=(current_user is not None and c.user_id == current_user.id),
+            is_hidden=bool(c.is_hidden) if c.is_hidden is not None else False,
         )
         for c in comments
     ]
@@ -147,16 +154,18 @@ def list_comments_authed(
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
-    # Anonymous reports are invisible to the public.
-    if _is_anonymous(report) and not is_privileged(current_user, report):
+    # Anonymous or hidden reports are invisible to the public.
+    if (_is_anonymous(report) or _is_hidden(report)) and not is_privileged(current_user, report):
         raise HTTPException(status_code=404, detail="Report not found")
 
-    comments = (
-        db.query(Comment)
-        .filter(Comment.report_id == report_id)
-        .order_by(Comment.created_at.asc())
-        .all()
-    )
+    base_q = db.query(Comment).filter(Comment.report_id == report_id)
+    if current_user.is_admin:
+        pass  # admin sees all
+    else:
+        base_q = base_q.filter(
+            or_(sql_comment_visible(), Comment.user_id == current_user.id)
+        )
+    comments = base_q.order_by(Comment.created_at.asc()).all()
     return [
         CommentOut(
             id=c.id,
@@ -168,6 +177,7 @@ def list_comments_authed(
             created_at=c.created_at,
             time_ago=_time_ago(c.created_at),
             is_mine=(c.user_id == current_user.id),
+            is_hidden=bool(c.is_hidden) if c.is_hidden is not None else False,
         )
         for c in comments
     ]
@@ -190,14 +200,15 @@ def add_comment(
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
-    # Anonymous reports are invisible to the public.
-    if _is_anonymous(report) and not is_privileged(current_user, report):
+    # Anonymous or hidden reports are invisible to the public.
+    if (_is_anonymous(report) or _is_hidden(report)) and not is_privileged(current_user, report):
         raise HTTPException(status_code=404, detail="Report not found")
 
     comment = Comment(
         content=body.content.strip(),
         report_id=report_id,
         user_id=current_user.id,
+        is_hidden=False,
     )
     db.add(comment)
     db.commit()
@@ -213,6 +224,7 @@ def add_comment(
         created_at=comment.created_at,
         time_ago=_time_ago(comment.created_at),
         is_mine=True,
+        is_hidden=False,
     )
 
 
@@ -252,8 +264,8 @@ def list_reviews(
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
-    # Anonymous reports are invisible to the public.
-    if _is_anonymous(report) and not is_privileged(current_user, report):
+    # Anonymous or hidden reports are invisible to the public.
+    if (_is_anonymous(report) or _is_hidden(report)) and not is_privileged(current_user, report):
         raise HTTPException(status_code=404, detail="Report not found")
 
     reviews = (
@@ -310,8 +322,8 @@ def add_review(
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
-    # Anonymous reports are invisible to the public.
-    if _is_anonymous(report) and not is_privileged(current_user, report):
+    # Anonymous or hidden reports are invisible to the public.
+    if (_is_anonymous(report) or _is_hidden(report)) and not is_privileged(current_user, report):
         raise HTTPException(status_code=404, detail="Report not found")
 
     if report.status != StatusEnum.fixed:

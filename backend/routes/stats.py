@@ -33,7 +33,7 @@ from pydantic import BaseModel
 
 from core.database import get_db
 from core.limiter import ip_limiter
-from core.privacy import coords_for, sql_exclude_anonymous, sql_leaderboard_eligible
+from core.privacy import coords_for, sql_exclude_anonymous, sql_leaderboard_eligible, sql_comment_visible
 from models.report import Report, StatusEnum
 from models.user import User
 from models.upvote import Upvote
@@ -149,7 +149,7 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
     # column doesn't exist.  Use comment created_at instead for commenters.
     commenters_30d = (
         db.query(Comment.user_id)
-        .filter(Comment.created_at >= thirty_days_ago)
+        .filter(Comment.created_at >= thirty_days_ago, sql_comment_visible())
         .distinct()
     )
 

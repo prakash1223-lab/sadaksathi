@@ -20,6 +20,8 @@ from core.privacy import (
     serialize_report,
     exclude_anonymous,
     sql_exclude_anonymous,
+    _is_hidden,
+    sql_comment_visible,
     BLUR_PAD_DEGREES,
 )
 from models.report import Report, SeverityEnum, StatusEnum
@@ -78,6 +80,7 @@ class ReportOut(BaseModel):
     extra_photo_urls: Optional[str]
     has_upvoted: bool = False
     comment_count: int = 0
+    is_hidden: bool = False
     class Config:
         from_attributes = True
 
@@ -336,6 +339,7 @@ def list_reports(
         counts = (
             db.query(Comment.report_id, _sql_func.count(Comment.id))
             .filter(Comment.report_id.in_(report_ids))
+            .filter(sql_comment_visible())
             .group_by(Comment.report_id)
             .all()
         )
@@ -484,6 +488,7 @@ def get_report(
         count_row = (
             db.query(_func.count(Comment.id))
             .filter(Comment.report_id == report.id)
+            .filter(sql_comment_visible())
             .scalar()
         )
         comment_counts = {report.id: count_row or 0}
@@ -689,9 +694,9 @@ def upvote_report(
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
-    # Anonymous reports are invisible to the public — 404 like the detail
-    # endpoint so the report cannot be confirmed or surfaced that way.
-    if report.is_anonymous and not is_privileged(current_user, report):
+    # Anonymous or hidden reports are invisible to the public — 404 like the
+    # detail endpoint so the report cannot be confirmed or surfaced that way.
+    if (report.is_anonymous or _is_hidden(report)) and not is_privileged(current_user, report):
         raise HTTPException(status_code=404, detail="Report not found")
     if report.reporter_id == current_user.id:
         raise HTTPException(status_code=400, detail="Cannot upvote your own report")
@@ -714,6 +719,7 @@ def upvote_report(
     count_row = (
         db.query(_sql_func.count(Comment.id))
         .filter(Comment.report_id == report.id)
+        .filter(sql_comment_visible())
         .scalar()
     )
     comment_counts = {report.id: count_row or 0}

@@ -32,7 +32,7 @@ on most databases.
 import hashlib
 import math
 
-from sqlalchemy import or_
+from sqlalchemy import or_, and_ as _sql_and
 from models.report import Report
 from models.user import User
 
@@ -51,6 +51,12 @@ M_PER_DEG_LAT = 111320.0
 def _is_anonymous(report) -> bool:
     """report.is_anonymous — NULL treated as False."""
     v = report.is_anonymous
+    return bool(v) if v is not None else False
+
+
+def _is_hidden(obj) -> bool:
+    """obj.is_hidden — NULL treated as False."""
+    v = obj.is_hidden
     return bool(v) if v is not None else False
 
 
@@ -191,6 +197,7 @@ def serialize_report(report, viewer, upvoted_ids=None, comment_counts=None) -> d
         "category": report.category,
         "subcategory": report.subcategory,
         "is_anonymous": _is_anonymous(report),
+        "is_hidden": _is_hidden(report),
         "photo_url": report.photo_url,
         "after_photo_url": report.after_photo_url,
         "upvotes": report.upvotes,
@@ -209,14 +216,16 @@ def serialize_report(report, viewer, upvoted_ids=None, comment_counts=None) -> d
 # ── NULL-safe SQL filter helpers ──────────────────────────────────────────────
 
 def exclude_anonymous(q):
-    """Filter query to non-anonymous reports.
+    """Filter query to non-anonymous, non-hidden reports.
 
-    NULL-safe: treats NULL as False (not anonymous), so rows without
-    is_anonymous set remain visible to the public.
+    Excludes both anonymous reports AND hidden reports from public views.
+    NULL-safe: treats NULL as False (not anonymous / not hidden), so rows
+    without the flag set remain visible to the public.
     """
     return q.filter(
-        or_(Report.is_anonymous == False, Report.is_anonymous.is_(None))  # noqa: E712
-    )
+        or_(Report.is_anonymous == False, Report.is_anonymous.is_(None)),
+        or_(Report.is_hidden == False, Report.is_hidden.is_(None)),
+    )  # noqa: E712
 
 
 def sql_leaderboard_eligible():
@@ -233,5 +242,21 @@ def sql_leaderboard_eligible():
 
 
 def sql_exclude_anonymous():
-    """SQLAlchemy expression that is True for non-anonymous reports (NULL-safe)."""
-    return or_(Report.is_anonymous == False, Report.is_anonymous.is_(None))  # noqa: E712
+    """SQLAlchemy expression True for non-anonymous, non-hidden reports (NULL-safe).
+    Excludes both anonymous reports AND hidden reports from public views.
+    """
+    return _sql_and(
+        or_(Report.is_anonymous == False, Report.is_anonymous.is_(None)),
+        or_(Report.is_hidden == False, Report.is_hidden.is_(None)),
+    )  # noqa: E712
+
+
+def sql_exclude_hidden():
+    """SQLAlchemy expression that is True for non-hidden reports (NULL-safe)."""
+    return or_(Report.is_hidden == False, Report.is_hidden.is_(None))  # noqa: E712
+
+
+def sql_comment_visible():
+    """SQLAlchemy expression that is True for non-hidden comments (NULL-safe)."""
+    from models.comment import Comment
+    return or_(Comment.is_hidden == False, Comment.is_hidden.is_(None))  # noqa: E712

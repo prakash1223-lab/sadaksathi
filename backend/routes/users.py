@@ -93,6 +93,7 @@ class ProfileReportOut(BaseModel):
     area_name: Optional[str]
     area_name_ne: Optional[str]
     is_anonymous: Optional[bool]
+    is_hidden: Optional[bool] = False
     class Config:
         from_attributes = True
 

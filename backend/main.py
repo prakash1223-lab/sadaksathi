@@ -110,6 +110,9 @@ async def startup():
                 "ALTER TABLE reports ADD COLUMN IF NOT EXISTS category VARCHAR(50)",
                 "ALTER TABLE reports ADD COLUMN IF NOT EXISTS subcategory VARCHAR(50)",
                 "ALTER TABLE reports ADD COLUMN IF NOT EXISTS affected VARCHAR(255)",
+                # Feature: moderation — hidden state for reports and comments
+                "ALTER TABLE reports ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT false",
+                "ALTER TABLE comments ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT false",
             ]
             for sql in migrations:
                 try:

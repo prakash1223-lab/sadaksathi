@@ -1,3 +1,4 @@
+import sqlalchemy.exc
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
@@ -5,7 +6,7 @@ from typing import Optional, Literal
 
 from core.database import get_db
 from core.security import get_current_user
-from core.privacy import _is_anonymous, is_privileged
+from core.privacy import _is_anonymous, _is_hidden, is_privileged
 from core.limiter import user_limiter
 from models.flag import Flag
 from models.report import Report
@@ -47,8 +48,8 @@ def create_flag(
         if not report:
             raise HTTPException(status_code=404, detail="Not found")
         owner_id = report.reporter_id
-        # ── b) Anonymous report rule ──────────────────────────────────────────
-        if _is_anonymous(report) and not is_privileged(current_user, report):
+        # ── b) Anonymous or hidden report rule ───────────────────────────────
+        if (_is_anonymous(report) or _is_hidden(report)) and not is_privileged(current_user, report):
             raise HTTPException(status_code=404, detail="Not found")
 
     else:  # "comment"
@@ -60,8 +61,8 @@ def create_flag(
         report = db.query(Report).filter(Report.id == comment.report_id).first()
         if not report:
             raise HTTPException(status_code=404, detail="Not found")
-        # ── b) Anonymous report rule ──────────────────────────────────────────
-        if _is_anonymous(report) and not is_privileged(current_user, report):
+        # ── b) Anonymous or hidden report rule ───────────────────────────────
+        if (_is_anonymous(report) or _is_hidden(report)) and not is_privileged(current_user, report):
             raise HTTPException(status_code=404, detail="Not found")
 
     # ── c) Cannot flag your own content ──────────────────────────────────────
@@ -96,6 +97,10 @@ def create_flag(
         details=details,
     )
     db.add(flag)
-    db.commit()
+    try:
+        db.commit()
+    except sqlalchemy.exc.IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="You already flagged this.")
 
     return {"message": "Thanks. A moderator will check this."}
