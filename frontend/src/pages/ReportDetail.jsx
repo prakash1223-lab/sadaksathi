@@ -121,6 +121,7 @@ export default function ReportDetail() {
   const [reportMenuOpen,  setReportMenuOpen]  = useState(false)
   const [commentFlagId,   setCommentFlagId]   = useState(null)
   const [commentMenuId,   setCommentMenuId]   = useState(null)
+  const [commentMenuPos,  setCommentMenuPos]  = useState(null)
   const [upvoting,      setUpvoting]      = useState(false)
   const [upvoted,       setUpvoted]       = useState(false)
   const [toast,         setToast]         = useState(null)
@@ -546,7 +547,7 @@ export default function ReportDetail() {
             {report.is_hidden && (
               <div
                 className="mx-4 mt-4 px-4 py-3 rounded-xl border text-sm font-medium"
-                style={{ borderColor: 'var(--color-status-open)', color: 'var(--color-status-open)', background: 'rgba(180, 35, 24, 0.08)' }}
+                style={{ borderColor: 'var(--color-status-open)', color: 'var(--color-status-open)', background: 'var(--color-status-open-bg)' }}
               >
                 {t('hidden_report_notice')}
               </div>
@@ -920,29 +921,23 @@ export default function ReportDetail() {
                                   </button>
                                 )}
                                 {!c.is_mine && user && (
-                                  <div className="relative">
-                                    <button
-                                      onClick={() => setCommentMenuId(commentMenuId === c.id ? null : c.id)}
-                                      aria-label={t('flag_menu_item')}
-                                      className="text-sadak-muted hover:text-sadak-ink transition-colors p-1 focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 rounded"
-                                    >
-                                      <MoreVertical size={13} />
-                                    </button>
-                                    {commentMenuId === c.id && (
-                                      <>
-                                        <div className="fixed inset-0 z-40" onClick={() => setCommentMenuId(null)} />
-                                        <div className="absolute right-0 top-full mt-1 z-50 bg-sadak-card border border-sadak-border rounded-xl shadow-lg min-w-[180px] py-1">
-                                          <button
-                                            onClick={() => { setCommentMenuId(null); setCommentFlagId(c.id) }}
-                                            className="w-full flex items-center gap-2 px-4 py-3 text-sm text-sadak-ink hover:bg-sadak-tint transition-colors min-h-[44px]"
-                                          >
-                                            <Flag size={14} className="text-sadak-muted" />
-                                            {t('flag_menu_item')}
-                                          </button>
-                                        </div>
-                                      </>
-                                    )}
-                                  </div>
+                                  <button
+                                    onClick={(e) => {
+                                      if (commentMenuId === c.id) { setCommentMenuId(null); return }
+                                      const rect = e.currentTarget.getBoundingClientRect()
+                                      setCommentMenuId(c.id)
+                                      // Anchor the fixed-position menu to the button; clamp so the
+                                      // single item always stays inside the viewport.
+                                      setCommentMenuPos({
+                                        top: Math.min(rect.bottom + 4, window.innerHeight - 56),
+                                        right: Math.max(8, window.innerWidth - rect.right),
+                                      })
+                                    }}
+                                    aria-label={t('flag_menu_item')}
+                                    className="text-sadak-muted hover:text-sadak-ink transition-colors p-1 focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 rounded"
+                                  >
+                                    <MoreVertical size={13} />
+                                  </button>
                                 )}
                               </div>
                             </div>
@@ -1383,6 +1378,26 @@ export default function ReportDetail() {
           <Share2 size={18} />
         </button>
       </div>
+
+      {/* Comment flag menu — fixed-position so the discussion card's
+          overflow-hidden can never clip it, even on the last comment row */}
+      {commentMenuId !== null && commentMenuPos && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setCommentMenuId(null)} />
+          <div
+            className="fixed z-50 bg-sadak-card border border-sadak-border rounded-xl shadow-lg min-w-[200px] py-1"
+            style={{ top: commentMenuPos.top, right: commentMenuPos.right }}
+          >
+            <button
+              onClick={() => { setCommentFlagId(commentMenuId); setCommentMenuId(null) }}
+              className="w-full flex items-center gap-2 px-4 py-3 text-sm text-sadak-ink hover:bg-sadak-tint transition-colors min-h-[44px]"
+            >
+              <Flag size={14} className="text-sadak-muted" />
+              {t('flag_menu_item')}
+            </button>
+          </div>
+        </>
+      )}
 
       {/* Flag sheets: report itself + comments */}
       <FlagSheet

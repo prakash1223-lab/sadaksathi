@@ -39,6 +39,7 @@
   
   /* Status colors (unchanged in dark mode) */
   --color-status-open: #B42318;
+  --color-status-open-bg: #FBEAE9;
   --color-status-progress: #E0A100;
   --color-status-fixed: #15803D;
   
