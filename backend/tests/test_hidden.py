@@ -85,14 +85,16 @@ def test_explore_search_excludes_hidden(client, hidden_ids):
 # ── c) Heatmap does not contain the hidden report's coordinates ───────────────
 
 def test_heatmap_excludes_hidden(client, hidden_ids):
-    report_lat = SEED["reports"]["r_normal"]["lat"]
-    report_lng = SEED["reports"]["r_normal"]["lng"]
+    # The hidden report is r_danger (27.7800, 85.3800); verify its coordinates
+    # are absent from the heatmap. Use 0.006° tolerance to cover the full
+    # 500 m blur radius (~0.005°) plus a small margin.
+    report_lat = SEED["reports"]["r_danger"]["lat"]
+    report_lng = SEED["reports"]["r_danger"]["lng"]
     r = client.get("/api/reports/heatmap")
     assert r.status_code == 200
     for point in r.json():
-        # Neither exact nor approx match (blur can shift up to 500m ~0.005 deg)
-        lat_close = abs(point["lat"] - report_lat) < 0.001
-        lng_close = abs(point["lng"] - report_lng) < 0.001
+        lat_close = abs(point["lat"] - report_lat) < 0.006
+        lng_close = abs(point["lng"] - report_lng) < 0.006
         assert not (lat_close and lng_close), (
             f"Heatmap contains hidden report coords near ({report_lat}, {report_lng})"
         )
@@ -249,6 +251,65 @@ def test_flag_hidden_report_stranger_404(client, hidden_ids, owner_token):
         headers=auth(owner_token),
     )
     assert r.status_code == 404
+
+
+# ── n2) Flagging a comment on a hidden report as a stranger -> 404 ────────────
+
+def test_flag_comment_on_hidden_report_stranger_404(client, hidden_ids, owner_token):
+    # Insert a visible comment on the hidden report so we have a valid target.
+    db_path = os.environ["DATABASE_URL"].replace("sqlite:///", "")
+    hidden_report_id = hidden_ids["report_id"]
+    # Use the admin user id for the comment author so owner is a stranger to it.
+    admin_id = SEED["users"]["admin"]["id"]
+    raw = sqlite3.connect(db_path)
+    raw.execute(
+        "INSERT INTO comments (content, report_id, user_id, is_hidden) VALUES (?, ?, ?, 0)",
+        ("A comment on the hidden report", hidden_report_id, admin_id),
+    )
+    raw.commit()
+    comment_id = raw.execute("SELECT last_insert_rowid()").fetchone()[0]
+    raw.close()
+
+    try:
+        # owner is not the reporter of r_danger, so they're a stranger and must get 404
+        r = client.post(
+            "/api/flags",
+            json={
+                "target_type": "comment",
+                "target_id": comment_id,
+                "reason": "spam",
+            },
+            headers=auth(owner_token),
+        )
+        assert r.status_code == 404, (
+            f"Expected 404 for comment on hidden report, got {r.status_code}: {r.text}"
+        )
+    finally:
+        raw = sqlite3.connect(db_path)
+        raw.execute("DELETE FROM comments WHERE id=?", (comment_id,))
+        raw.commit()
+        raw.close()
+
+
+# ── n3) Nearby endpoint excludes hidden reports ───────────────────────────────
+
+def test_nearby_excludes_hidden(client, hidden_ids, other_token):
+    # r_danger is hidden and has category='roads'. Query nearby from exactly
+    # its coordinates with a generous radius so it would be a match if visible.
+    lat = SEED["reports"]["r_danger"]["lat"]
+    lng = SEED["reports"]["r_danger"]["lng"]
+    hidden_report_id = hidden_ids["report_id"]
+
+    r = client.get(
+        "/api/reports/nearby",
+        params={"lat": lat, "lng": lng, "category": "roads", "radius": 500},
+        headers=auth(other_token),
+    )
+    assert r.status_code == 200
+    ids = [item["id"] for item in r.json()]
+    assert hidden_report_id not in ids, (
+        f"Hidden report {hidden_report_id} should not appear in nearby results"
+    )
 
 
 # ── o) Un-hiding makes the report visible again ───────────────────────────────
