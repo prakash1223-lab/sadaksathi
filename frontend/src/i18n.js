@@ -207,6 +207,28 @@ export const STRINGS = {
   myReportsLink:      { en: 'My reports',                ne: 'मेरा रिपोर्टहरू' },
   settingsPassword:   { en: 'Settings and password',     ne: 'सेटिङ र पासवर्ड' },
   logOut:             { en: 'Log out',                   ne: 'लगआउट' },
+
+  // ── Flag / report a problem ────────────────────────────────────────────────
+  flag_title:               { en: 'Report a problem with this post', ne: 'यो पोस्टमा भएको समस्या रिपोर्ट गर्नुस्' },
+  flag_reason_spam:         { en: 'Spam',                            ne: 'स्प्याम' },
+  flag_reason_abuse:        { en: 'Abuse or harassment',              ne: 'दुर्व्यवहार वा उत्पीडन' },
+  flag_reason_personal_info:{ en: 'Personal information',             ne: 'व्यक्तिगत जानकारी' },
+  flag_reason_false_info:   { en: 'False information',                ne: 'गलत जानकारी' },
+  flag_reason_other:        { en: 'Other',                            ne: 'अन्य' },
+  flag_details_label:       { en: 'Details (optional)',               ne: 'विवरण (वैकल्पिक)' },
+  flag_details_placeholder: { en: 'Tell us more about the problem',    ne: 'समस्याबारे थप जानकारी दिनुस्' },
+  flag_cancel:              { en: 'Cancel',                           ne: 'रद्द गर्नुस्' },
+  flag_submit:              { en: 'Send report',                      ne: 'रिपोर्ट पठाउनुस्' },
+  flag_menu_item:           { en: 'Report a problem',                ne: 'समस्या रिपोर्ट गर्नुस्' },
+  flag_success:             { en: 'Thanks. A moderator will check this.', ne: 'धन्यवाद। मोडेरेटरले यो जाँच गर्नेछन्।' },
+  flag_already:             { en: 'You already reported this.',       ne: 'तपाईंले पहिले नै यो रिपोर्ट गर्नुभयो।' },
+  flag_not_found:           { en: 'This post is no longer available.', ne: 'यो पोस्ट अब उपलब्ध छैन।' },
+  flag_error:               { en: 'Could not send. Try again.',       ne: 'पठाउन सकिएन। फेरि प्रयास गर्नुस्।' },
+
+  // ── Hidden (moderated) items ────────────────────────────────────────────────
+  hidden_report_notice: { en: 'This report is hidden by a moderator. Only you and moderators can see it.',
+                         ne: 'यो रिपोर्ट मोडेरेटरले लुकाएका छन्। तपाईं र मोडेरेटरहरूले मात्र यो देख्न सक्छन्।' },
+  hidden_comment_label: { en: 'Hidden by a moderator', ne: 'मोडेरेटरले लुकाएको' },
 }
 
 /**

@@ -1,12 +1,13 @@
-﻿import { useEffect, useState, useRef, useCallback } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker } from 'react-leaflet'
 import L from 'leaflet'
 import {
   ArrowLeft, Share2, ThumbsUp, MapPin, Clock, User,
   MessageSquare, Star, CheckCircle, Circle, Copy, ExternalLink,
-  ArrowRight, Trash2, ChevronDown, X,
+  ArrowRight, Trash2, ChevronDown, X, MoreVertical, Flag,
 } from 'lucide-react'
+import FlagSheet from '../components/FlagSheet'
 import {
   getReport, upvoteReport,
   getComments, addComment, deleteComment,
@@ -65,13 +66,6 @@ function initials(n = '') {
 const AVATAR_BG = '#E4D9CE'  // sadak.brand-tint-2
 const AVATAR_FG = '#111111'  // sadak.ink
 
-// â”€â”€ Toast helper (simple local toast) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-function showGlobalToast(msg) {
-  // We use the component-level toast state for this â€” this is a module-level
-  // helper that components can call. We handle it via a custom event instead.
-  window.dispatchEvent(new CustomEvent('sadak-toast', { detail: { msg } }))
-}
-
 // â”€â”€ Star rating row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function Stars({ rating, interactive = false, onSelect }) {
   return (
@@ -122,6 +116,11 @@ export default function ReportDetail() {
   const [report,        setReport]        = useState(null)
   const [loading,       setLoading]       = useState(true)
   const [error,         setError]         = useState(null) // null | '404' | 'network'
+
+  const [reportFlagOpen,  setReportFlagOpen]  = useState(false)
+  const [reportMenuOpen,  setReportMenuOpen]  = useState(false)
+  const [commentFlagId,   setCommentFlagId]   = useState(null)
+  const [commentMenuId,   setCommentMenuId]   = useState(null)
   const [upvoting,      setUpvoting]      = useState(false)
   const [upvoted,       setUpvoted]       = useState(false)
   const [toast,         setToast]         = useState(null)
@@ -148,13 +147,6 @@ export default function ReportDetail() {
     setToast(msg)
     setTimeout(() => setToast(null), 3000)
   }, [])
-
-  // Listen for global toast events
-  useEffect(() => {
-    const handler = (e) => showToast(e.detail.msg)
-    window.addEventListener('sadak-toast', handler)
-    return () => window.removeEventListener('sadak-toast', handler)
-  }, [showToast])
 
   const loadReport = useCallback(() => {
     setLoading(true)
@@ -194,6 +186,13 @@ export default function ReportDetail() {
     const handler = (e) => { if (e.key === 'Escape') setModalOpen(false) }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
+  }, [])
+
+  // Escape key to close report/comment menus
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') { setReportMenuOpen(false); setCommentMenuId(null) } }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
   }, [])
 
   // â”€â”€ Handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -383,6 +382,31 @@ export default function ReportDetail() {
         >
           <Share2 size={18} />
         </button>
+        {user && user.id !== report.reporter_id && (
+          <div className="relative">
+            <button
+              onClick={() => setReportMenuOpen(v => !v)}
+              aria-label={t('flag_menu_item')}
+              className="p-2 rounded-full hover:bg-sadak-tint transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 min-h-[44px] min-w-[44px] flex items-center justify-center"
+            >
+              <MoreVertical size={20} className="text-sadak-ink" />
+            </button>
+            {reportMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setReportMenuOpen(false)} />
+                <div className="absolute right-0 top-full mt-1 z-50 bg-sadak-card border border-sadak-border rounded-xl shadow-lg min-w-[180px] py-1">
+                  <button
+                    onClick={() => { setReportMenuOpen(false); setReportFlagOpen(true) }}
+                    className="w-full flex items-center gap-2 px-4 py-3 text-sm text-sadak-ink hover:bg-sadak-tint transition-colors min-h-[44px]"
+                  >
+                    <Flag size={16} className="text-sadak-muted" />
+                    {t('flag_menu_item')}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* â”€â”€ Photo modal â”€â”€ */}
@@ -518,6 +542,15 @@ export default function ReportDetail() {
           {/* Main card â€” phone order 2 */}
           <div className="order-2 md:order-none bg-white rounded-2xl border border-sadak-border shadow-sm overflow-hidden">
             {/* Fix 4: dark severity bar removed */}
+            {/* Hidden notice */}
+            {report.is_hidden && (
+              <div
+                className="mx-4 mt-4 px-4 py-3 rounded-xl border text-sm font-medium"
+                style={{ borderColor: 'var(--color-status-open)', color: 'var(--color-status-open)', background: 'rgba(180, 35, 24, 0.08)' }}
+              >
+                {t('hidden_report_notice')}
+              </div>
+            )}
             <div className="p-5">
 
               {/* Badge row */}
@@ -549,10 +582,37 @@ export default function ReportDetail() {
                 </span>
               </div>
 
-              {/* Title */}
-              <h1 className="text-lg font-bold text-sadak-ink leading-tight mb-4">
-                {report.title}
-              </h1>
+              {/* Title — desktop also gets the report flag menu next to it */}
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <h1 className="text-lg font-bold text-sadak-ink leading-tight">
+                  {report.title}
+                </h1>
+                {user && user.id !== report.reporter_id && (
+                  <div className="relative hidden md:block shrink-0">
+                    <button
+                      onClick={() => setReportMenuOpen(v => !v)}
+                      aria-label={t('flag_menu_item')}
+                      className="p-2 rounded-full hover:bg-sadak-tint transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 min-h-[44px] min-w-[44px] flex items-center justify-center"
+                    >
+                      <MoreVertical size={20} className="text-sadak-ink" />
+                    </button>
+                    {reportMenuOpen && (
+                      <>
+                        <div className="fixed inset-0 z-40" onClick={() => setReportMenuOpen(false)} />
+                        <div className="absolute right-0 top-full mt-1 z-50 bg-sadak-card border border-sadak-border rounded-xl shadow-lg min-w-[180px] py-1">
+                          <button
+                            onClick={() => { setReportMenuOpen(false); setReportFlagOpen(true) }}
+                            className="w-full flex items-center gap-2 px-4 py-3 text-sm text-sadak-ink hover:bg-sadak-tint transition-colors min-h-[44px]"
+                          >
+                            <Flag size={16} className="text-sadak-muted" />
+                            {t('flag_menu_item')}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
 
               <div className="border-t border-sadak-border mb-4" />
 
@@ -859,10 +919,39 @@ export default function ReportDetail() {
                                     <Trash2 size={13} />
                                   </button>
                                 )}
-                                {/* TODO: comment flag â€” no moderation backend yet */}
+                                {!c.is_mine && user && (
+                                  <div className="relative">
+                                    <button
+                                      onClick={() => setCommentMenuId(commentMenuId === c.id ? null : c.id)}
+                                      aria-label={t('flag_menu_item')}
+                                      className="text-sadak-muted hover:text-sadak-ink transition-colors p-1 focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 rounded"
+                                    >
+                                      <MoreVertical size={13} />
+                                    </button>
+                                    {commentMenuId === c.id && (
+                                      <>
+                                        <div className="fixed inset-0 z-40" onClick={() => setCommentMenuId(null)} />
+                                        <div className="absolute right-0 top-full mt-1 z-50 bg-sadak-card border border-sadak-border rounded-xl shadow-lg min-w-[180px] py-1">
+                                          <button
+                                            onClick={() => { setCommentMenuId(null); setCommentFlagId(c.id) }}
+                                            className="w-full flex items-center gap-2 px-4 py-3 text-sm text-sadak-ink hover:bg-sadak-tint transition-colors min-h-[44px]"
+                                          >
+                                            <Flag size={14} className="text-sadak-muted" />
+                                            {t('flag_menu_item')}
+                                          </button>
+                                        </div>
+                                      </>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             </div>
-                            <p className="text-sm text-sadak-muted leading-relaxed">{c.content}</p>
+                            {c.is_hidden && (
+                              <p className="text-xs font-semibold text-sadak-status-open mb-1">
+                                {t('hidden_comment_label')}
+                              </p>
+                            )}
+                            <p className={`text-sm leading-relaxed ${c.is_hidden ? 'text-sadak-muted opacity-60' : 'text-sadak-muted'}`}>{c.content}</p>
                           </div>
                         </div>
                       </div>
@@ -1294,6 +1383,20 @@ export default function ReportDetail() {
           <Share2 size={18} />
         </button>
       </div>
+
+      {/* Flag sheets: report itself + comments */}
+      <FlagSheet
+        open={reportFlagOpen}
+        onClose={() => setReportFlagOpen(false)}
+        targetType="report"
+        targetId={report.id}
+      />
+      <FlagSheet
+        open={commentFlagId !== null}
+        onClose={() => setCommentFlagId(null)}
+        targetType="comment"
+        targetId={commentFlagId ?? undefined}
+      />
 
     </div>
   )
