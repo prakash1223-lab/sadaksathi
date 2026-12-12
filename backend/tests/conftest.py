@@ -77,7 +77,7 @@ optout = _mk_user("Bina Optout", "9801110005", privacy_leaderboard=False)
 
 # NULL-column user: all privacy columns are NULL (not set at INSERT time).
 # The app must treat them as model defaults: show_name→True, blur→False,
-# leaderboard→True, is_anonymous→False on their reports.
+# leaderboard→False, is_anonymous→False on their reports.
 null_prefs = _mk_user("Null Prefs User", "9801110007")
 # Force NULLs by updating after commit (SQLAlchemy Python-side defaults
 # would otherwise fill them in).

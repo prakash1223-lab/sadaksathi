@@ -13,8 +13,8 @@ Design notes
   table loads into Python.
 • phone, email, hashed_password are never touched; only id and name leave
   the users table.
-• Users who set privacy_leaderboard = False are excluded from
-  top_contributors.
+• Users who set privacy_leaderboard = True are included in
+  top_contributors; users who have not opted in (False or NULL) are excluded.
 • avg_days_to_fix and days_to_fix are computed only for fixed reports that
   have a non-NULL fixed_at value.  Reports resolved before the fixed_at
   column was added have fixed_at = NULL and are silently excluded from the

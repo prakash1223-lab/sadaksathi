@@ -26,7 +26,7 @@ on most databases.
   privacy_anonymous       False   (not anonymous)
   privacy_blur_location   False   (do not blur)
   privacy_exact_location  True    (exact OK)
-  privacy_leaderboard     True    (on leaderboard)
+  privacy_leaderboard     False   (opt-in; not on leaderboard)
 """
 
 import hashlib
@@ -67,9 +67,9 @@ def _privacy_blur_location(user) -> bool:
 
 
 def _privacy_leaderboard(user) -> bool:
-    """user.privacy_leaderboard — NULL treated as True."""
+    """user.privacy_leaderboard — NULL treated as False."""
     v = user.privacy_leaderboard
-    return bool(v) if v is not None else True
+    return bool(v) if v is not None else False
 
 
 # ── Core helpers ──────────────────────────────────────────────────────────────
@@ -222,13 +222,13 @@ def exclude_anonymous(q):
 def sql_leaderboard_eligible():
     """SQLAlchemy filter expressions for users eligible for the leaderboard.
 
-    A user is eligible when privacy_leaderboard is True (or NULL → True)
+    A user is eligible when privacy_leaderboard is exactly True (opt-in)
     AND privacy_show_name is True (or NULL → True).
     Returns a list of filter expressions suitable for .filter(*exprs).
     """
     return [
-        or_(User.privacy_leaderboard == True, User.privacy_leaderboard.is_(None)),   # noqa: E712
-        or_(User.privacy_show_name == True, User.privacy_show_name.is_(None)),       # noqa: E712
+        User.privacy_leaderboard == True,                                               # noqa: E712
+        or_(User.privacy_show_name == True, User.privacy_show_name.is_(None)),          # noqa: E712
     ]
 
 

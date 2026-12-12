@@ -28,7 +28,7 @@ class User(Base):
     privacy_show_name       = Column(Boolean, default=True)
     privacy_anonymous       = Column(Boolean, default=False)
     privacy_public_profile  = Column(Boolean, default=True)
-    privacy_leaderboard     = Column(Boolean, default=True)
+    privacy_leaderboard     = Column(Boolean, default=False)
     privacy_exact_location  = Column(Boolean, default=True)
     privacy_blur_location   = Column(Boolean, default=False)
 

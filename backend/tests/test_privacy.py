@@ -633,15 +633,47 @@ def test_null_blur_location_no_blur(client):
     assert r["longitude"] == exact_lng
 
 
-def test_null_leaderboard_user_appears(client):
-    """A user with privacy_leaderboard=NULL is treated as True — appears on leaderboard."""
-    # null_prefs has privacy_show_name=NULL (→True) and privacy_leaderboard=NULL (→True).
-    # They have one visible report so they should appear.
+def test_null_leaderboard_user_hidden(client):
+    """A user with privacy_leaderboard=NULL must NOT appear on the leaderboard (NULL → False)."""
+    # null_prefs has privacy_show_name=NULL (→True) and privacy_leaderboard=NULL (→False).
+    # They have one visible report but should NOT appear because they never opted in.
     lb = client.get("/api/users/leaderboard").json()
     names = [e["name"] for e in lb]
-    # Their display_name is None so the label is their name ("Null Prefs User")
-    assert "Null Prefs User" in names, (
-        "User with NULL leaderboard pref should appear (NULL → True)"
+    # Their display_name is None so the label would be their name ("Null Prefs User")
+    assert "Null Prefs User" not in names, (
+        "User with NULL leaderboard pref should be hidden (NULL → False, opt-in)"
+    )
+
+
+def test_default_leaderboard_opt_in(client):
+    """A user created with no privacy_leaderboard value (model default=False) is hidden.
+
+    Uses the TestClient to register a fresh user so privacy_leaderboard is
+    never set, then checks both the leaderboard and GET /api/users/profile rank.
+    """
+    # Register a new user — privacy_leaderboard will use the model default (False).
+    phone = "9801119999"
+    resp = client.post("/api/auth/register", json={
+        "name": "Default Prefs User",
+        "phone": phone,
+        "password": "secret123",
+    })
+    assert resp.status_code in (200, 201), resp.text
+    token = resp.json().get("access_token")
+    assert token, "Expected access_token in register response"
+
+    # User must NOT appear on the leaderboard (opted out by default).
+    lb = client.get("/api/users/leaderboard").json()
+    names = [e["name"] for e in lb]
+    assert "Default Prefs User" not in names, (
+        "User with model-default privacy_leaderboard should not appear on leaderboard"
+    )
+
+    # GET /api/users/profile rank must be null (not eligible).
+    prof = client.get("/api/users/profile", headers=auth(token))
+    assert prof.status_code == 200
+    assert prof.json()["rank"] is None, (
+        "User with model-default privacy_leaderboard should have rank=null in profile"
     )
 
 

@@ -197,7 +197,7 @@ def compute_rank(user_id: int, user_impact: int, db: Session) -> Optional[int]:
     """Rank among leaderboard-eligible users by impact score.
 
     Eligibility mirrors GET /users/leaderboard:
-      - privacy_leaderboard is True (or NULL)
+      - privacy_leaderboard is exactly True (opt-in)
       - privacy_show_name is True (or NULL)
     Anonymous reports are excluded from scoring (same as the leaderboard).
     Returns None when the requesting user is not eligible.
