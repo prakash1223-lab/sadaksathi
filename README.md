@@ -53,8 +53,8 @@ npm run dev
 ## 🌍 Live Demo
 
 - **Frontend:** https://sadaksathi-v1k9-three.vercel.app
-- **Backend API:** https://sadaksathi-production.up.railway.app
-- **API Docs:** https://sadaksathi-production.up.railway.app/docs
+- **Backend API:** https://sadaksathi-i7k0.onrender.com
+- **API Docs:** https://sadaksathi-i7k0.onrender.com/docs
 
 ## 👨‍💻 Developer
 

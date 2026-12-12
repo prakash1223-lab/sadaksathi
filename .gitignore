@@ -17,6 +17,8 @@ __pycache__/
 .Python
 *.egg-info/
 .pytest_cache/
+backend/pytest_out.txt
+backend/pytest_err.txt
 
 # ── Database ─────────────────────────────────────────────────────────────────
 *.db
