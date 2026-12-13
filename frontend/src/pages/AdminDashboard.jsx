@@ -6,15 +6,18 @@ import 'leaflet.heat'
 import {
   AlertTriangle, CheckCircle2, Clock, FileText, Eye, EyeOff,
   Download, ChevronLeft, ChevronRight, RefreshCw, MapPin,
-  Users, TrendingUp, Flame
+  Users, TrendingUp, Flame, Flag, MessageSquare
 } from 'lucide-react'
 import { timeAgo } from '../utils/time'
 import { useAuth } from '../context/AuthContext'
 import {
-  getAdminStats, getAdminReports, updateStatus, exportCsv, getHeatmapData
+  getAdminStats, getAdminReports, updateStatus, exportCsv, getHeatmapData,
+  getAdminFlags, resolveFlag,
 } from '../api/admin'
 import { CATEGORIES, LEGACY_TYPE_MAP } from '../constants/categories'
 import { compressPhoto } from '../utils/compressPhoto'
+import { showGlobalToast } from '../utils/toast'
+import { getPhotoUrl } from '../utils/photo'
 import TopBar from '../components/TopBar'
 
 // ── Palette constants ─────────────────────────────────────────────────────────
@@ -43,6 +46,23 @@ const STA = {
   pending:     { label: 'Open',        bg: '#FDE7E5', text: '#B42318' },
   in_progress: { label: 'In progress', bg: '#FFF1CC', text: '#7A5200' },
   fixed:       { label: 'Fixed',       bg: '#F0FDF4', text: '#15803D' },
+}
+
+// ── Flag reason display map (English only on the admin pages) ─────────────────
+const REASON_LABEL = {
+  spam:          'Spam',
+  abuse:         'Abuse or harassment',
+  personal_info: 'Personal information',
+  false_info:    'False information',
+  other:         'Other',
+}
+
+const FLAG_PAGE_LIMIT = 20
+const RESOLUTION_LABEL = { hidden: 'hidden', dismissed: 'dismissed', restored: 'restored' }
+const ACTION_TOAST = {
+  hide:    'Hidden and flags closed.',
+  dismiss: 'Flags dismissed.',
+  restore: 'Restored and flags closed.',
 }
 
 // ── Heat layer ────────────────────────────────────────────────────────────────
@@ -200,6 +220,277 @@ function formatCatType(report) {
   return `${catLabel}: ${subLabel}`
 }
 
+// ── Flag moderation panel ("Flags" tab) ───────────────────────────────────────
+function FlagsPanel({ onResolved }) {
+  const [status, setStatus]   = useState('open')  // 'open' | 'done'
+  const [type, setType]       = useState('all')   // 'all' | 'report' | 'comment'
+  const [page, setPage]       = useState(1)
+  const [items, setItems]     = useState([])
+  const [total, setTotal]     = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError]     = useState(null)
+  const [busyKey, setBusyKey] = useState(null)
+
+  const fetchFlags = () => {
+    setLoading(true)
+    setError(null)
+    getAdminFlags({ status, type, page, limit: FLAG_PAGE_LIMIT })
+      .then(r => {
+        setItems(r.data.items || [])
+        setTotal(r.data.total || 0)
+      })
+      .catch(err => {
+        setItems([])
+        setTotal(0)
+        setError(
+          err?.response?.status
+            ? `Failed to load flags (server error ${err.response.status}).`
+            : 'Failed to load flags. Check your connection and try again.'
+        )
+      })
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => { fetchFlags() }, [status, type, page])
+
+  const resolve = async (item, action) => {
+    if (
+      action === 'hide' && item.target_type === 'report' &&
+      !window.confirm('Hide this report from everyone except the owner and admins?')
+    ) return
+    const key = `${item.target_type}-${item.target_id}`
+    setBusyKey(key)
+    try {
+      await resolveFlag(item.target_type, item.target_id, action)
+      setItems(prev => prev.filter(it => `${it.target_type}-${it.target_id}` !== key))
+      setTotal(prev => Math.max(0, prev - 1))
+      onResolved()
+      showGlobalToast(ACTION_TOAST[action], 'success')
+    } catch (err) {
+      const s = err?.response?.status
+      showGlobalToast(
+        err?.response?.data?.detail
+          || (s ? `Could not update this flag (server error ${s}).` : 'Could not update this flag. Check your connection and try again.'),
+        'error'
+      )
+      fetchFlags()
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
+  const pages = Math.max(1, Math.ceil(total / FLAG_PAGE_LIMIT))
+
+  return (
+    <div className="max-w-3xl w-full space-y-6">
+      <div className="bg-white rounded-2xl overflow-hidden" style={{ border: `1px solid ${C.border}` }}>
+
+        {/* Filter row: status pills + type dropdown */}
+        <div className="px-4 py-3 border-b flex flex-wrap gap-2 items-center" style={{ borderColor: C.border }}>
+          {[['open', 'Open'], ['done', 'Done']].map(([v, l]) => (
+            <button
+              key={v}
+              onClick={() => { setStatus(v); setPage(1) }}
+              className="px-3 py-1 rounded-full text-xs font-semibold transition-colors"
+              style={
+                status === v
+                  ? { background: C.brand, color: '#fff' }
+                  : { background: C.tint, color: C.ink }
+              }
+            >{l}</button>
+          ))}
+
+          <div className="w-px h-4 bg-gray-200 mx-0.5 hidden sm:block" />
+
+          <select
+            value={type}
+            onChange={e => { setType(e.target.value); setPage(1) }}
+            className="border rounded-xl px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2"
+            style={{ borderColor: C.border }}
+          >
+            <option value="all">All types</option>
+            <option value="report">Reports</option>
+            <option value="comment">Comments</option>
+          </select>
+        </div>
+
+        {/* Error state */}
+        {loading ? (
+          <div className="text-center py-10 text-sm text-gray-400">Loading…</div>
+        ) : error ? (
+          <div className="text-center py-10">
+            <p className="text-sm font-semibold" style={{ color: '#B42318' }}>{error}</p>
+            <button
+              onClick={fetchFlags}
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-1.5 rounded-xl transition-colors text-white"
+              style={{ background: C.ink }}
+            >
+              <RefreshCw size={12} /> Retry
+            </button>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="text-center py-10 text-gray-400 text-sm">No flags to review.</div>
+        ) : (
+          <div className="divide-y" style={{ borderColor: C.border }}>
+            {items.map(it => {
+              const key      = `${it.target_type}-${it.target_id}`
+              const isComment = it.target_type === 'comment'
+              const content  = it.content || {}
+              const busy      = busyKey === key
+              const reasons   = [...(it.reasons || [])].sort((a, b) => b.count - a.count)
+              const mainReason = reasons[0]
+              const moreCount  = reasons.length - 1
+              const reportId   = isComment ? content.report_id : it.target_id
+              const catLabel   = isComment ? '' : (CATEGORIES[content.category]?.labelEn || content.category || '')
+              const area       = content.area_name || ''
+
+              return (
+                <div key={key} className="px-4 py-3">
+
+                  {/* Top row: chips */}
+                  <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                    <Badge bg={C.tint2} text="#6B4F3A">{isComment ? 'Comment' : 'Report'}</Badge>
+                    {mainReason && (
+                      <Badge bg={C.tint} text={C.ink}>
+                        {REASON_LABEL[mainReason.reason] || mainReason.reason}
+                      </Badge>
+                    )}
+                    {moreCount > 0 && <Badge bg={C.tint} text={C.ink}>+{moreCount} more</Badge>}
+                    {it.hidden_automatically && (
+                      <Badge bg="#FDE7E5" text="#B42318">Hidden automatically</Badge>
+                    )}
+                  </div>
+
+                  {/* Body */}
+                  {isComment ? (
+                    <div className="mb-2">
+                      <p
+                        className="rounded-xl px-3 py-2 text-sm break-words"
+                        style={{ background: C.bg, border: `1px solid ${C.border}`, color: C.ink }}
+                      >
+                        {content.text || '(no text)'}
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                        <MessageSquare size={12} />
+                        Written by <span className="font-medium text-gray-700">{content.author_name || '(unknown)'}</span>
+                        on report #{content.report_id}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="flex gap-3 mb-2 items-start">
+                      {content.photo_url && (
+                        <div
+                          className="shrink-0 rounded-lg overflow-hidden bg-gray-100"
+                          style={{ width: 56, height: 56 }}
+                        >
+                          <img src={getPhotoUrl(content.photo_url)} alt="" className="w-full h-full object-cover" />
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
+                          {catLabel && <span>{catLabel}</span>}
+                          {area && <span>·</span>}
+                          {area && <span>{area}</span>}
+                          <span>·</span>
+                          <span className="text-gray-400">#{it.target_id}</span>
+                        </div>
+                        <p className="text-sm font-semibold break-words" style={{ color: C.ink }}>
+                          {content.title || '(untitled)'}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          Reported by <span className="font-medium text-gray-700">{content.reporter_name || '(unknown)'}</span>
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Flag summary */}
+                  <div className="text-xs text-gray-500 space-y-1">
+                    <p>
+                      {it.flag_count} flag{it.flag_count !== 1 ? 's' : ''} · latest {timeAgo(it.latest_at)}
+                    </p>
+                    {(it.flags || []).length > 0 && (
+                      <p className="break-words">
+                        Flagged by {(it.flags || [])
+                          .map(f => `${f.flagger_name}${f.details ? `: "${f.details}"` : ''}`)
+                          .join(', ')}
+                      </p>
+                    )}
+                    {status === 'done' && (
+                      <p>
+                        Done: {RESOLUTION_LABEL[it.resolution] || it.resolution || 'resolved'}
+                        {it.handled_by_name && (
+                          <> · Handled by <span className="font-medium text-gray-700">{it.handled_by_name}</span></>
+                        )}
+                        {it.handled_at && <> · {timeAgo(it.handled_at)}</>}
+                      </p>
+                    )}
+                    {status === 'open' && !isComment && (
+                      <p>Reports are never hidden automatically. Only you can hide a report.</p>
+                    )}
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex flex-wrap items-center gap-2 mt-3">
+                    {status === 'open' && (
+                      <>
+                        <button
+                          onClick={() => resolve(it, 'hide')}
+                          disabled={busy}
+                          className="text-xs font-semibold px-4 rounded-xl transition-colors disabled:opacity-50 text-white min-h-[44px]"
+                          style={{ background: C.brand }}
+                        >{it.is_hidden ? 'Keep hidden' : 'Hide'}</button>
+                        <button
+                          onClick={() => resolve(it, it.is_hidden ? 'restore' : 'dismiss')}
+                          disabled={busy}
+                          className="text-xs font-semibold px-4 rounded-xl transition-colors disabled:opacity-50 min-h-[44px]"
+                          style={{ border: `1px solid ${C.border}`, color: C.ink, background: '#fff' }}
+                        >{it.is_hidden ? 'Restore' : 'Dismiss flag'}</button>
+                      </>
+                    )}
+                    <Link
+                      to={`/reports/${reportId}`}
+                      className="inline-flex items-center justify-center text-xs font-semibold px-4 rounded-xl transition-colors min-h-[44px]"
+                      style={{ background: C.tint, color: C.brand }}
+                    >View report</Link>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        {/* Pagination */}
+        <div
+          className="px-4 py-3 border-t flex items-center justify-between text-xs text-gray-500"
+          style={{ borderColor: C.border }}
+        >
+          <span>{items.length} shown</span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="flex items-center gap-1 px-3 py-1 rounded-lg border transition-colors disabled:opacity-40"
+              style={{ borderColor: C.border }}
+            ><ChevronLeft size={13} /> Previous</button>
+            <span>Page {page} of {pages}</span>
+            <button
+              onClick={() => setPage(p => Math.min(pages, p + 1))}
+              disabled={page >= pages}
+              className="flex items-center gap-1 px-3 py-1 rounded-lg border transition-colors disabled:opacity-40"
+              style={{ borderColor: C.border }}
+            >Next <ChevronRight size={13} /></button>
+          </div>
+        </div>
+      </div>
+
+      <p className="text-center text-xs text-gray-400">
+        Who flagged is visible to admins only. The author never sees it.
+      </p>
+    </div>
+  )
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 export default function AdminDashboard() {
   const { user, logout } = useAuth()
@@ -213,6 +504,10 @@ export default function AdminDashboard() {
   const [updating,     setUpdating]     = useState(null)
   const [confirm,      setConfirm]      = useState(null)
   const [exporting,    setExporting]    = useState(false)
+
+  // Top-level tab: "reports" (existing admin content) | "flags"
+  const [tab, setTab] = useState('reports')
+  const [openTotal, setOpenTotal] = useState(0)
 
   // Filters
   const [sevFilter, setSevFilter] = useState('')
@@ -245,6 +540,9 @@ export default function AdminDashboard() {
     Promise.all([
       getAdminStats().then(r => setStats(r.data)),
       getHeatmapData().then(r => setHeat(r.data)),
+      getAdminFlags({ status: 'open', limit: 1 })
+        .then(r => setOpenTotal(r.data.open_total || 0))
+        .catch(() => {}),
     ]).finally(() => setLoading(false))
   }, [])
 
@@ -304,6 +602,40 @@ export default function AdminDashboard() {
 
       {/* ── Two-column layout (desktop) / single column (phone) ── */}
       <div className="max-w-7xl mx-auto px-4 py-6">
+
+        {/* Top-level tabs: Reports / Flags */}
+        <div className="flex flex-wrap items-center gap-2 mb-6">
+          <button
+            onClick={() => setTab('reports')}
+            className="px-4 py-2 rounded-full text-sm font-semibold transition-colors min-h-[44px]"
+            style={
+              tab === 'reports'
+                ? { background: C.brand, color: '#fff' }
+                : { background: '#fff', color: C.ink, border: `1px solid ${C.border}` }
+            }
+          >Reports</button>
+          <button
+            onClick={() => setTab('flags')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition-colors min-h-[44px]"
+            style={
+              tab === 'flags'
+                ? { background: C.brand, color: '#fff' }
+                : { background: '#fff', color: C.ink, border: `1px solid ${C.border}` }
+            }
+          >
+            <Flag size={14} /> Flags
+            {openTotal > 0 && (
+              <span
+                className="inline-flex items-center justify-center rounded-full text-xs font-bold"
+                style={{ background: '#FDE7E5', color: '#B42318', minWidth: 20, height: 20, padding: '0 6px' }}
+              >{openTotal}</span>
+            )}
+          </button>
+        </div>
+
+        {tab === 'flags' ? (
+          <FlagsPanel onResolved={() => setOpenTotal(n => Math.max(0, n - 1))} />
+        ) : (
         <div className="flex flex-col lg:flex-row gap-6">
 
           {/* ════════════════ LEFT / MAIN COLUMN ════════════════ */}
@@ -646,6 +978,7 @@ export default function AdminDashboard() {
 
           </div>
         </div>
+        )}
 
         {/* Disclaimer footer */}
         <p className="text-center text-xs text-gray-400 mt-8 pb-4">
