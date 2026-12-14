@@ -434,7 +434,7 @@ export default function PostDetail() {
       <TopBar />
 
       {/* Mobile sticky header */}
-      <div className="md:hidden sticky top-0 md:top-14 z-30 bg-sadak-card border-b border-sadak-border">
+      <div className="md:hidden sticky top-0 z-30 bg-sadak-card border-b border-sadak-border">
         <div className="flex items-center h-12 px-4 gap-2">
           <button
             onClick={handleBack}

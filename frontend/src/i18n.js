@@ -309,7 +309,6 @@ export const STRINGS = {
   suggestionDeleted:      { en: 'Suggestion deleted.',                    ne: 'सुझाव मेटाइयो।' },
   writeSuggestion:        { en: 'Write a suggestion…',                   ne: 'सुझाव लेख्नुस्…' },
   logInToSuggest:         { en: 'Log in to write a suggestion',           ne: 'सुझाव लेख्न लगइन गर्नुस्' },
-  hiddenByModerator:      { en: 'Hidden by a moderator',                  ne: 'मोडेरेटरले लुकाएको' },
   couldNotSend:           { en: 'Could not send. Please try again.',      ne: 'पठाउन सकिएन। फेरि प्रयास गर्नुस्।' },
   postGone:               { en: 'This post is no longer available.',      ne: 'यो पोस्ट अब उपलब्ध छैन।' },
 }
