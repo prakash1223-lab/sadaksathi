@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { X, MapPin, Image, AlertTriangle, Loader2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -46,6 +46,14 @@ export default function ExploreNew() {
   const [gettingLoc,    setGettingLoc]    = useState(false)
 
   const fileInputRef = useRef(null)
+  // Keep a ref in sync with previews so the unmount cleanup can revoke all URLs
+  const previewsRef = useRef([])
+  useEffect(() => { previewsRef.current = previews }, [previews])
+
+  // Revoke preview object URLs on unmount to avoid memory leaks
+  useEffect(() => {
+    return () => { previewsRef.current.forEach(url => URL.revokeObjectURL(url)) }
+  }, [])
 
   // ── Back / close ───────────────────────────────────────────────────────────
   const handleClose = () => {
@@ -95,24 +103,39 @@ export default function ExploreNew() {
     const files = Array.from(e.target.files || [])
     if (!files.length) return
 
-    const slots = 3 - photos.length
-    const accepted = files.slice(0, slots)
-    const ignored  = files.length - accepted.length
+    // Compress in parallel before mutating state to avoid a race where two
+    // rapid picks both read photos.length === 0 and both add up to 6 items.
+    const compressed = await Promise.all(files.map(f => compressPhoto(f)))
+    const newPreviews = compressed.map(f => URL.createObjectURL(f))
+
+    let ignored = 0
+    setPhotos(prev => {
+      const slots = 3 - prev.length
+      if (slots <= 0) {
+        // Revoke URLs we just created since we can't use them
+        newPreviews.forEach(url => URL.revokeObjectURL(url))
+        ignored = compressed.length
+        return prev
+      }
+      ignored = Math.max(0, compressed.length - slots)
+      return [...prev, ...compressed.slice(0, slots)]
+    })
+    setPreviews(prev => {
+      const slots = 3 - prev.length
+      if (slots <= 0) return prev
+      const accepted = newPreviews.slice(0, slots)
+      // Revoke extra URLs beyond the slot limit
+      newPreviews.slice(slots).forEach(url => URL.revokeObjectURL(url))
+      return [...prev, ...accepted]
+    })
 
     if (ignored > 0) {
       showGlobalToast(t('maxThreePhotos'), 'warn')
     }
 
-    // Compress in parallel
-    const compressed = await Promise.all(accepted.map(f => compressPhoto(f)))
-    const newPreviews = compressed.map(f => URL.createObjectURL(f))
-
-    setPhotos(prev => [...prev, ...compressed])
-    setPreviews(prev => [...prev, ...newPreviews])
-
     // Reset input so the same file can be re-added after removal
     e.target.value = ''
-  }, [photos.length, t])
+  }, [t])
 
   const removePhoto = (index) => {
     URL.revokeObjectURL(previews[index])
@@ -250,6 +273,7 @@ export default function ExploreNew() {
                 type="text"
                 value={areaName}
                 onChange={e => setAreaName(e.target.value)}
+                maxLength={120}
                 placeholder={t('areaPlaceholder')}
                 className="flex-1 px-2.5 py-2.5 text-sm bg-transparent focus:outline-none text-sadak-ink placeholder:text-sadak-muted min-w-0"
               />
@@ -263,7 +287,10 @@ export default function ExploreNew() {
               </button>
             </div>
             {locationError && (
-              <p className="text-xs text-red-600 mt-1.5">{t('locationDeniedPost')}</p>
+              <p
+                className="text-xs mt-1.5"
+                style={{ color: 'var(--color-status-open)' }}
+              >{t('locationDeniedPost')}</p>
             )}
           </div>
 
@@ -332,9 +359,10 @@ export default function ExploreNew() {
 
       {/* ── Sticky Post button ── */}
       <div
-        className="fixed bottom-0 left-0 right-0 z-30 bg-sadak-card border-t border-sadak-border px-4 pt-3"
+        className="fixed bottom-0 left-0 right-0 z-30 bg-sadak-card border-t border-sadak-border"
         style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
       >
+        <div className="max-w-xl mx-auto px-4 pt-3">
         <button
           type="button"
           onClick={handleSubmit}
@@ -344,6 +372,7 @@ export default function ExploreNew() {
           {submitting && <Loader2 size={18} className="animate-spin" />}
           {t('postButton')}
         </button>
+        </div>
       </div>
     </div>
   )

@@ -42,6 +42,7 @@
   --color-status-open-bg: #FBEAE9;
   --color-status-progress: #E0A100;
   --color-status-fixed: #15803D;
+  --color-status-fixed-bg: #F0FDF4;
   
   /* Severity (unchanged in dark mode) */
   --color-sev-dangerous: #8A1C12;

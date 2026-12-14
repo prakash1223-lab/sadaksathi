@@ -146,9 +146,10 @@ function MenuItem({ onClick, children, destructive = false }) {
   return (
     <button
       onClick={onClick}
+      style={destructive ? { color: 'var(--color-status-open)' } : undefined}
       className={[
         'w-full flex items-center gap-2 px-4 py-3 text-sm hover:bg-sadak-tint transition-colors min-h-[44px] text-left',
-        destructive ? 'text-red-600' : 'text-sadak-ink',
+        destructive ? '' : 'text-sadak-ink',
       ].join(' ')}
     >
       {children}
@@ -468,7 +469,7 @@ export default function PostDetail() {
       {/* ── Scrollable content ── */}
       <div
         className="max-w-2xl mx-auto px-4 py-5 space-y-4"
-        style={{ paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' }}
+        style={{ paddingBottom: 'calc(170px + env(safe-area-inset-bottom, 0px))' }}
       >
 
         {/* Post card */}
@@ -511,7 +512,14 @@ export default function PostDetail() {
 
             {/* Solved chip */}
             {post.is_solved && (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 border border-green-200">
+              <div
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border"
+                style={{
+                  background: 'var(--color-status-fixed-bg, #F0FDF4)',
+                  color: 'var(--color-status-fixed, #15803D)',
+                  borderColor: 'var(--color-status-fixed, #15803D)',
+                }}
+              >
                 <CheckCircle size={13} />
                 {t('postSolved')}
               </div>
@@ -519,7 +527,14 @@ export default function PostDetail() {
 
             {/* Hidden notice */}
             {post.is_hidden && (post.is_mine || user?.is_admin) && (
-              <div className="px-3 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-medium">
+              <div
+                className="px-3 py-2 rounded-xl text-xs font-medium border"
+                style={{
+                  background: 'var(--color-status-open-bg)',
+                  color: 'var(--color-status-open)',
+                  borderColor: 'var(--color-status-open)',
+                }}
+              >
                 {t('postHiddenNotice')}
               </div>
             )}
@@ -568,7 +583,11 @@ export default function PostDetail() {
           <div className="space-y-1.5">
             <button
               onClick={handleToggleSolved}
-              className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-green-600 text-white font-semibold text-sm rounded-xl hover:bg-green-700 transition-colors focus:outline-none focus:ring-2 focus:ring-green-600/40"
+              className="w-full min-h-[44px] flex items-center justify-center gap-2 font-semibold text-sm rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40"
+              style={{
+                background: 'var(--color-status-fixed, #15803D)',
+                color: '#fff',
+              }}
             >
               <CheckCircle size={16} />
               {post.is_solved ? t('markAsNotSolved') : t('markAsSolved')}
@@ -596,8 +615,8 @@ export default function PostDetail() {
                   className={[
                     'px-3 py-1.5 rounded-full text-xs font-semibold border transition-all min-h-[36px]',
                     sort === key
-                      ? 'bg-sadak-ink text-sadak-bg border-sadak-ink'
-                      : 'border-sadak-border text-sadak-muted hover:border-sadak-ink hover:text-sadak-ink',
+                      ? 'bg-sadak-brand text-white border-sadak-brand'
+                      : 'border-sadak-border text-sadak-muted hover:border-sadak-brand hover:text-sadak-brand',
                   ].join(' ')}
                 >
                   {label}
@@ -608,29 +627,20 @@ export default function PostDetail() {
 
           {/* Best suggestion card */}
           {bestSugg && (
-            <div className="bg-sadak-tint border border-sadak-brand rounded-xl p-4 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-sadak-brand">
-                <CheckCircle size={14} />
-                <span>{t('bestSuggestion')} · {t('chosenByPoster')}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Avatar text={bestSugg.author?.avatar_initials || bestSugg.author?.name} size={8} />
-                <div className="min-w-0">
-                  <span className="text-xs font-semibold text-sadak-ink">{bestSugg.author?.name}</span>
-                  <span className="text-xs text-sadak-muted ml-1.5">{bestSugg.time_ago}</span>
-                </div>
-              </div>
-              <p className="text-sm text-sadak-ink" style={{ whiteSpace: 'pre-line' }}>{bestSugg.text}</p>
-              {/* Owner can remove best */}
-              {post.is_mine && (
-                <button
-                  onClick={handleRemoveBest}
-                  className="text-xs text-sadak-brand font-semibold hover:underline mt-1"
-                >
-                  {t('removeBest')}
-                </button>
-              )}
-            </div>
+            <SuggestionRow
+              sugg={bestSugg}
+              post={post}
+              user={user}
+              t={t}
+              isBest
+              onHelpful={() => handleHelpful(bestSugg)}
+              onDeleteSugg={() => handleDeleteSuggestion(bestSugg)}
+              onFlag={() => { setFlagTarget({ type: 'suggestion', id: bestSugg.id }); setFlagOpen(true) }}
+              onMarkBest={null}
+              onRemoveBest={post.is_mine ? handleRemoveBest : null}
+              votingIds={votingIds}
+              bestingIds={bestingIds}
+            />
           )}
 
           {/* Empty state */}
@@ -666,9 +676,10 @@ export default function PostDetail() {
 
       {/* ── Fixed reply box ── */}
       <div
-        className="fixed bottom-0 left-0 right-0 z-40 bg-sadak-card border-t border-sadak-border px-4 pt-3"
+        className="fixed bottom-0 left-0 right-0 z-40 bg-sadak-card border-t border-sadak-border"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
+        <div className="max-w-2xl mx-auto px-4 pt-3">
         {!user ? (
           <button
             onClick={() => navigate('/login')}
@@ -699,20 +710,33 @@ export default function PostDetail() {
             </button>
           </div>
         )}
+        </div>
       </div>
     </div>
   )
 }
 
 // ── Suggestion row ────────────────────────────────────────────────────────────
-function SuggestionRow({ sugg, post, user, t, onHelpful, onDeleteSugg, onFlag, onMarkBest, votingIds, bestingIds }) {
+function SuggestionRow({ sugg, post, user, t, isBest = false, onHelpful, onDeleteSugg, onFlag, onMarkBest, onRemoveBest, votingIds, bestingIds }) {
   const isVoting = !!votingIds[sugg.id]
   const isBesting = !!bestingIds[sugg.id]
 
-  const canMarkBest = post.is_mine && !sugg.is_mine && !sugg.is_hidden && sugg.id !== post.best_suggestion_id
+  const canMarkBest = !isBest && post.is_mine && !sugg.is_mine && !sugg.is_hidden && sugg.id !== post.best_suggestion_id
 
   return (
-    <div className={['border border-sadak-border rounded-xl p-4 space-y-2 bg-sadak-card', sugg.is_hidden ? 'opacity-60' : ''].join(' ')}>
+    <div className={[
+      'border rounded-xl p-4 space-y-2',
+      isBest ? 'bg-sadak-tint border-sadak-brand' : 'bg-sadak-card border-sadak-border',
+      sugg.is_hidden ? 'opacity-60' : '',
+    ].join(' ')}>
+      {/* Best label */}
+      {isBest && (
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-sadak-brand">
+          <CheckCircle size={14} />
+          <span>{t('bestSuggestion')} · {t('chosenByPoster')}</span>
+        </div>
+      )}
+
       {/* Author row */}
       <div className="flex items-center gap-2">
         <Avatar text={sugg.author?.avatar_initials || sugg.author?.name} size={8} />
@@ -742,7 +766,7 @@ function SuggestionRow({ sugg, post, user, t, onHelpful, onDeleteSugg, onFlag, o
 
       {/* Hidden label */}
       {sugg.is_hidden && (
-        <p className="text-xs text-red-500 font-medium">{t('hidden_comment_label')}</p>
+        <p className="text-xs font-medium" style={{ color: 'var(--color-status-open)' }}>{t('hidden_comment_label')}</p>
       )}
 
       {/* Text */}
@@ -777,6 +801,16 @@ function SuggestionRow({ sugg, post, user, t, onHelpful, onDeleteSugg, onFlag, o
           >
             <Award size={12} />
             {t('markAsBest')}
+          </button>
+        )}
+
+        {/* Remove best */}
+        {isBest && post.is_mine && onRemoveBest && (
+          <button
+            onClick={onRemoveBest}
+            className="text-xs text-sadak-brand font-semibold hover:underline min-h-[36px] flex items-center"
+          >
+            {t('removeBest')}
           </button>
         )}
       </div>
