@@ -145,7 +145,7 @@ export const STRINGS = {
 
   // ── Explore page ────────────────────────────────────────────────────────────
   exploreTitle:          { en: 'Explore',                                      ne: 'अन्वेषण' },
-  exploreSubtitle:       { en: 'See what is happening in your community.',     ne: 'तपाईंको समुदायमा के भइरहेको छ हेर्नुस्।' },
+  exploreSubtitle:       { en: 'Ask your neighbours. Share what you see.',      ne: 'छिमेकीहरूलाई सोध्नुस्। आफूले देखेको कुरा साझा गर्नुस्।' },
   exploreSearch:         { en: 'Search by area, road or category',             ne: 'क्षेत्र, सडक वा श्रेणी खोज्नुस्' },
   exploreReportBtn:      { en: 'Report an issue',                              ne: 'समस्या रिपोर्ट गर्नुस्' },
   tabLatest:             { en: 'Latest',                                       ne: 'नयाँ' },
@@ -224,6 +224,42 @@ export const STRINGS = {
   flag_already:             { en: 'You already reported this.',       ne: 'तपाईंले पहिले नै यो रिपोर्ट गर्नुभयो।' },
   flag_not_found:           { en: 'This post is no longer available.', ne: 'यो पोस्ट अब उपलब्ध छैन।' },
   flag_error:               { en: 'Could not send. Try again.',       ne: 'पठाउन सकिएन। फेरि प्रयास गर्नुस्।' },
+
+  // ── Explore v3 — Composer ─────────────────────────────────────────────────
+  composerPlaceholder: { en: 'What is the problem in your area?',                     ne: 'तपाईंको क्षेत्रमा के समस्या छ?' },
+  composerPhoto:       { en: 'Photo',                                                  ne: 'फोटो' },
+  composerArea:        { en: 'Area',                                                   ne: 'क्षेत्र' },
+  composerPost:        { en: 'Post',                                                   ne: 'पोस्ट गर्नुस्' },
+  composerHint:        { en: 'Is it a broken road, light or a garbage pile? Make a report so it shows on the map.', ne: 'टुटेको सडक, बत्ती वा फोहोर थुप्रो हो? नक्सामा देखाउन रिपोर्ट गर्नुस्।' },
+  composerMakeReport:  { en: 'Make a report',                                          ne: 'रिपोर्ट गर्नुस्' },
+
+  // ── Explore v3 — Type filter chips ────────────────────────────────────────
+  filterAll:      { en: 'All',      ne: 'सबै' },
+  filterPosts:    { en: 'Posts',    ne: 'पोस्टहरू' },
+  filterReports:  { en: 'Reports',  ne: 'रिपोर्टहरू' },
+  filterUnsolved: { en: 'Unsolved', ne: 'अनसुलझिएका' },
+  filterSolved:   { en: 'Solved',   ne: 'समाधान भएका' },
+
+  // ── Explore v3 — Topic chips ───────────────────────────────────────────────
+  topicAll:         { en: 'All',         ne: 'सबै' },
+  topicWater:       { en: 'Water',       ne: 'पानी' },
+  topicGarbage:     { en: 'Garbage',     ne: 'फोहोर' },
+  topicRoads:       { en: 'Roads',       ne: 'सडक' },
+  topicElectricity: { en: 'Electricity', ne: 'बिजुली' },
+  topicNoise:       { en: 'Noise',       ne: 'ध्वनि प्रदूषण' },
+  topicSafety:      { en: 'Safety',      ne: 'सुरक्षा' },
+  topicOther:       { en: 'Other',       ne: 'अन्य' },
+
+  // ── Explore v3 — PostCard ──────────────────────────────────────────────────
+  postSolved:        { en: 'Solved',                                                                              ne: 'समाधान' },
+  bestSuggestion:    { en: 'Best suggestion',                                                                     ne: 'सर्वोत्तम सुझाव' },
+  topSuggestion:     { en: 'Top suggestion',                                                                      ne: 'शीर्ष सुझाव' },
+  suggestionHelpful: { en: 'Helpful',                                                                             ne: 'उपयोगी' },
+  suggestionCount:   { en: '{n} suggestions',                                                                     ne: '{n} सुझाव' },
+  suggestButton:     { en: 'Suggest',                                                                             ne: 'सुझाव दिनुस्' },
+  noSuggestionsYet:  { en: 'No suggestions yet. Be the first to help.',                                          ne: 'अहिलेसम्म कुनै सुझाव छैन। पहिलो भएर मद्दत गर्नुस्।' },
+  postHiddenNotice:  { en: 'Hidden by a moderator. Only you and moderators can see it.',                         ne: 'मोडेरेटरले लुकाएका छन्। तपाईं र मोडेरेटरहरूले मात्र यो देख्न सक्छन्।' },
+  exploreEmptyPosts: { en: 'Nothing here yet. Be the first to write a problem.',                                 ne: 'अहिलेसम्म केही छैन। पहिलो भएर समस्या लेख्नुस्।' },
 
   // ── Hidden (moderated) items ────────────────────────────────────────────────
   hidden_report_notice: { en: 'This report is hidden by a moderator. Only you and moderators can see it.',
