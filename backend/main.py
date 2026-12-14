@@ -68,6 +68,7 @@ from routes.stats import router as stats_router
 from routes.geo import router as geo_router
 from routes.flags import router as flags_router
 from routes.admin_flags import router as admin_flags_router
+from routes.posts import router as posts_router
 
 app.include_router(auth_router, prefix="/api")
 app.include_router(reports_router, prefix="/api")
@@ -81,6 +82,7 @@ app.include_router(comments_router, prefix="/api")
 app.include_router(stats_router, prefix="/api")
 app.include_router(flags_router, prefix="/api")
 app.include_router(admin_flags_router, prefix="/api")
+app.include_router(posts_router, prefix="/api")
 
 
 @app.on_event("startup")

@@ -260,3 +260,70 @@ def sql_comment_visible():
     """SQLAlchemy expression that is True for non-hidden comments (NULL-safe)."""
     from models.comment import Comment
     return or_(Comment.is_hidden == False, Comment.is_hidden.is_(None))  # noqa: E712
+
+
+# ── Community posts / suggestions visibility ──────────────────────────────────
+# Same rule as reports and comments: hidden content is invisible to the public,
+# but always visible to its author and to admins.
+
+def is_post_privileged(viewer, post) -> bool:
+    """True if the viewer is the post's author or an admin."""
+    if viewer is None:
+        return False
+    if viewer.is_admin:
+        return True
+    return viewer.id == post.user_id
+
+
+def post_visible_to(viewer, post) -> bool:
+    """Hidden posts are visible only to their author and admins."""
+    return (not _is_hidden(post)) or is_post_privileged(viewer, post)
+
+
+def suggestion_visible_to(viewer, suggestion) -> bool:
+    """Hidden suggestions are visible only to their author and admins."""
+    if not _is_hidden(suggestion):
+        return True
+    if viewer is None:
+        return False
+    if viewer.is_admin:
+        return True
+    return viewer.id == suggestion.user_id
+
+
+def sql_post_visible(viewer=None):
+    """SQLAlchemy expression True for posts this viewer may see (NULL-safe).
+
+    Admins get None (no filter — they see everything), everyone else gets
+    "not hidden OR mine".
+    """
+    from models.post import Post
+    if viewer is not None and viewer.is_admin:
+        return None
+    visible = or_(Post.is_hidden == False, Post.is_hidden.is_(None))  # noqa: E712
+    if viewer is not None:
+        visible = or_(visible, Post.user_id == viewer.id)
+    return visible
+
+
+def sql_suggestion_visible(viewer=None):
+    """SQLAlchemy expression True for suggestions this viewer may see (NULL-safe)."""
+    from models.suggestion import Suggestion
+    if viewer is not None and viewer.is_admin:
+        return None
+    visible = or_(Suggestion.is_hidden == False, Suggestion.is_hidden.is_(None))  # noqa: E712
+    if viewer is not None:
+        visible = or_(visible, Suggestion.user_id == viewer.id)
+    return visible
+
+
+def filter_posts_visible(q, viewer=None):
+    """Apply the post-visibility filter to a Post query (admins see all)."""
+    expr = sql_post_visible(viewer)
+    return q if expr is None else q.filter(expr)
+
+
+def filter_suggestions_visible(q, viewer=None):
+    """Apply the suggestion-visibility filter to a Suggestion query (admins see all)."""
+    expr = sql_suggestion_visible(viewer)
+    return q if expr is None else q.filter(expr)

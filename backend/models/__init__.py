@@ -6,3 +6,6 @@ from .upvote import Upvote
 from .comment import Comment
 from .review import Review
 from .flag import Flag
+from .post import Post
+from .suggestion import Suggestion
+from .suggestion_vote import SuggestionVote
