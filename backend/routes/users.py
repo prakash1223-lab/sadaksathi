@@ -380,6 +380,82 @@ def delete_account(
     from models.comment import Comment
     from models.review import Review
     from models.sos_contact import CustomSosContact
+    from models.post import Post
+    from models.suggestion import Suggestion
+    from models.suggestion_vote import SuggestionVote
+    import json as _json
+
+    # ── New tables: votes, suggestions, posts ─────────────────────────────────
+
+    # 1. Delete votes the user made on others' suggestions.
+    db.query(SuggestionVote).filter(SuggestionVote.user_id == current_user.id).delete(
+        synchronize_session=False
+    )
+
+    # 2. Delete the user's own suggestions on other people's posts.
+    own_suggestion_ids = [
+        row[0] for row in db.query(Suggestion.id).filter(
+            Suggestion.user_id == current_user.id
+        ).all()
+    ]
+    if own_suggestion_ids:
+        # Votes on those suggestions
+        db.query(SuggestionVote).filter(
+            SuggestionVote.suggestion_id.in_(own_suggestion_ids)
+        ).delete(synchronize_session=False)
+        # Flags pointing at those suggestions
+        db.query(Flag).filter(
+            Flag.target_type == "suggestion",
+            Flag.target_id.in_(own_suggestion_ids),
+        ).delete(synchronize_session=False)
+        # Clear best_suggestion_id on any post that pointed to one of these
+        for sid in own_suggestion_ids:
+            db.query(Post).filter(Post.best_suggestion_id == sid).update(
+                {Post.best_suggestion_id: None}, synchronize_session=False
+            )
+        db.query(Suggestion).filter(
+            Suggestion.id.in_(own_suggestion_ids)
+        ).delete(synchronize_session=False)
+
+    # 3. Delete the user's own posts (and all children of those posts).
+    own_posts = db.query(Post).filter(Post.user_id == current_user.id).all()
+    post_photo_urls: list = []
+    for post in own_posts:
+        post_id = post.id
+        # Collect photo urls before deleting.
+        if post.photo_urls:
+            try:
+                urls = _json.loads(post.photo_urls)
+                if isinstance(urls, list):
+                    post_photo_urls.extend(urls)
+            except Exception:
+                pass
+
+        # Other people's suggestions on this post: votes, flags, then suggestions.
+        other_suggestion_ids = [
+            row[0] for row in db.query(Suggestion.id).filter(
+                Suggestion.post_id == post_id,
+            ).all()
+        ]
+        if other_suggestion_ids:
+            db.query(SuggestionVote).filter(
+                SuggestionVote.suggestion_id.in_(other_suggestion_ids)
+            ).delete(synchronize_session=False)
+            db.query(Flag).filter(
+                Flag.target_type == "suggestion",
+                Flag.target_id.in_(other_suggestion_ids),
+            ).delete(synchronize_session=False)
+            db.query(Suggestion).filter(
+                Suggestion.id.in_(other_suggestion_ids)
+            ).delete(synchronize_session=False)
+
+        # Flags pointing at the post itself.
+        db.query(Flag).filter(
+            Flag.target_type == "post",
+            Flag.target_id == post_id,
+        ).delete(synchronize_session=False)
+
+        db.delete(post)
 
     # ── C1: Flag cleanup BEFORE deleting the user ─────────────────────────────
     # 1. Clear resolved_by so foreign-key references to this user are released.
@@ -456,5 +532,12 @@ def delete_account(
     # Delete stored photos after the transaction (errors are logged, never raised)
     for url in photo_urls:
         delete_photo(url)
+
+    # Delete community post photos (collected before the commit above).
+    for url in post_photo_urls:
+        try:
+            delete_photo(url)
+        except Exception as e:
+            print(f"[Storage] delete post photo failed (non-fatal): {e}")
 
     return {"message": "Account deleted successfully"}

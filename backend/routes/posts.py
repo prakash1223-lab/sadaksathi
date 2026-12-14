@@ -310,6 +310,14 @@ async def create_post(
     if contains_blocked_contact(text) or contains_blocked_contact(area_name):
         raise HTTPException(status_code=400, detail=CONTACT_BLOCKED_DETAIL)
 
+    # ── Location validation ───────────────────────────────────────────────────
+    # Both or neither must be provided; range check when given.
+    if (latitude is None) != (longitude is None):
+        raise HTTPException(status_code=400, detail="Invalid location.")
+    if latitude is not None and longitude is not None:
+        if not (-90 <= latitude <= 90) or not (-180 <= longitude <= 180):
+            raise HTTPException(status_code=400, detail="Invalid location.")
+
     # ── Photos: exactly the report-photo validation/upload code path ──────────
     ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
     MAX_BYTES = 5 * 1024 * 1024  # 5 MB

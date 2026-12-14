@@ -11,7 +11,9 @@ from core.database import get_db
 from core.security import get_current_admin
 from models.comment import Comment
 from models.flag import Flag
+from models.post import Post
 from models.report import Report
+from models.suggestion import Suggestion
 from models.user import User
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -108,6 +110,33 @@ def _build_report_content(report: Report, db: Session) -> dict:
     }
 
 
+def _build_post_content(post: Post, db: Session) -> dict:
+    import json
+    author = db.query(User).filter(User.id == post.user_id).first()
+    try:
+        photo_urls = json.loads(post.photo_urls) if post.photo_urls else []
+        if not isinstance(photo_urls, list):
+            photo_urls = []
+    except Exception:
+        photo_urls = []
+    return {
+        "text": post.text,
+        "topic": post.topic,
+        "area_name": post.area_name,
+        "photo_urls": photo_urls,
+        "author_name": author.name if author else "(deleted)",
+    }
+
+
+def _build_suggestion_content(suggestion: Suggestion, db: Session) -> dict:
+    author = db.query(User).filter(User.id == suggestion.user_id).first()
+    return {
+        "text": suggestion.text,
+        "author_name": author.name if author else "(deleted)",
+        "post_id": suggestion.post_id,
+    }
+
+
 def _resolve_open_flags(
     db: Session,
     target_type: str,
@@ -146,12 +175,25 @@ def _open_flagger_count(db: Session, target_type: str, target_id: int) -> int:
     ) or 0
 
 
+def _fetch_target(db: Session, ttype: str, tid: int):
+    """Fetch the target object for a given type and id. Returns None if not found."""
+    if ttype == "comment":
+        return db.query(Comment).filter(Comment.id == tid).first()
+    elif ttype == "report":
+        return db.query(Report).filter(Report.id == tid).first()
+    elif ttype == "post":
+        return db.query(Post).filter(Post.id == tid).first()
+    elif ttype == "suggestion":
+        return db.query(Suggestion).filter(Suggestion.id == tid).first()
+    return None
+
+
 # ── B1: GET /admin/flags ──────────────────────────────────────────────────────
 
 @router.get("/flags", response_model=FlagsListOut)
 def list_flagged_targets(
     status: Literal["open", "done"] = "open",
-    type: Literal["all", "report", "comment"] = "all",
+    type: Literal["all", "report", "comment", "post", "suggestion"] = "all",
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
@@ -167,12 +209,9 @@ def list_flagged_targets(
     )
     open_total = 0
     for ttype, tid in open_flags_pairs:
-        if ttype == "comment":
-            if db.query(Comment).filter(Comment.id == tid).first():
-                open_total += 1
-        else:
-            if db.query(Report).filter(Report.id == tid).first():
-                open_total += 1
+        target_obj = _fetch_target(db, ttype, tid)
+        if target_obj is not None:
+            open_total += 1
 
     # Collect all flag rows, then group in Python (simpler cross-DB).
     base_q = db.query(Flag)
@@ -200,14 +239,9 @@ def list_flagged_targets(
             continue
 
         # Verify target exists; skip orphans.
-        if ttype == "comment":
-            target_obj = db.query(Comment).filter(Comment.id == tid).first()
-            if not target_obj:
-                continue
-        else:
-            target_obj = db.query(Report).filter(Report.id == tid).first()
-            if not target_obj:
-                continue
+        target_obj = _fetch_target(db, ttype, tid)
+        if target_obj is None:
+            continue
 
         result_groups.append((ttype, tid, flags, target_obj))
 
@@ -270,11 +304,12 @@ def list_flagged_targets(
         ]
 
         is_hidden = bool(target_obj.is_hidden)
-        # hidden_automatically: comment is_hidden AND was hidden by open flags
-        # (i.e., there are open flags and it's hidden, meaning auto-hide fired).
-        # Only possible for comments.
+
+        # hidden_automatically:
+        #   - comments and suggestions: is_hidden AND has open flags (auto-hide fired)
+        #   - reports and posts: never hidden automatically
         hidden_automatically = (
-            ttype == "comment"
+            ttype in ("comment", "suggestion")
             and is_hidden
             and len(open_flags) > 0
         )
@@ -282,8 +317,12 @@ def list_flagged_targets(
         # Content
         if ttype == "comment":
             content = _build_comment_content(target_obj, db)
-        else:
+        elif ttype == "report":
             content = _build_report_content(target_obj, db)
+        elif ttype == "post":
+            content = _build_post_content(target_obj, db)
+        else:  # suggestion
+            content = _build_suggestion_content(target_obj, db)
 
         item = FlagGroupOut(
             target_type=ttype,
@@ -326,15 +365,11 @@ def moderate_target(
     db: Session = Depends(get_db),
     admin: User = Depends(get_current_admin),
 ):
-    if target_type not in ("comment", "report"):
+    if target_type not in ("comment", "report", "post", "suggestion"):
         raise HTTPException(status_code=404, detail="Target not found")
 
     # Fetch target
-    if target_type == "comment":
-        target = db.query(Comment).filter(Comment.id == target_id).first()
-    else:
-        target = db.query(Report).filter(Report.id == target_id).first()
-
+    target = _fetch_target(db, target_type, target_id)
     if not target:
         raise HTTPException(status_code=404, detail="Target not found")
 
@@ -343,6 +378,11 @@ def moderate_target(
 
     if action == "hide":
         target.is_hidden = True
+        # If this is a suggestion that is a post's best, clear it.
+        if target_type == "suggestion":
+            parent_post = db.query(Post).filter(Post.id == target.post_id).first()
+            if parent_post and parent_post.best_suggestion_id == target_id:
+                parent_post.best_suggestion_id = None
         resolved = _resolve_open_flags(db, target_type, target_id, "hidden", admin.id)
         db.commit()
         return PatchFlagOut(

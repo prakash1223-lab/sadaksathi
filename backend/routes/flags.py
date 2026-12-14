@@ -7,11 +7,19 @@ from typing import Optional, Literal
 
 from core.database import get_db
 from core.security import get_current_user
-from core.privacy import _is_anonymous, _is_hidden, is_privileged
+from core.privacy import (
+    _is_anonymous,
+    _is_hidden,
+    is_privileged,
+    post_visible_to,
+    suggestion_visible_to,
+)
 from core.limiter import user_limiter
 from models.flag import Flag
 from models.report import Report
 from models.comment import Comment
+from models.post import Post
+from models.suggestion import Suggestion
 from models.user import User
 
 router = APIRouter(tags=["flags"])
@@ -20,7 +28,7 @@ router = APIRouter(tags=["flags"])
 # ── Schema ────────────────────────────────────────────────────────────────────
 
 class FlagIn(BaseModel):
-    target_type: Literal["report", "comment"]
+    target_type: Literal["report", "comment", "post", "suggestion"]
     target_id: int
     reason: Literal["spam", "abuse", "personal_info", "false_info", "other"]
     details: Optional[str] = Field(None, max_length=300)
@@ -36,7 +44,7 @@ def create_flag(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Flag a report or comment for moderation (login required)."""
+    """Flag a report, comment, post, or suggestion for moderation (login required)."""
 
     # Normalise details: strip whitespace; empty string becomes None.
     details = body.details.strip() if body.details else None
@@ -53,7 +61,7 @@ def create_flag(
         if (_is_anonymous(report) or _is_hidden(report)) and not is_privileged(current_user, report):
             raise HTTPException(status_code=404, detail="Not found")
 
-    else:  # "comment"
+    elif body.target_type == "comment":
         comment = db.query(Comment).filter(Comment.id == body.target_id).first()
         if not comment:
             raise HTTPException(status_code=404, detail="Not found")
@@ -65,6 +73,26 @@ def create_flag(
         # ── b) Anonymous or hidden report rule ───────────────────────────────
         if (_is_anonymous(report) or _is_hidden(report)) and not is_privileged(current_user, report):
             raise HTTPException(status_code=404, detail="Not found")
+
+    elif body.target_type == "post":
+        post = db.query(Post).filter(Post.id == body.target_id).first()
+        if not post:
+            raise HTTPException(status_code=404, detail="Not found")
+        if not post_visible_to(current_user, post):
+            raise HTTPException(status_code=404, detail="Not found")
+        owner_id = post.user_id
+
+    else:  # "suggestion"
+        suggestion = db.query(Suggestion).filter(Suggestion.id == body.target_id).first()
+        if not suggestion:
+            raise HTTPException(status_code=404, detail="Not found")
+        if not suggestion_visible_to(current_user, suggestion):
+            raise HTTPException(status_code=404, detail="Not found")
+        # The suggestion's post must also be visible.
+        post = db.query(Post).filter(Post.id == suggestion.post_id).first()
+        if not post or not post_visible_to(current_user, post):
+            raise HTTPException(status_code=404, detail="Not found")
+        owner_id = suggestion.user_id
 
     # ── c) Cannot flag your own content ──────────────────────────────────────
     if owner_id == current_user.id:
@@ -120,5 +148,29 @@ def create_flag(
             if comment and not comment.is_hidden:
                 comment.is_hidden = True
                 db.commit()
+
+    # ── Auto-hide suggestion if >= 3 distinct open flaggers ──────────────────
+    elif body.target_type == "suggestion":
+        open_flaggers = (
+            db.query(func.count(distinct(Flag.flagger_id)))
+            .filter(
+                Flag.target_type == "suggestion",
+                Flag.target_id == body.target_id,
+                Flag.status == "open",
+            )
+            .scalar()
+        ) or 0
+        if open_flaggers >= 3:
+            suggestion = db.query(Suggestion).filter(Suggestion.id == body.target_id).first()
+            if suggestion and not suggestion.is_hidden:
+                suggestion.is_hidden = True
+                db.commit()
+                # Clear best_suggestion_id if this was the post's best.
+                parent_post = db.query(Post).filter(Post.id == suggestion.post_id).first()
+                if parent_post and parent_post.best_suggestion_id == suggestion.id:
+                    parent_post.best_suggestion_id = None
+                    db.commit()
+
+    # NOTE: POSTs are never auto-hidden; only an admin can hide a post.
 
     return {"message": "Thanks. A moderator will check this."}
