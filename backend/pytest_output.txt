@@ -1,0 +1,14 @@
+﻿pytest.exe : ImportError while loading conftest 
+'C:\Users\acer\OneDrive\Desktop\kiro\road\sadaksathi\backend\tests\conftest.py'.
+At line:1 char:11
++ $output = & $PYTEST -v --tb=short 2>&1
++           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ImportError whi...s\conftest.py'.:Stri 
+   ng) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+tests\conftest.py:32: in <module>
+    os.remove(TEST_DB)
+E   PermissionError: [WinError 32] The process cannot access the file because it is 
+being used by another process: 'C:\\Users\\acer\\OneDrive\\Desktop\\kiro\\road\\sada
+ksathi\\backend\\tests\\test_sadaksathi.db'

@@ -106,28 +106,24 @@ export default function ExploreNew() {
     // Compress in parallel before mutating state to avoid a race where two
     // rapid picks both read photos.length === 0 and both add up to 6 items.
     const compressed = await Promise.all(files.map(f => compressPhoto(f)))
-    const newPreviews = compressed.map(f => URL.createObjectURL(f))
+    const newUrls = compressed.map(f => URL.createObjectURL(f))
 
-    let ignored = 0
-    setPhotos(prev => {
-      const slots = 3 - prev.length
-      if (slots <= 0) {
-        // Revoke URLs we just created since we can't use them
-        newPreviews.forEach(url => URL.revokeObjectURL(url))
-        ignored = compressed.length
-        return prev
-      }
-      ignored = Math.max(0, compressed.length - slots)
-      return [...prev, ...compressed.slice(0, slots)]
-    })
-    setPreviews(prev => {
-      const slots = 3 - prev.length
-      if (slots <= 0) return prev
-      const accepted = newPreviews.slice(0, slots)
-      // Revoke extra URLs beyond the slot limit
-      newPreviews.slice(slots).forEach(url => URL.revokeObjectURL(url))
-      return [...prev, ...accepted]
-    })
+    // Compute the final accepted/ignored slice once, using a ref snapshot of
+    // current photos so both setPhotos and setPreviews get the same slots value
+    // and the arrays can never diverge.
+    const currentLen = previewsRef.current.length
+    const slots = Math.max(0, 3 - currentLen)
+    const ignored = Math.max(0, compressed.length - slots)
+    const acceptedFiles = compressed.slice(0, slots)
+    const acceptedUrls  = newUrls.slice(0, slots)
+
+    // Revoke URLs that exceed the slot limit immediately.
+    newUrls.slice(slots).forEach(url => URL.revokeObjectURL(url))
+
+    if (slots > 0) {
+      setPhotos(prev => [...prev, ...acceptedFiles])
+      setPreviews(prev => [...prev, ...acceptedUrls])
+    }
 
     if (ignored > 0) {
       showGlobalToast(t('maxThreePhotos'), 'warn')

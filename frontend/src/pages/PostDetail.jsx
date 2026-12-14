@@ -602,7 +602,10 @@ export default function PostDetail() {
           {/* Heading + sort */}
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <h2 className="text-base font-bold text-sadak-ink">
-              {t('suggestionsHeading')} ({visibleCount})
+              {(visibleCount === 1
+                ? t('suggestionCountOne')
+                : t('suggestionCount')
+              ).replace('{n}', visibleCount)}
             </h2>
             <div className="flex gap-1.5">
               {[
