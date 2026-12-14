@@ -250,7 +250,7 @@ export default function ExploreNew() {
                 type="text"
                 value={areaName}
                 onChange={e => setAreaName(e.target.value)}
-                placeholder={t('areaRequired')}
+                placeholder={t('areaPlaceholder')}
                 className="flex-1 px-2.5 py-2.5 text-sm bg-transparent focus:outline-none text-sadak-ink placeholder:text-sadak-muted min-w-0"
               />
               <button

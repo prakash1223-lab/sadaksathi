@@ -434,7 +434,7 @@ export default function PostDetail() {
       <TopBar />
 
       {/* Mobile sticky header */}
-      <div className="md:hidden sticky top-14 z-30 bg-sadak-card border-b border-sadak-border">
+      <div className="md:hidden sticky top-0 md:top-14 z-30 bg-sadak-card border-b border-sadak-border">
         <div className="flex items-center h-12 px-4 gap-2">
           <button
             onClick={handleBack}
@@ -678,19 +678,22 @@ export default function PostDetail() {
           </button>
         ) : (
           <div className="flex items-end gap-2 pb-3">
-            <textarea
-              value={replyText}
-              onChange={e => setReplyText(e.target.value.slice(0, 500))}
-              maxLength={500}
-              rows={2}
-              placeholder={t('writeSuggestion')}
-              className="flex-1 border border-sadak-border rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 focus:border-sadak-brand bg-sadak-bg text-sadak-ink placeholder:text-sadak-muted transition-all"
-            />
+            <div className="flex-1 flex flex-col">
+              <textarea
+                value={replyText}
+                onChange={e => setReplyText(e.target.value.slice(0, 500))}
+                maxLength={500}
+                rows={2}
+                placeholder={t('writeSuggestion')}
+                className="w-full border border-sadak-border rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 focus:border-sadak-brand bg-sadak-bg text-sadak-ink placeholder:text-sadak-muted transition-all"
+              />
+              <p className="text-xs text-sadak-muted text-right mt-0.5">{replyText.length} / 500</p>
+            </div>
             <button
               onClick={handleSendSuggestion}
               disabled={!replyText.trim() || sendingReply}
               aria-label="Send"
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-sadak-brand text-white rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 shrink-0"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-sadak-brand text-white rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 shrink-0 self-start"
             >
               {sendingReply ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
             </button>
@@ -739,7 +742,7 @@ function SuggestionRow({ sugg, post, user, t, onHelpful, onDeleteSugg, onFlag, o
 
       {/* Hidden label */}
       {sugg.is_hidden && (
-        <p className="text-xs text-red-500 font-medium">{t('hiddenByModerator')}</p>
+        <p className="text-xs text-red-500 font-medium">{t('hidden_comment_label')}</p>
       )}
 
       {/* Text */}

@@ -268,6 +268,8 @@ export const STRINGS = {
   hidden_comment_label: { en: 'Hidden by a moderator', ne: 'मोडेरेटरले लुकाएको' },
 
   // ── Explore v3 — ExploreNew (write form) ────────────────────────────────────
+  kindnessNote:           { en: 'Be kind. Do not post phone numbers, links or personal details. Anyone can flag a post for a moderator to check.', ne: 'दयालु हुनुस्। फोन नम्बर, लिङ्क वा व्यक्तिगत विवरण नलेख्नुस्। जो कोहीले पनि मोडेरेटरको लागि पोस्ट रिपोर्ट गर्न सक्छ।' },
+  areaPlaceholder:        { en: 'Neighbourhood, street or landmark',      ne: 'टोल, सडक वा चिनारी ठाउँ' },
   newPost:                { en: 'New post',                               ne: 'नयाँ पोस्ट' },
   whatIsTheProblem:       { en: 'What is the problem?',                   ne: 'के समस्या छ?' },
   problemPlaceholder:     { en: 'Write it simply. For example: there is no water in our area for three days. What can we do?', ne: 'सरल भाषामा लेख्नुस्। उदाहरण: हाम्रो क्षेत्रमा तीन दिनदेखि पानी छैन। के गर्ने?' },
