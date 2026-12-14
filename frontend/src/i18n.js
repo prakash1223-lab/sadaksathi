@@ -230,8 +230,9 @@ export const STRINGS = {
   composerPhoto:       { en: 'Photo',                                                  ne: 'फोटो' },
   composerArea:        { en: 'Area',                                                   ne: 'क्षेत्र' },
   composerPost:        { en: 'Post',                                                   ne: 'पोस्ट गर्नुस्' },
-  composerHint:        { en: 'Is it a broken road, light or a garbage pile? Make a report so it shows on the map.', ne: 'टुटेको सडक, बत्ती वा फोहोर थुप्रो हो? नक्सामा देखाउन रिपोर्ट गर्नुस्।' },
+  composerHint:        { en: 'Is it a broken road, light or a garbage pile?',           ne: 'टुटेको सडक, बत्ती वा फोहोर थुप्रो हो?' },
   composerMakeReport:  { en: 'Make a report',                                          ne: 'रिपोर्ट गर्नुस्' },
+  composerHintSuffix:  { en: 'so it shows on the map.',                                ne: 'ताकि नक्सामा देखियोस्।' },
 
   // ── Explore v3 — Type filter chips ────────────────────────────────────────
   filterAll:      { en: 'All',      ne: 'सबै' },

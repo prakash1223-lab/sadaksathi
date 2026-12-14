@@ -76,6 +76,7 @@ export default function ExploreComposer() {
         >
           {t('composerMakeReport', lang)}
         </Link>
+        {' '}{t('composerHintSuffix', lang)}
       </p>
     </div>
   )

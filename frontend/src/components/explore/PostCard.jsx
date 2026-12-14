@@ -229,9 +229,7 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
           >
             <MessageSquare size={15} />
             <span>
-              {post.suggestion_count} {t('suggestButton', lang).toLowerCase() !== 'suggest'
-                ? t('suggestButton', lang)
-                : (post.suggestion_count === 1 ? 'suggestion' : 'suggestions')}
+              {t('suggestionCount', lang).replace('{n}', post.suggestion_count)}
             </span>
           </Link>
 
