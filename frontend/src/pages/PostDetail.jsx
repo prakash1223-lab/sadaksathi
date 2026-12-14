@@ -1,0 +1,782 @@
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { useParams, useNavigate, Link } from 'react-router-dom'
+import {
+  ChevronLeft, MoreVertical, CheckCircle, X, ChevronRight,
+  ThumbsUp, Send, AlertTriangle, Award, Loader2,
+} from 'lucide-react'
+import TopBar from '../components/TopBar'
+import FlagSheet from '../components/FlagSheet'
+import {
+  getPost, getSuggestions, addSuggestion, deleteSuggestion,
+  deletePost, voteHelpful, unvoteHelpful, setBestSuggestion,
+  setPostSolved,
+} from '../api/posts'
+import { getPhotoUrl } from '../utils/photo'
+import { showGlobalToast } from '../utils/toast'
+import { useAuth } from '../context/AuthContext'
+import { useSettings } from '../context/SettingsContext'
+import { t as tr } from '../i18n'
+
+const TOPIC_KEYS = {
+  water:       'topicWater',
+  garbage:     'topicGarbage',
+  roads:       'topicRoads',
+  electricity: 'topicElectricity',
+  noise:       'topicNoise',
+  safety:      'topicSafety',
+  other:       'topicOther',
+}
+
+const AVATAR_BG = '#E4D9CE'
+const AVATAR_FG = '#111111'
+
+function initials(s = '') {
+  if (!s) return '?'
+  const parts = s.trim().split(' ')
+  return parts.length >= 2
+    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    : s.slice(0, 2).toUpperCase()
+}
+
+function Avatar({ text, size = 9 }) {
+  return (
+    <div
+      className={`w-${size} h-${size} rounded-full flex items-center justify-center text-xs font-bold shrink-0`}
+      style={{ background: AVATAR_BG, color: AVATAR_FG }}
+    >
+      {initials(text)}
+    </div>
+  )
+}
+
+// ── Photo overlay ─────────────────────────────────────────────────────────────
+function PhotoOverlay({ photos, index, onClose }) {
+  const [current, setCurrent] = useState(index)
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'ArrowLeft') setCurrent(p => Math.max(0, p - 1))
+      if (e.key === 'ArrowRight') setCurrent(p => Math.min(photos.length - 1, p + 1))
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [photos.length, onClose])
+
+  return (
+    <div
+      className="fixed inset-0 z-[9999] bg-black/90 flex items-center justify-center"
+      onClick={onClose}
+    >
+      <button
+        onClick={onClose}
+        aria-label="Close"
+        className="absolute top-4 right-4 min-w-[44px] min-h-[44px] flex items-center justify-center text-white/80 hover:text-white rounded-lg focus:outline-none"
+      >
+        <X size={24} />
+      </button>
+      {current > 0 && (
+        <button
+          onClick={e => { e.stopPropagation(); setCurrent(p => p - 1) }}
+          aria-label="Previous"
+          className="absolute left-4 min-w-[44px] min-h-[44px] flex items-center justify-center text-white/80 hover:text-white rounded-lg focus:outline-none"
+        >
+          <ChevronLeft size={28} />
+        </button>
+      )}
+      {current < photos.length - 1 && (
+        <button
+          onClick={e => { e.stopPropagation(); setCurrent(p => p + 1) }}
+          aria-label="Next"
+          className="absolute right-4 min-w-[44px] min-h-[44px] flex items-center justify-center text-white/80 hover:text-white rounded-lg focus:outline-none"
+        >
+          <ChevronRight size={28} />
+        </button>
+      )}
+      <img
+        src={getPhotoUrl(photos[current])}
+        alt={`Photo ${current + 1} of ${photos.length}`}
+        className="max-w-full max-h-full object-contain px-16"
+        onClick={e => e.stopPropagation()}
+      />
+      {photos.length > 1 && (
+        <span className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/60 text-sm">
+          {current + 1} / {photos.length}
+        </span>
+      )}
+    </div>
+  )
+}
+
+// ── Dots menu ─────────────────────────────────────────────────────────────────
+function DotsMenu({ children }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [])
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        onClick={() => setOpen(o => !o)}
+        aria-label="More options"
+        className="min-w-[44px] min-h-[44px] flex items-center justify-center text-sadak-muted hover:text-sadak-ink transition-colors rounded-lg focus:outline-none focus:ring-2 focus:ring-sadak-brand/40"
+      >
+        <MoreVertical size={20} />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 top-full mt-1 z-50 bg-sadak-card border border-sadak-border rounded-xl shadow-lg min-w-[180px] py-1">
+            {typeof children === 'function' ? children(() => setOpen(false)) : children}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function MenuItem({ onClick, children, destructive = false }) {
+  return (
+    <button
+      onClick={onClick}
+      className={[
+        'w-full flex items-center gap-2 px-4 py-3 text-sm hover:bg-sadak-tint transition-colors min-h-[44px] text-left',
+        destructive ? 'text-red-600' : 'text-sadak-ink',
+      ].join(' ')}
+    >
+      {children}
+    </button>
+  )
+}
+
+export default function PostDetail() {
+  const { id }     = useParams()
+  const navigate   = useNavigate()
+  const { user }   = useAuth()
+  const { lang }   = useSettings()
+  const t = (key) => tr(key, lang)
+
+  const [post,           setPost]           = useState(null)
+  const [suggestions,    setSuggestions]    = useState([])
+  const [sort,           setSort]           = useState('helpful')
+  const [loading,        setLoading]        = useState(true)
+  const [error,          setError]          = useState(null) // null | '404' | 'network'
+  const [photoOverlay,   setPhotoOverlay]   = useState(null) // index or null
+
+  // FlagSheet state
+  const [flagOpen,       setFlagOpen]       = useState(false)
+  const [flagTarget,     setFlagTarget]     = useState({ type: '', id: null })
+
+  // Reply box
+  const [replyText,      setReplyText]      = useState('')
+  const [sendingReply,   setSendingReply]   = useState(false)
+
+  // Suggestion submitting trackers (by id)
+  const [votingIds,      setVotingIds]      = useState({})
+  const [bestingIds,     setBestingIds]     = useState({})
+
+  // ── Load ──────────────────────────────────────────────────────────────────
+  const load = useCallback(async (currentSort = sort) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [postRes, suggRes] = await Promise.all([
+        getPost(id),
+        getSuggestions(id, { sort: currentSort }),
+      ])
+      setPost(postRes.data)
+      setSuggestions(suggRes.data)
+    } catch (err) {
+      if (err.response?.status === 404) {
+        setError('404')
+      } else {
+        setError('network')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }, [id, sort])
+
+  useEffect(() => { load() }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const loadSuggestions = useCallback(async (currentSort) => {
+    try {
+      const res = await getSuggestions(id, { sort: currentSort })
+      setSuggestions(res.data)
+    } catch {}
+  }, [id])
+
+  // ── Back ──────────────────────────────────────────────────────────────────
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1)
+    } else {
+      navigate('/explore')
+    }
+  }
+
+  // ── Sort change ───────────────────────────────────────────────────────────
+  const handleSortChange = async (newSort) => {
+    setSort(newSort)
+    await loadSuggestions(newSort)
+  }
+
+  // ── Delete post ───────────────────────────────────────────────────────────
+  const handleDeletePost = async () => {
+    if (!window.confirm(t('deletePostConfirm'))) return
+    try {
+      await deletePost(id)
+      showGlobalToast(t('postDeleted'), 'success')
+      navigate('/explore')
+    } catch {
+      showGlobalToast(t('couldNotPost'), 'error')
+    }
+  }
+
+  // ── Mark solved ───────────────────────────────────────────────────────────
+  const handleToggleSolved = async () => {
+    try {
+      const res = await setPostSolved(id, { solved: !post.is_solved })
+      setPost(p => ({ ...p, is_solved: res.data.is_solved }))
+    } catch {
+      showGlobalToast(t('couldNotPost'), 'error')
+    }
+  }
+
+  // ── Helpful vote ──────────────────────────────────────────────────────────
+  const handleHelpful = async (sugg) => {
+    if (!user) { navigate('/login'); return }
+    if (sugg.is_mine) return
+    if (votingIds[sugg.id]) return
+
+    // Optimistic update
+    setSuggestions(prev => prev.map(s =>
+      s.id === sugg.id
+        ? { ...s, i_voted: !s.i_voted, helpful_count: s.helpful_count + (s.i_voted ? -1 : 1) }
+        : s
+    ))
+
+    setVotingIds(v => ({ ...v, [sugg.id]: true }))
+    try {
+      if (sugg.i_voted) {
+        await unvoteHelpful(sugg.id)
+      } else {
+        await voteHelpful(sugg.id)
+      }
+    } catch (err) {
+      const status = err.response?.status
+      // Roll back
+      setSuggestions(prev => prev.map(s =>
+        s.id === sugg.id
+          ? { ...s, i_voted: sugg.i_voted, helpful_count: sugg.helpful_count }
+          : s
+      ))
+      if (status === 409 || status === 404) {
+        await loadSuggestions(sort)
+      }
+    } finally {
+      setVotingIds(v => { const n = { ...v }; delete n[sugg.id]; return n })
+    }
+  }
+
+  // ── Delete suggestion ─────────────────────────────────────────────────────
+  const handleDeleteSuggestion = async (sugg) => {
+    if (!window.confirm(t('deleteSuggestionConfirm'))) return
+    try {
+      await deleteSuggestion(sugg.id)
+      setSuggestions(prev => prev.filter(s => s.id !== sugg.id))
+      setPost(p => ({
+        ...p,
+        suggestion_count: Math.max(0, (p.suggestion_count || 0) - 1),
+        best_suggestion_id: p.best_suggestion_id === sugg.id ? null : p.best_suggestion_id,
+      }))
+      showGlobalToast(t('suggestionDeleted'), 'success')
+    } catch {
+      showGlobalToast(t('couldNotSend'), 'error')
+    }
+  }
+
+  // ── Mark best / remove best ───────────────────────────────────────────────
+  const handleSetBest = async (suggId) => {
+    if (bestingIds[suggId]) return
+    setBestingIds(v => ({ ...v, [suggId]: true }))
+    try {
+      const res = await setBestSuggestion(id, { suggestion_id: suggId })
+      setPost(p => ({ ...p, best_suggestion_id: res.data.best_suggestion_id }))
+      await loadSuggestions(sort)
+    } catch {
+      showGlobalToast(t('couldNotPost'), 'error')
+    } finally {
+      setBestingIds(v => { const n = { ...v }; delete n[suggId]; return n })
+    }
+  }
+
+  const handleRemoveBest = async () => {
+    try {
+      const res = await setBestSuggestion(id, { suggestion_id: null })
+      setPost(p => ({ ...p, best_suggestion_id: res.data.best_suggestion_id }))
+      await loadSuggestions(sort)
+    } catch {
+      showGlobalToast(t('couldNotPost'), 'error')
+    }
+  }
+
+  // ── Send suggestion ───────────────────────────────────────────────────────
+  const handleSendSuggestion = async () => {
+    if (!replyText.trim() || sendingReply) return
+    setSendingReply(true)
+    try {
+      const res = await addSuggestion(id, { text: replyText.trim() })
+      setSuggestions(prev => [res.data, ...prev])
+      setPost(p => ({ ...p, suggestion_count: (p.suggestion_count || 0) + 1 }))
+      setReplyText('')
+    } catch (err) {
+      const status = err.response?.status
+      if (status === 400) {
+        showGlobalToast(err.response?.data?.detail || err.response?.data?.message || t('couldNotSend'), 'error')
+      } else if (status === 404) {
+        showGlobalToast(t('postGone'), 'error')
+        navigate('/explore')
+      } else {
+        showGlobalToast(t('couldNotSend'), 'error')
+      }
+    } finally {
+      setSendingReply(false)
+    }
+  }
+
+  // ── Loading / error states ────────────────────────────────────────────────
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-sadak-bg" style={{ fontFamily: "'Inter',system-ui,sans-serif" }}>
+        <TopBar />
+        <div className="flex items-center justify-center py-20">
+          <span className="text-sadak-muted text-sm">{t('loading')}</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (error === '404' || (post && post.is_hidden && !post.is_mine && !user?.is_admin)) {
+    return (
+      <div className="min-h-screen bg-sadak-bg" style={{ fontFamily: "'Inter',system-ui,sans-serif" }}>
+        <TopBar />
+        <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
+          <p className="text-sadak-ink font-semibold mb-3">{t('postNotAvailable')}</p>
+          <Link to="/explore" className="text-sadak-brand text-sm hover:underline">{t('navExplore')}</Link>
+        </div>
+      </div>
+    )
+  }
+
+  if (error === 'network') {
+    return (
+      <div className="min-h-screen bg-sadak-bg" style={{ fontFamily: "'Inter',system-ui,sans-serif" }}>
+        <TopBar />
+        <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
+          <p className="text-sadak-ink font-semibold mb-3">{t('connectionError')}</p>
+          <button
+            onClick={() => load()}
+            className="bg-sadak-brand text-white font-semibold px-5 py-2.5 rounded-xl text-sm min-h-[44px]"
+          >
+            {t('retry')}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!post) return null
+
+  // ── Derived values ────────────────────────────────────────────────────────
+  const photos = (post.photo_urls || []).filter(Boolean)
+
+  // Visible suggestions: hide is_hidden unless owner or admin
+  const visibleSuggestions = suggestions.filter(s =>
+    !s.is_hidden || s.is_mine || user?.is_admin
+  )
+
+  const bestSugg = post.best_suggestion_id
+    ? suggestions.find(s => s.id === post.best_suggestion_id)
+    : null
+
+  const listSuggestions = visibleSuggestions.filter(s => s.id !== post.best_suggestion_id)
+
+  const visibleCount = visibleSuggestions.length
+
+  return (
+    <div className="min-h-screen bg-sadak-bg" style={{ fontFamily: "'Inter',system-ui,sans-serif" }}>
+      {/* Photo overlay */}
+      {photoOverlay !== null && photos.length > 0 && (
+        <PhotoOverlay
+          photos={photos}
+          index={photoOverlay}
+          onClose={() => setPhotoOverlay(null)}
+        />
+      )}
+
+      {/* Flag sheet */}
+      <FlagSheet
+        open={flagOpen}
+        onClose={() => setFlagOpen(false)}
+        targetType={flagTarget.type}
+        targetId={flagTarget.id}
+      />
+
+      {/* Top bar — desktop */}
+      <TopBar />
+
+      {/* Mobile sticky header */}
+      <div className="md:hidden sticky top-14 z-30 bg-sadak-card border-b border-sadak-border">
+        <div className="flex items-center h-12 px-4 gap-2">
+          <button
+            onClick={handleBack}
+            aria-label={t('back')}
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center -ml-2 text-sadak-muted hover:text-sadak-ink transition-colors rounded-lg focus:outline-none"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <span className="flex-1 text-sm font-semibold text-sadak-ink truncate">{t('postPageTitle')}</span>
+          {user && (
+            <DotsMenu>
+              {(close) => (
+                <>
+                  {!post.is_mine && (
+                    <MenuItem onClick={() => { close(); setFlagTarget({ type: 'post', id: post.id }); setFlagOpen(true) }}>
+                      {t('flag_menu_item')}
+                    </MenuItem>
+                  )}
+                  {post.is_mine && (
+                    <MenuItem destructive onClick={async () => { close(); await handleDeletePost() }}>
+                      {t('deletePost')}
+                    </MenuItem>
+                  )}
+                </>
+              )}
+            </DotsMenu>
+          )}
+        </div>
+      </div>
+
+      {/* ── Scrollable content ── */}
+      <div
+        className="max-w-2xl mx-auto px-4 py-5 space-y-4"
+        style={{ paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' }}
+      >
+
+        {/* Post card */}
+        <div className="bg-sadak-card border border-sadak-border rounded-2xl overflow-hidden">
+          <div className="p-4 space-y-3">
+
+            {/* Author row */}
+            <div className="flex items-center gap-2.5">
+              <Avatar text={post.author?.avatar_initials || post.author?.name} />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-sadak-ink leading-tight truncate">
+                  {post.author?.name}
+                </p>
+                <p className="text-xs text-sadak-muted mt-0.5">
+                  {post.time_ago} · {post.area_name}
+                </p>
+              </div>
+              {/* Desktop 3-dots on post card */}
+              {user && (
+                <div className="ml-auto hidden md:block">
+                  <DotsMenu>
+                    {(close) => (
+                      <>
+                        {!post.is_mine && (
+                          <MenuItem onClick={() => { close(); setFlagTarget({ type: 'post', id: post.id }); setFlagOpen(true) }}>
+                            {t('flag_menu_item')}
+                          </MenuItem>
+                        )}
+                        {post.is_mine && (
+                          <MenuItem destructive onClick={async () => { close(); await handleDeletePost() }}>
+                            {t('deletePost')}
+                          </MenuItem>
+                        )}
+                      </>
+                    )}
+                  </DotsMenu>
+                </div>
+              )}
+            </div>
+
+            {/* Solved chip */}
+            {post.is_solved && (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 border border-green-200">
+                <CheckCircle size={13} />
+                {t('postSolved')}
+              </div>
+            )}
+
+            {/* Hidden notice */}
+            {post.is_hidden && (post.is_mine || user?.is_admin) && (
+              <div className="px-3 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-medium">
+                {t('postHiddenNotice')}
+              </div>
+            )}
+
+            {/* Post text */}
+            <p className="text-sm text-sadak-ink" style={{ whiteSpace: 'pre-line' }}>
+              {post.text}
+            </p>
+
+            {/* Photos */}
+            {photos.length === 1 && (
+              <img
+                src={getPhotoUrl(photos[0])}
+                alt="Post photo"
+                className="w-full rounded-xl object-cover max-h-80 cursor-pointer"
+                onClick={() => setPhotoOverlay(0)}
+              />
+            )}
+            {photos.length >= 2 && (
+              <div className="grid grid-cols-2 gap-1.5">
+                {photos.map((url, i) => (
+                  <img
+                    key={i}
+                    src={getPhotoUrl(url)}
+                    alt={`Post photo ${i + 1}`}
+                    className="w-full rounded-xl object-cover h-40 cursor-pointer"
+                    onClick={() => setPhotoOverlay(i)}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Topic tag */}
+            {post.topic && TOPIC_KEYS[post.topic] && (
+              <div>
+                <span className="inline-block bg-sadak-tint text-sadak-brand border border-sadak-border rounded-full px-3 py-0.5 text-xs font-medium">
+                  {t(TOPIC_KEYS[post.topic])}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Owner controls */}
+        {post.is_mine && (
+          <div className="space-y-1.5">
+            <button
+              onClick={handleToggleSolved}
+              className="w-full min-h-[44px] flex items-center justify-center gap-2 bg-green-600 text-white font-semibold text-sm rounded-xl hover:bg-green-700 transition-colors focus:outline-none focus:ring-2 focus:ring-green-600/40"
+            >
+              <CheckCircle size={16} />
+              {post.is_solved ? t('markAsNotSolved') : t('markAsSolved')}
+            </button>
+            <p className="text-xs text-sadak-muted text-center">{t('onlyYouNote')}</p>
+          </div>
+        )}
+
+        {/* Suggestions section */}
+        <div className="space-y-3">
+
+          {/* Heading + sort */}
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <h2 className="text-base font-bold text-sadak-ink">
+              {t('suggestionsHeading')} ({visibleCount})
+            </h2>
+            <div className="flex gap-1.5">
+              {[
+                { key: 'helpful', label: t('mostHelpful') },
+                { key: 'newest',  label: t('newest') },
+              ].map(({ key, label }) => (
+                <button
+                  key={key}
+                  onClick={() => handleSortChange(key)}
+                  className={[
+                    'px-3 py-1.5 rounded-full text-xs font-semibold border transition-all min-h-[36px]',
+                    sort === key
+                      ? 'bg-sadak-ink text-sadak-bg border-sadak-ink'
+                      : 'border-sadak-border text-sadak-muted hover:border-sadak-ink hover:text-sadak-ink',
+                  ].join(' ')}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Best suggestion card */}
+          {bestSugg && (
+            <div className="bg-sadak-tint border border-sadak-brand rounded-xl p-4 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-sadak-brand">
+                <CheckCircle size={14} />
+                <span>{t('bestSuggestion')} · {t('chosenByPoster')}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Avatar text={bestSugg.author?.avatar_initials || bestSugg.author?.name} size={8} />
+                <div className="min-w-0">
+                  <span className="text-xs font-semibold text-sadak-ink">{bestSugg.author?.name}</span>
+                  <span className="text-xs text-sadak-muted ml-1.5">{bestSugg.time_ago}</span>
+                </div>
+              </div>
+              <p className="text-sm text-sadak-ink" style={{ whiteSpace: 'pre-line' }}>{bestSugg.text}</p>
+              {/* Owner can remove best */}
+              {post.is_mine && (
+                <button
+                  onClick={handleRemoveBest}
+                  className="text-xs text-sadak-brand font-semibold hover:underline mt-1"
+                >
+                  {t('removeBest')}
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Empty state */}
+          {visibleCount === 0 && (
+            <p className="text-sm text-sadak-muted text-center py-6">{t('noSuggestionsYet')}</p>
+          )}
+
+          {/* Suggestion list */}
+          <div className="flex flex-col gap-3">
+            {listSuggestions.map(sugg => (
+              <SuggestionRow
+                key={sugg.id}
+                sugg={sugg}
+                post={post}
+                user={user}
+                t={t}
+                onHelpful={() => handleHelpful(sugg)}
+                onDeleteSugg={() => handleDeleteSuggestion(sugg)}
+                onFlag={() => { setFlagTarget({ type: 'suggestion', id: sugg.id }); setFlagOpen(true) }}
+                onMarkBest={() => handleSetBest(sugg.id)}
+                votingIds={votingIds}
+                bestingIds={bestingIds}
+              />
+            ))}
+          </div>
+
+          {/* Kindness note */}
+          <div className="text-xs text-sadak-muted bg-sadak-tint border border-sadak-border rounded-xl px-4 py-3">
+            {t('kindnessNote')}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Fixed reply box ── */}
+      <div
+        className="fixed bottom-0 left-0 right-0 z-40 bg-sadak-card border-t border-sadak-border px-4 pt-3"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      >
+        {!user ? (
+          <button
+            onClick={() => navigate('/login')}
+            className="w-full min-h-[48px] bg-sadak-tint border border-sadak-border text-sadak-brand font-semibold text-sm rounded-xl mb-3 hover:bg-sadak-brand hover:text-white transition-colors"
+          >
+            {t('logInToSuggest')}
+          </button>
+        ) : (
+          <div className="flex items-end gap-2 pb-3">
+            <textarea
+              value={replyText}
+              onChange={e => setReplyText(e.target.value.slice(0, 500))}
+              maxLength={500}
+              rows={2}
+              placeholder={t('writeSuggestion')}
+              className="flex-1 border border-sadak-border rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 focus:border-sadak-brand bg-sadak-bg text-sadak-ink placeholder:text-sadak-muted transition-all"
+            />
+            <button
+              onClick={handleSendSuggestion}
+              disabled={!replyText.trim() || sendingReply}
+              aria-label="Send"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-sadak-brand text-white rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 shrink-0"
+            >
+              {sendingReply ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ── Suggestion row ────────────────────────────────────────────────────────────
+function SuggestionRow({ sugg, post, user, t, onHelpful, onDeleteSugg, onFlag, onMarkBest, votingIds, bestingIds }) {
+  const isVoting = !!votingIds[sugg.id]
+  const isBesting = !!bestingIds[sugg.id]
+
+  const canMarkBest = post.is_mine && !sugg.is_mine && !sugg.is_hidden && sugg.id !== post.best_suggestion_id
+
+  return (
+    <div className={['border border-sadak-border rounded-xl p-4 space-y-2 bg-sadak-card', sugg.is_hidden ? 'opacity-60' : ''].join(' ')}>
+      {/* Author row */}
+      <div className="flex items-center gap-2">
+        <Avatar text={sugg.author?.avatar_initials || sugg.author?.name} size={8} />
+        <div className="min-w-0 flex-1">
+          <span className="text-xs font-semibold text-sadak-ink">{sugg.author?.name}</span>
+          <span className="text-xs text-sadak-muted ml-1.5">{sugg.time_ago}</span>
+        </div>
+        {user && (
+          <DotsMenu>
+            {(close) => (
+              <>
+                {!sugg.is_mine && (
+                  <MenuItem onClick={() => { close(); onFlag() }}>
+                    {t('flag_menu_item')}
+                  </MenuItem>
+                )}
+                {sugg.is_mine && (
+                  <MenuItem destructive onClick={() => { close(); onDeleteSugg() }}>
+                    {t('deleteSuggestion')}
+                  </MenuItem>
+                )}
+              </>
+            )}
+          </DotsMenu>
+        )}
+      </div>
+
+      {/* Hidden label */}
+      {sugg.is_hidden && (
+        <p className="text-xs text-red-500 font-medium">{t('hiddenByModerator')}</p>
+      )}
+
+      {/* Text */}
+      <p className={['text-sm text-sadak-ink', sugg.is_hidden ? 'text-sadak-muted' : ''].join(' ')} style={{ whiteSpace: 'pre-line' }}>
+        {sugg.text}
+      </p>
+
+      {/* Action row */}
+      <div className="flex items-center gap-2 flex-wrap pt-1">
+        {/* Helpful button */}
+        <button
+          onClick={() => !sugg.is_mine && onHelpful()}
+          disabled={sugg.is_mine || isVoting}
+          className={[
+            'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all min-h-[36px]',
+            sugg.i_voted
+              ? 'bg-sadak-tint text-sadak-brand border-sadak-brand'
+              : 'border-sadak-border text-sadak-muted hover:border-sadak-brand hover:text-sadak-brand hover:bg-sadak-tint',
+            (sugg.is_mine || isVoting) ? 'opacity-50 cursor-default' : '',
+          ].join(' ')}
+        >
+          <ThumbsUp size={12} />
+          {t('suggestionHelpful')} · {sugg.helpful_count}
+        </button>
+
+        {/* Mark as best */}
+        {canMarkBest && (
+          <button
+            onClick={onMarkBest}
+            disabled={isBesting}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-sadak-border text-sadak-muted hover:border-sadak-brand hover:text-sadak-brand hover:bg-sadak-tint transition-all min-h-[36px] disabled:opacity-50"
+          >
+            <Award size={12} />
+            {t('markAsBest')}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

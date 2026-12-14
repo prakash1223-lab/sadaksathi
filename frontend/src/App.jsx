@@ -19,6 +19,8 @@ import { useAuth } from './context/AuthContext'
 import { ReportWizardProvider } from './contexts/ReportWizardContext'
 import { Step1Photo, Step2Details, Step3Location, Step4Placeholder, Step4Review } from './pages/report-v2'
 import Explore from './pages/Explore'
+import ExploreNew from './pages/ExploreNew'
+import PostDetail from './pages/PostDetail'
 
 // ── Global toast ─────────────────────────────────────────────────────────────
 // Receives 'global-toast' events fired by the axios interceptor in client.js.
@@ -100,6 +102,7 @@ export default function App() {
         <Route path="/"            element={<Landing />} />
         <Route path="/map"         element={<MapView />} />          {/* public — viewers don't need login */}
         <Route path="/reports/:id" element={<ReportDetail />} />
+        <Route path="/posts/:id"   element={<PostDetail />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/explore"     element={<Explore />} />
 
@@ -134,6 +137,7 @@ export default function App() {
         <Route path="/report/v2/review" element={<Navigate to="/report/new/review" replace />} />
 
         {/* Protected */}
+        <Route path="/explore/new"  element={<ProtectedRoute><ExploreNew /></ProtectedRoute>} />
         <Route path="/report/legacy" element={<ProtectedRoute><ReportForm /></ProtectedRoute>} />
         <Route path="/profile"    element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/my-reports" element={<ProtectedRoute><MyReports /></ProtectedRoute>} />
