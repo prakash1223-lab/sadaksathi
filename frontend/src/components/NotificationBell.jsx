@@ -61,7 +61,7 @@ function NotifIcon({ type, isRead }) {
     return (
       <div
         className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-        style={{ background: 'var(--color-status-progress-bg, #FEF9C3)', color: 'var(--color-status-progress, #A16207)' }}
+        style={{ background: 'var(--color-status-progress-bg, #FFF1CC)', color: 'var(--color-status-progress-text, #7A5200)' }}
       >
         <Clock size={16} />
       </div>

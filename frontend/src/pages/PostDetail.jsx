@@ -765,7 +765,11 @@ export default function PostDetail() {
                 <span className="flex items-center gap-1.5 text-xs text-sadak-muted min-w-0">
                   <CornerDownRight size={13} className="text-sadak-brand shrink-0" />
                   <span className="truncate">
-                    {t('replyingTo').replace('{name}', '')}<strong className="text-sadak-ink">{replyingTo.name}</strong>
+                    {(() => {
+                      const tpl = t('replyingTo')
+                      const [before, after] = tpl.split('{name}')
+                      return <>{before}<strong className="text-sadak-ink">{replyingTo.name}</strong>{after}</>
+                    })()}
                   </span>
                 </span>
                 <button
