@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
   ChevronLeft, MoreVertical, CheckCircle, X, ChevronRight,
-  ThumbsUp, Send, AlertTriangle, Award, Loader2,
+  ThumbsUp, Send, AlertTriangle, Award, Loader2, CornerDownRight,
 } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import FlagSheet from '../components/FlagSheet'
@@ -12,6 +12,7 @@ import {
   setPostSolved,
 } from '../api/posts'
 import { getPhotoUrl } from '../utils/photo'
+import { timeAgo } from '../utils/time'
 import { showGlobalToast } from '../utils/toast'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
@@ -178,6 +179,9 @@ export default function PostDetail() {
   // Reply box
   const [replyText,      setReplyText]      = useState('')
   const [sendingReply,   setSendingReply]   = useState(false)
+  // replyingTo: { id, name } when replying to a suggestion, null for a new suggestion
+  const [replyingTo,     setReplyingTo]     = useState(null)
+  const textareaRef = useRef(null)
 
   // Suggestion submitting trackers (by id)
   const [votingIds,      setVotingIds]      = useState({})
@@ -329,22 +333,39 @@ export default function PostDetail() {
     }
   }
 
-  // ── Send suggestion ───────────────────────────────────────────────────────
+  // ── Send suggestion / reply ───────────────────────────────────────────────
   const handleSendSuggestion = async () => {
     if (!replyText.trim() || sendingReply) return
     setSendingReply(true)
     try {
-      const res = await addSuggestion(id, { text: replyText.trim() })
-      setSuggestions(prev => [res.data, ...prev])
-      setPost(p => ({ ...p, suggestion_count: (p.suggestion_count || 0) + 1 }))
-      setReplyText('')
+      const body = replyingTo
+        ? { text: replyText.trim(), parent_id: replyingTo.id }
+        : { text: replyText.trim() }
+      const res = await addSuggestion(id, body)
+      if (replyingTo) {
+        // Reply: reload suggestions to get updated reply lists; do NOT touch suggestion_count
+        setReplyText('')
+        setReplyingTo(null)
+        await loadSuggestions(sort)
+      } else {
+        // Top-level suggestion
+        setSuggestions(prev => [res.data, ...prev])
+        setPost(p => ({ ...p, suggestion_count: (p.suggestion_count || 0) + 1 }))
+        setReplyText('')
+      }
     } catch (err) {
       const status = err.response?.status
       if (status === 400) {
         showGlobalToast(err.response?.data?.detail || err.response?.data?.message || t('couldNotSend'), 'error')
       } else if (status === 404) {
-        showGlobalToast(t('postGone'), 'error')
-        navigate('/explore')
+        if (replyingTo) {
+          // Parent suggestion gone or hidden
+          showGlobalToast(t('couldNotSend'), 'error')
+          setReplyingTo(null)
+        } else {
+          showGlobalToast(t('postGone'), 'error')
+          navigate('/explore')
+        }
       } else {
         showGlobalToast(t('couldNotSend'), 'error')
       }
@@ -469,7 +490,9 @@ export default function PostDetail() {
       {/* ── Scrollable content ── */}
       <div
         className="max-w-2xl mx-auto px-4 py-5 space-y-4"
-        style={{ paddingBottom: 'calc(170px + env(safe-area-inset-bottom, 0px))' }}
+        style={{ paddingBottom: replyingTo
+          ? 'calc(220px + env(safe-area-inset-bottom, 0px))'
+          : 'calc(170px + env(safe-area-inset-bottom, 0px))' }}
       >
 
         {/* Post card */}
@@ -643,6 +666,28 @@ export default function PostDetail() {
               onRemoveBest={post.is_mine ? handleRemoveBest : null}
               votingIds={votingIds}
               bestingIds={bestingIds}
+              replyingTo={replyingTo}
+              onReply={(sugg) => {
+                if (!user) { navigate('/login'); return }
+                if (replyingTo?.id === sugg.id) {
+                  setReplyingTo(null)
+                } else {
+                  setReplyingTo({ id: sugg.id, name: sugg.author?.name || '' })
+                  setTimeout(() => textareaRef.current?.focus(), 50)
+                }
+              }}
+              onDeleteReply={async (reply) => {
+                if (!window.confirm(t('deleteReply') + '?')) return
+                try {
+                  await deleteSuggestion(reply.id)
+                  await loadSuggestions(sort)
+                } catch {
+                  showGlobalToast(t('couldNotSend'), 'error')
+                }
+              }}
+              onFlagReply={(reply) => { setFlagTarget({ type: 'suggestion', id: reply.id }); setFlagOpen(true) }}
+              navigate={navigate}
+              lang={lang}
             />
           )}
 
@@ -666,6 +711,28 @@ export default function PostDetail() {
                 onMarkBest={() => handleSetBest(sugg.id)}
                 votingIds={votingIds}
                 bestingIds={bestingIds}
+                replyingTo={replyingTo}
+                onReply={(s) => {
+                  if (!user) { navigate('/login'); return }
+                  if (replyingTo?.id === s.id) {
+                    setReplyingTo(null)
+                  } else {
+                    setReplyingTo({ id: s.id, name: s.author?.name || '' })
+                    setTimeout(() => textareaRef.current?.focus(), 50)
+                  }
+                }}
+                onDeleteReply={async (reply) => {
+                  if (!window.confirm(t('deleteReply') + '?')) return
+                  try {
+                    await deleteSuggestion(reply.id)
+                    await loadSuggestions(sort)
+                  } catch {
+                    showGlobalToast(t('couldNotSend'), 'error')
+                  }
+                }}
+                onFlagReply={(reply) => { setFlagTarget({ type: 'suggestion', id: reply.id }); setFlagOpen(true) }}
+                navigate={navigate}
+                lang={lang}
               />
             ))}
           </div>
@@ -691,26 +758,51 @@ export default function PostDetail() {
             {t('logInToSuggest')}
           </button>
         ) : (
-          <div className="flex items-end gap-2 pb-3">
-            <div className="flex-1 flex flex-col">
-              <textarea
-                value={replyText}
-                onChange={e => setReplyText(e.target.value.slice(0, 500))}
-                maxLength={500}
-                rows={2}
-                placeholder={t('writeSuggestion')}
-                className="w-full border border-sadak-border rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 focus:border-sadak-brand bg-sadak-bg text-sadak-ink placeholder:text-sadak-muted transition-all"
-              />
-              <p className="text-xs text-sadak-muted text-right mt-0.5">{replyText.length} / 500</p>
+          <div className="flex flex-col pb-3 gap-1">
+            {/* Reply strip — shown only when in reply mode */}
+            {replyingTo && (
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className="flex items-center gap-1.5 text-xs text-sadak-muted min-w-0">
+                  <CornerDownRight size={13} className="text-sadak-brand shrink-0" />
+                  <span className="truncate">
+                    {t('replyingTo').replace('{name}', '')}<strong className="text-sadak-ink">{replyingTo.name}</strong>
+                  </span>
+                </span>
+                <button
+                  onClick={() => setReplyingTo(null)}
+                  aria-label={t('cancelReply')}
+                  className="flex items-center gap-1 text-xs font-semibold text-sadak-brand min-h-[44px] px-2 shrink-0"
+                >
+                  <X size={14} />
+                  {t('cancelReply')}
+                </button>
+              </div>
+            )}
+            <div className="flex items-end gap-2">
+              <div className="flex-1 flex flex-col">
+                <textarea
+                  ref={textareaRef}
+                  value={replyText}
+                  onChange={e => setReplyText(e.target.value.slice(0, 500))}
+                  maxLength={500}
+                  rows={2}
+                  placeholder={replyingTo ? t('writeReply') : t('writeSuggestion')}
+                  className={[
+                    'w-full border rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 bg-sadak-bg text-sadak-ink placeholder:text-sadak-muted transition-all',
+                    replyingTo ? 'border-sadak-brand' : 'border-sadak-border focus:border-sadak-brand',
+                  ].join(' ')}
+                />
+                <p className="text-xs text-sadak-muted text-right mt-0.5">{replyText.length} / 500</p>
+              </div>
+              <button
+                onClick={handleSendSuggestion}
+                disabled={!replyText.trim() || sendingReply}
+                aria-label="Send"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-sadak-brand text-white rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 shrink-0 self-start"
+              >
+                {sendingReply ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+              </button>
             </div>
-            <button
-              onClick={handleSendSuggestion}
-              disabled={!replyText.trim() || sendingReply}
-              aria-label="Send"
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-sadak-brand text-white rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 shrink-0 self-start"
-            >
-              {sendingReply ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
-            </button>
           </div>
         )}
         </div>
@@ -720,17 +812,33 @@ export default function PostDetail() {
 }
 
 // ── Suggestion row ────────────────────────────────────────────────────────────
-function SuggestionRow({ sugg, post, user, t, isBest = false, onHelpful, onDeleteSugg, onFlag, onMarkBest, onRemoveBest, votingIds, bestingIds }) {
+function SuggestionRow({
+  sugg, post, user, t, isBest = false,
+  onHelpful, onDeleteSugg, onFlag, onMarkBest, onRemoveBest,
+  votingIds, bestingIds,
+  replyingTo, onReply, onDeleteReply, onFlagReply,
+  navigate, lang,
+}) {
   const isVoting = !!votingIds[sugg.id]
   const isBesting = !!bestingIds[sugg.id]
+  const isReplyingToThis = replyingTo?.id === sugg.id
+
+  // Local expand state: show all replies for this suggestion
+  const [expanded, setExpanded] = useState(false)
 
   const canMarkBest = !isBest && post.is_mine && !sugg.is_mine && !sugg.is_hidden && sugg.id !== post.best_suggestion_id
 
+  // replies is flat array: { id, parent_id, text, author_name, is_mine, is_hidden, created_at }
+  const replies = sugg.replies || []
+  const shownReplies = expanded ? replies : replies.slice(0, 2)
+  const hiddenCount = replies.length - 2
+
   return (
     <div className={[
-      'border rounded-xl p-4 space-y-2',
+      'border rounded-xl p-4 space-y-2 transition-all',
       isBest ? 'bg-sadak-tint border-sadak-brand' : 'bg-sadak-card border-sadak-border',
       sugg.is_hidden ? 'opacity-60' : '',
+      isReplyingToThis ? 'outline outline-2 outline-sadak-brand outline-offset-[6px] rounded-xl' : '',
     ].join(' ')}>
       {/* Best label */}
       {isBest && (
@@ -795,6 +903,22 @@ function SuggestionRow({ sugg, post, user, t, isBest = false, onHelpful, onDelet
           {t('suggestionHelpful')} · {sugg.helpful_count}
         </button>
 
+        {/* Reply button — not shown on hidden suggestions */}
+        {!sugg.is_hidden && (
+          <button
+            onClick={() => onReply(sugg)}
+            className={[
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all min-h-[36px]',
+              isReplyingToThis
+                ? 'bg-sadak-tint text-sadak-brand border-sadak-brand'
+                : 'border-sadak-border text-sadak-muted hover:border-sadak-brand hover:text-sadak-brand hover:bg-sadak-tint',
+            ].join(' ')}
+          >
+            <CornerDownRight size={12} />
+            {t('replyButton')}
+          </button>
+        )}
+
         {/* Mark as best */}
         {canMarkBest && (
           <button
@@ -817,6 +941,64 @@ function SuggestionRow({ sugg, post, user, t, isBest = false, onHelpful, onDelet
           </button>
         )}
       </div>
+
+      {/* ── Replies block ── */}
+      {replies.length > 0 && (
+        <div className="ml-[46px] border-l-2 border-sadak-tint-2 pl-3 mt-2 space-y-3">
+          {shownReplies.map(reply => (
+            <div
+              key={reply.id}
+              className={['space-y-1', reply.is_hidden ? 'opacity-60' : ''].join(' ')}
+            >
+              <div className="flex items-center gap-2">
+                {/* Small avatar 28px */}
+                <div
+                  className="rounded-full flex items-center justify-center shrink-0 font-bold overflow-hidden"
+                  style={{ width: 28, height: 28, background: AVATAR_BG, color: AVATAR_FG, fontSize: 9 }}
+                >
+                  {initials(reply.author_name)}
+                </div>
+                <span className="text-xs font-semibold text-sadak-ink leading-tight">{reply.author_name}</span>
+                <span className="text-xs text-sadak-muted">· {timeAgo(reply.created_at, lang)}</span>
+                <div className="ml-auto">
+                  {user && (
+                    <DotsMenu>
+                      {(close) => (
+                        reply.is_mine ? (
+                          <MenuItem destructive onClick={() => { close(); onDeleteReply(reply) }}>
+                            {t('deleteReply')}
+                          </MenuItem>
+                        ) : (
+                          <MenuItem onClick={() => { close(); onFlagReply(reply) }}>
+                            {t('flag_menu_item')}
+                          </MenuItem>
+                        )
+                      )}
+                    </DotsMenu>
+                  )}
+                </div>
+              </div>
+              {reply.is_hidden && (
+                <p className="text-xs font-medium ml-9" style={{ color: 'var(--color-status-open)' }}>{t('hidden_comment_label')}</p>
+              )}
+              <p className={['text-sm ml-9', reply.is_hidden ? 'text-sadak-muted' : 'text-sadak-ink'].join(' ')} style={{ whiteSpace: 'pre-line' }}>
+                {reply.text}
+              </p>
+            </div>
+          ))}
+
+          {/* Show more replies */}
+          {!expanded && hiddenCount > 0 && (
+            <button
+              onClick={() => setExpanded(true)}
+              className="flex items-center gap-1.5 text-xs font-semibold text-sadak-brand min-h-[36px]"
+            >
+              <CornerDownRight size={12} />
+              {t('showMoreReplies').replace('{n}', hiddenCount)}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

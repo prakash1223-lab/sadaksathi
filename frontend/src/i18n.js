@@ -313,6 +313,14 @@ export const STRINGS = {
   logInToSuggest:         { en: 'Log in to write a suggestion',           ne: 'सुझाव लेख्न लगइन गर्नुस्' },
   couldNotSend:           { en: 'Could not send. Please try again.',      ne: 'पठाउन सकिएन। फेरि प्रयास गर्नुस्।' },
   postGone:               { en: 'This post is no longer available.',      ne: 'यो पोस्ट अब उपलब्ध छैन।' },
+  replyButton:            { en: 'Reply',                                  ne: 'जवाफ दिनुहोस्' },
+  replyingTo:             { en: 'Replying to {name}',                     ne: '{name} लाई जवाफ' },
+  writeReply:             { en: 'Write a reply',                          ne: 'जवाफ लेख्नुहोस्' },
+  cancelReply:            { en: 'Cancel',                                 ne: 'रद्द गर्नुहोस्' },
+  showMoreReplies:        { en: 'Show {n} more replies',                  ne: 'थप {n} जवाफ हेर्नुहोस्' },
+  deleteReply:            { en: 'Delete reply',                           ne: 'जवाफ मेटाउनुहोस्' },
+  notifReplied:           { en: '{name} replied to your suggestion',      ne: '{name} ले तपाईंको सुझावमा जवाफ दियो' },
+  notifSuggested:         { en: '{name} suggested a fix on your post',    ne: '{name} ले तपाईंको पोस्टमा सुझाव दियो' },
 
   // ── Brand tagline ──────────────────────────────────────────────────────────
   taglineBrand:           { en: 'Our tole, our voice',                   ne: 'हाम्रो टोल, हाम्रो आवाज' },

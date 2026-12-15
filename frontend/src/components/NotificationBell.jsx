@@ -4,6 +4,9 @@
  */
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import {
+  Bell, CheckCircle, Clock, ThumbsUp, MessageSquare, CornerDownRight,
+} from 'lucide-react'
 import { getUnreadCount, getNotifications, markRead, markAllRead } from '../api/notifications'
 import { timeAgo } from '../utils/time'
 import { t } from '../i18n'
@@ -24,6 +27,80 @@ function Toast({ msg, onClose }) {
       <button onClick={onClose} className="ml-auto text-sadak-muted hover:text-sadak-text text-xs">✕</button>
     </div>
   )
+}
+
+// ── Type icon ─────────────────────────────────────────────────────────────────
+function NotifIcon({ type, isRead }) {
+  const baseBg = isRead ? 'bg-sadak-tint' : 'bg-sadak-tint-2'
+
+  if (type === 'suggestion_reply') {
+    return (
+      <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${baseBg} text-sadak-brand`}>
+        <CornerDownRight size={16} />
+      </div>
+    )
+  }
+  if (type === 'post_suggestion') {
+    return (
+      <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${baseBg} text-sadak-brand`}>
+        <MessageSquare size={16} />
+      </div>
+    )
+  }
+  if (type === 'status_fixed') {
+    return (
+      <div
+        className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+        style={{ background: 'var(--color-status-fixed-bg)', color: 'var(--color-status-fixed)' }}
+      >
+        <CheckCircle size={16} />
+      </div>
+    )
+  }
+  if (type === 'status_in_progress') {
+    return (
+      <div
+        className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+        style={{ background: 'var(--color-status-progress-bg, #FEF9C3)', color: 'var(--color-status-progress, #A16207)' }}
+      >
+        <Clock size={16} />
+      </div>
+    )
+  }
+  if (type === 'upvote_milestone') {
+    return (
+      <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${baseBg} text-sadak-brand`}>
+        <ThumbsUp size={16} />
+      </div>
+    )
+  }
+  // fallback
+  return (
+    <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${baseBg} text-sadak-brand`}>
+      <Bell size={16} />
+    </div>
+  )
+}
+
+// ── Build localised message for server-generated strings ─────────────────────
+function localiseMessage(n, lang) {
+  if (lang !== 'ne') return n.message
+
+  if (n.type === 'suggestion_reply') {
+    const suffix = ' replied to your suggestion'
+    const idx = n.message.indexOf(suffix)
+    if (idx === -1) return n.message
+    const name = n.message.slice(0, idx)
+    return t('notifReplied', lang).replace('{name}', name)
+  }
+  if (n.type === 'post_suggestion') {
+    const suffix = ' suggested a fix on your post'
+    const idx = n.message.indexOf(suffix)
+    if (idx === -1) return n.message
+    const name = n.message.slice(0, idx)
+    return t('notifSuggested', lang).replace('{name}', name)
+  }
+  return n.message
 }
 
 /**
@@ -49,7 +126,7 @@ export default function NotificationBell({ lang = 'en' }) {
       setPrevUnread(count)
       setUnread(count)
     } catch {}
-  }, [prevUnread])
+  }, [prevUnread, lang])
 
   // Poll every 30 seconds
   useEffect(() => {
@@ -90,7 +167,36 @@ export default function NotificationBell({ lang = 'en' }) {
       setUnread(c => Math.max(0, c - 1))
     }
     setOpen(false)
-    if (n.report_id) navigate(`/reports/${n.report_id}`)
+    if (n.report_id) {
+      navigate(`/reports/${n.report_id}`)
+    } else if (n.post_id) {
+      navigate(`/posts/${n.post_id}`)
+    }
+  }
+
+  // ── Shared row content (icon + text) ──────────────────────────────────────
+  const RowInner = ({ n }) => {
+    const subtitle = n.post_id && !n.report_id
+      ? (n.post_excerpt ? `\u201C${n.post_excerpt}\u201D` : null)
+      : (n.report_title || null)
+
+    return (
+      <div className="flex items-start gap-3">
+        <NotifIcon type={n.type} isRead={n.is_read} />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-sadak-text leading-snug">
+            {localiseMessage(n, lang)}
+          </p>
+          {subtitle && (
+            <p className="text-xs text-sadak-muted mt-0.5 line-clamp-2 leading-snug">{subtitle}</p>
+          )}
+          <p className="text-xs text-sadak-muted mt-0.5">{timeAgo(n.created_at, lang)}</p>
+        </div>
+        {!n.is_read && (
+          <span className="w-2 h-2 rounded-full bg-sadak-brand mt-1.5 shrink-0" />
+        )}
+      </div>
+    )
   }
 
   return (
@@ -132,52 +238,62 @@ export default function NotificationBell({ lang = 'en' }) {
               )}
             </div>
 
-            {/* List — max-h-72 so it fits on small phone screens */}
-            <div className="max-h-72 overflow-y-auto divide-y divide-sadak-border">
+            {/* List — max-h-[26rem] so it fits phone screens */}
+            <div className="max-h-[26rem] overflow-y-auto divide-y divide-sadak-border">
               {notifs.length === 0 ? (
                 <div className="text-center py-8 text-sadak-muted text-sm">
                   {t('noNotifications', lang)}
                 </div>
               ) : (
-                notifs.map(n =>
-                  n.report_id ? (
-                    <Link
-                      key={n.id}
-                      to={`/reports/${n.report_id}`}
-                      onClick={() => handleClickNotif(n)}
-                      className={`block w-full text-left px-4 py-3 hover:bg-sadak-tint transition-colors ${!n.is_read ? 'bg-sadak-tint' : 'bg-sadak-card'}`}
-                    >
-                      <div className="flex items-start gap-2">
-                        {!n.is_read && <span className="w-2 h-2 rounded-full bg-sadak-brand mt-1.5 shrink-0" />}
-                        <div className={!n.is_read ? '' : 'ml-4'}>
-                          <p className="text-sm text-sadak-text leading-snug">{n.message}</p>
-                          {n.report_title && (
-                            <p className="text-xs text-sadak-muted mt-0.5 truncate">{n.report_title}</p>
-                          )}
-                          <p className="text-xs text-sadak-muted mt-0.5">{timeAgo(n.created_at)}</p>
-                        </div>
-                      </div>
-                    </Link>
-                  ) : (
+                notifs.map(n => {
+                  const isPostNotif = n.post_id && !n.report_id
+                  const rowClass = `block w-full text-left px-4 py-3 hover:bg-sadak-tint transition-colors ${!n.is_read ? 'bg-sadak-tint' : 'bg-sadak-card'}`
+
+                  if (isPostNotif) {
+                    return (
+                      <Link
+                        key={n.id}
+                        to={`/posts/${n.post_id}`}
+                        onClick={() => handleClickNotif(n)}
+                        className={rowClass}
+                      >
+                        <RowInner n={n} />
+                      </Link>
+                    )
+                  }
+                  if (n.report_id) {
+                    return (
+                      <Link
+                        key={n.id}
+                        to={`/reports/${n.report_id}`}
+                        onClick={() => handleClickNotif(n)}
+                        className={rowClass}
+                      >
+                        <RowInner n={n} />
+                      </Link>
+                    )
+                  }
+                  // No destination (older types without report_id or post_id)
+                  return (
                     <button
                       key={n.id}
                       onClick={() => handleClickNotif(n)}
-                      className={`w-full text-left px-4 py-3 hover:bg-sadak-tint transition-colors ${!n.is_read ? 'bg-sadak-tint' : 'bg-sadak-card'}`}
+                      className={rowClass}
                     >
-                      <div className="flex items-start gap-2">
-                        {!n.is_read && <span className="w-2 h-2 rounded-full bg-sadak-brand mt-1.5 shrink-0" />}
-                        <div className={!n.is_read ? '' : 'ml-4'}>
-                          <p className="text-sm text-sadak-text leading-snug">{n.message}</p>
-                          {n.report_title && (
-                            <p className="text-xs text-sadak-muted mt-0.5 truncate">{n.report_title}</p>
-                          )}
-                          <p className="text-xs text-sadak-muted mt-0.5">{timeAgo(n.created_at)}</p>
-                        </div>
-                      </div>
+                      <RowInner n={n} />
                     </button>
                   )
-                )
+                })
               )}
+            </div>
+
+            {/* Footer hint */}
+            <div className="px-4 py-2 border-t border-sadak-border">
+              <p className="text-xs text-sadak-muted text-center">
+                {lang === 'ne'
+                  ? 'पोस्ट वा रिपोर्ट खोल्न सूचनामा थिच्नुस्।'
+                  : 'Tap a notification to open the post or report.'}
+              </p>
             </div>
           </div>
         )}

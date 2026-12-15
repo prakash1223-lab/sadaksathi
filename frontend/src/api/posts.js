@@ -15,6 +15,7 @@ export const deletePost = (id) =>
 export const getSuggestions = (id, params = {}) =>
   api.get(`/posts/${id}/suggestions`, { params })
 
+// body may include { text, parent_id } — parent_id creates a reply to that suggestion
 export const addSuggestion = (id, body) =>
   api.post(`/posts/${id}/suggestions`, body)
 
