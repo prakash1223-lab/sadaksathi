@@ -135,8 +135,8 @@ export default function ReportTabs({ stats, lang }) {
       key: 'upvoted',
       label: t('Most upvoted', 'सबैभन्दा upvoted'),
       subtitle: t(
-        'Open reports with the most upvotes: the roads neighbours want fixed first.',
-        'सबैभन्दा बढी upvote पाएका खुला रिपोर्टहरू।'
+        'Open reports with the most upvotes: the problems neighbours want fixed first.',
+        'सबैभन्दा बढी upvote पाएका खुला रिपोर्टहरू: छिमेकीहरूले पहिले ठिक गर्न चाहेका समस्याहरू।'
       ),
       data: stats?.most_upvoted_open ?? [],
       mode: 'upvoted',

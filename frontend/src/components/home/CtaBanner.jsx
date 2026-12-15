@@ -21,7 +21,7 @@ export default function CtaBanner({ lang }) {
       <div className="max-w-6xl mx-auto px-4 relative z-10">
         <div className="max-w-xl">
           <h2 className="text-3xl sm:text-4xl font-extrabold mb-3 font-['Plus_Jakarta_Sans']" style={{ color: '#D4D4D4' }}>
-            {t("Seen a broken road today?", "आज बिग्रिएको सडक देख्नुभयो?")}
+            {t("Seen a problem in your tole today?", "आज आफ्नो टोलमा समस्या देख्नुभयो?")}
           </h2>
           <p className="font-['Mukta'] text-lg mb-6" style={{ color: '#D4D4D4' }}>
             एउटा फोटो, एउटा रिपोर्ट। सानो कदम, ठूलो परिवर्तन।

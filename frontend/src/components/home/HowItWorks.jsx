@@ -53,7 +53,7 @@ export default function HowItWorks({ lang }) {
           {t('HOW IT WORKS', 'यसरी काम गर्छ')}
         </p>
         <h2 className="text-2xl sm:text-3xl font-bold text-[#111111] text-center mb-2 font-['Plus_Jakarta_Sans']">
-          {t('From pothole to fixed, and you see every step', 'खाल्डोबाट समाधानसम्म, हर कदम तपाईंसँगै')}
+          {t('From problem to fixed, and you see every step', 'समस्याबाट समाधानसम्म, हर कदम तपाईंसँगै')}
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mt-6 md:mt-10">
           {steps.map(({ n, icon: Icon, title, body, dark }) => (

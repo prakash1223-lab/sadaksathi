@@ -151,7 +151,7 @@ export default function BeforeAfter({ stats, lang }) {
               to="/map"
               className="inline-flex items-center gap-1 text-sm font-semibold text-[#C2410C] hover:text-[#111111] transition-colors"
             >
-              {t('See all fixed roads', 'सबै ठिक भएका सडकहरू हेर्नुहोस्')} →
+              {t('See all fixed problems', 'सबै ठिक भएका समस्या हेर्नुहोस्')} →
             </Link>
           </div>
 

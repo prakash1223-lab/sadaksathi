@@ -84,7 +84,7 @@ export default function StatsStrip({ stats, loading, error, onRetry, lang }) {
               ) : (
                 <>
                   <StatItem icon={FileText}    value={stats?.total_reports ?? 0}  label={t('Reports submitted', 'रिपोर्टहरू')} />
-                  <StatItem icon={CheckCircle} value={stats?.fixed_reports ?? 0}  label={t('Roads fixed', 'सडक ठिक')} />
+                  <StatItem icon={CheckCircle} value={stats?.fixed_reports ?? 0}  label={t('Problems fixed', 'समस्या ठिक')} />
                   <StatItem icon={Users}       value={stats?.active_citizens ?? 0} label={t('Active citizens', 'सक्रिय नागरिक')} />
                   <StatItem icon={Clock}       value={avgDays}                     label={t('Avg time to fix', 'औसत समय')} />
                 </>

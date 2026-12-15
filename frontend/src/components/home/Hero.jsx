@@ -122,7 +122,7 @@ export default function Hero({ stats, lang }) {
 
           {/* Nepali subtitle */}
           <p className="font-['Mukta'] text-base text-[#4B5563] mb-3">
-            सडकको समस्या रिपोर्ट गर्नुहोस्, समाधान हेर्नुहोस्।
+            टोलका समस्या रिपोर्ट गर्नुहोस्, छिमेकीसँग छलफल गर्नुहोस्, समाधान हेर्नुहोस्।
           </p>
 
           {/* Brand tagline */}
@@ -132,7 +132,10 @@ export default function Hero({ stats, lang }) {
 
           {/* Description */}
           <p className="text-[#4B5563] text-sm leading-relaxed mb-7 max-w-md">
-            Snap a photo of a pothole or broken road. AI identifies the damage, GPS pins the spot, and you follow it until it&apos;s fixed.
+            {t(lang,
+              "Report a problem in your tole with a photo, or ask your neighbours for advice. GPS pins the spot, and you follow it until it's fixed.",
+              'आफ्नो टोलको समस्याको फोटो खिचेर रिपोर्ट गर्नुहोस्, वा छिमेकीसँग सुझाव माग्नुहोस्। GPS ले स्थान देखाउँछ, र ठिक नभएसम्म तपाईं पछ्याउन सक्नुहुन्छ।'
+            )}
           </p>
 
           {/* Buttons */}
