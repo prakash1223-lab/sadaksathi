@@ -223,7 +223,7 @@ function formatCatType(report) {
 // ── Flag moderation panel ("Flags" tab) ───────────────────────────────────────
 function FlagsPanel({ onResolved }) {
   const [status, setStatus]   = useState('open')  // 'open' | 'done'
-  const [type, setType]       = useState('all')   // 'all' | 'report' | 'comment'
+  const [type, setType]       = useState('all')   // 'all' | 'report' | 'comment' | 'post' | 'suggestion'
   const [page, setPage]       = useState(1)
   const [items, setItems]     = useState([])
   const [total, setTotal]     = useState(0)
@@ -257,6 +257,10 @@ function FlagsPanel({ onResolved }) {
     if (
       action === 'hide' && item.target_type === 'report' &&
       !window.confirm('Hide this report from everyone except the owner and admins?')
+    ) return
+    if (
+      action === 'hide' && item.target_type === 'post' &&
+      !window.confirm('Hide this post from everyone except the owner and admins?')
     ) return
     const key = `${item.target_type}-${item.target_id}`
     setBusyKey(key)
@@ -311,6 +315,8 @@ function FlagsPanel({ onResolved }) {
             <option value="all">All types</option>
             <option value="report">Reports</option>
             <option value="comment">Comments</option>
+            <option value="post">Posts</option>
+            <option value="suggestion">Suggestions</option>
           </select>
         </div>
 
@@ -335,28 +341,46 @@ function FlagsPanel({ onResolved }) {
             {items.map(it => {
               const key      = `${it.target_type}-${it.target_id}`
               const isComment = it.target_type === 'comment'
+              const isReport  = it.target_type === 'report'
+              const isPost    = it.target_type === 'post'
+              const isSuggestion = it.target_type === 'suggestion'
               const content  = it.content || {}
               const busy      = busyKey === key
               const reasons   = [...(it.reasons || [])].sort((a, b) => b.count - a.count)
               const mainReason = reasons[0]
               const moreCount  = reasons.length - 1
+
+              // Parse photo_urls for posts (may be array, JSON string, null, or empty)
+              let postPhotoUrls = []
+              if (isPost && content.photo_urls) {
+                if (Array.isArray(content.photo_urls)) {
+                  postPhotoUrls = content.photo_urls
+                } else if (typeof content.photo_urls === 'string') {
+                  try { postPhotoUrls = JSON.parse(content.photo_urls) } catch { postPhotoUrls = [] }
+                  if (!Array.isArray(postPhotoUrls)) postPhotoUrls = []
+                }
+              }
+
               const reportId   = isComment ? content.report_id : it.target_id
-              const catLabel   = isComment ? '' : (CATEGORIES[content.category]?.labelEn || content.category || '')
+              const catLabel   = isReport ? (CATEGORIES[content.category]?.labelEn || content.category || '') : ''
               const area       = content.area_name || ''
+
+              // Type label for chip
+              const typeLabel = isComment ? 'Comment' : isReport ? 'Report' : isPost ? 'Post' : 'Suggestion'
 
               return (
                 <div key={key} className="px-4 py-3">
 
                   {/* Top row: chips */}
                   <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                    <Badge bg={C.tint2} text="#6B4F3A">{isComment ? 'Comment' : 'Report'}</Badge>
+                    <Badge bg={C.tint2} text="#6B4F3A">{typeLabel}</Badge>
                     {mainReason && (
                       <Badge bg={C.tint} text={C.ink}>
                         {REASON_LABEL[mainReason.reason] || mainReason.reason}
                       </Badge>
                     )}
                     {moreCount > 0 && <Badge bg={C.tint} text={C.ink}>+{moreCount} more</Badge>}
-                    {it.hidden_automatically && (
+                    {(isComment || isSuggestion) && it.hidden_automatically && (
                       <Badge bg="#FDE7E5" text="#B42318">Hidden automatically</Badge>
                     )}
                   </div>
@@ -376,7 +400,7 @@ function FlagsPanel({ onResolved }) {
                         on report #{content.report_id}
                       </p>
                     </div>
-                  ) : (
+                  ) : isReport ? (
                     <div className="flex gap-3 mb-2 items-start">
                       {content.photo_url && (
                         <div
@@ -402,6 +426,60 @@ function FlagsPanel({ onResolved }) {
                         </p>
                       </div>
                     </div>
+                  ) : isPost ? (
+                    <div className="mb-2">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-500 mb-1">
+                        {content.topic && (
+                          <span
+                            className="px-2 py-0.5 rounded-full font-semibold"
+                            style={{ background: C.tint2, color: '#6B4F3A' }}
+                          >{content.topic}</span>
+                        )}
+                        {area && <span>{area}</span>}
+                        <span className="text-gray-400">#{it.target_id}</span>
+                      </div>
+                      <p
+                        className="rounded-xl px-3 py-2 text-sm break-words"
+                        style={{ background: C.bg, border: `1px solid ${C.border}`, color: C.ink }}
+                      >
+                        {content.text || '(no text)'}
+                      </p>
+                      {postPhotoUrls.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {postPhotoUrls.map((url, i) => {
+                            const resolved = getPhotoUrl(url)
+                            if (!resolved) return null
+                            return (
+                              <div
+                                key={i}
+                                className="shrink-0 rounded-lg overflow-hidden bg-gray-100"
+                                style={{ width: 56, height: 56 }}
+                              >
+                                <img src={resolved} alt="" className="w-full h-full object-cover" />
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+                      <p className="text-xs text-gray-500 mt-1">
+                        By <span className="font-medium text-gray-700">{content.author_name || '(unknown)'}</span>
+                      </p>
+                    </div>
+                  ) : (
+                    /* suggestion */
+                    <div className="mb-2">
+                      <p
+                        className="rounded-xl px-3 py-2 text-sm break-words"
+                        style={{ background: C.bg, border: `1px solid ${C.border}`, color: C.ink }}
+                      >
+                        {content.text || '(no text)'}
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                        <MessageSquare size={12} />
+                        By <span className="font-medium text-gray-700">{content.author_name || '(unknown)'}</span>
+                        on post #{content.post_id}
+                      </p>
+                    </div>
                   )}
 
                   {/* Flag summary */}
@@ -425,8 +503,12 @@ function FlagsPanel({ onResolved }) {
                         {it.handled_at && <> · {timeAgo(it.handled_at)}</>}
                       </p>
                     )}
-                    {status === 'open' && !isComment && (
-                      <p>Reports are never hidden automatically. Only you can hide a report.</p>
+                    {status === 'open' && (isReport || isPost) && (
+                      <p>
+                        {isPost
+                          ? 'Posts are never hidden automatically. Only you can hide this.'
+                          : 'Reports are never hidden automatically. Only you can hide a report.'}
+                      </p>
                     )}
                   </div>
 
@@ -440,19 +522,33 @@ function FlagsPanel({ onResolved }) {
                           className="text-xs font-semibold px-4 rounded-xl transition-colors disabled:opacity-50 text-white min-h-[44px]"
                           style={{ background: C.brand }}
                         >{it.is_hidden ? 'Keep hidden' : 'Hide'}</button>
-                        <button
-                          onClick={() => resolve(it, it.is_hidden ? 'restore' : 'dismiss')}
-                          disabled={busy}
-                          className="text-xs font-semibold px-4 rounded-xl transition-colors disabled:opacity-50 min-h-[44px]"
-                          style={{ border: `1px solid ${C.border}`, color: C.ink, background: '#fff' }}
-                        >{it.is_hidden ? 'Restore' : 'Dismiss flag'}</button>
+                        {!it.is_hidden ? (
+                          <button
+                            onClick={() => resolve(it, 'dismiss')}
+                            disabled={busy}
+                            className="text-xs font-semibold px-4 rounded-xl transition-colors disabled:opacity-50 min-h-[44px]"
+                            style={{ border: `1px solid ${C.border}`, color: C.ink, background: '#fff' }}
+                          >Dismiss flag</button>
+                        ) : (
+                          <button
+                            onClick={() => resolve(it, 'restore')}
+                            disabled={busy}
+                            className="text-xs font-semibold px-4 rounded-xl transition-colors disabled:opacity-50 min-h-[44px]"
+                            style={{ border: `1px solid ${C.border}`, color: C.ink, background: '#fff' }}
+                          >Restore</button>
+                        )}
                       </>
                     )}
                     <Link
-                      to={`/reports/${reportId}`}
+                      to={
+                        isComment ? `/reports/${content.report_id}` :
+                        isReport  ? `/reports/${it.target_id}` :
+                        isPost    ? `/posts/${it.target_id}` :
+                        `/posts/${content.post_id}`
+                      }
                       className="inline-flex items-center justify-center text-xs font-semibold px-4 rounded-xl transition-colors min-h-[44px]"
                       style={{ background: C.tint, color: C.brand }}
-                    >View report</Link>
+                    >View</Link>
                   </div>
                 </div>
               )
