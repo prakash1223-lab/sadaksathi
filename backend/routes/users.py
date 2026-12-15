@@ -398,6 +398,33 @@ def delete_account(
             Suggestion.user_id == current_user.id
         ).all()
     ]
+
+    # Also delete replies to this user's top-level suggestions (replies authored by others)
+    top_level_own_ids = [
+        row[0] for row in db.query(Suggestion.id).filter(
+            Suggestion.user_id == current_user.id,
+            Suggestion.parent_id.is_(None),
+        ).all()
+    ]
+    if top_level_own_ids:
+        reply_ids_on_own = [
+            row[0] for row in db.query(Suggestion.id).filter(
+                Suggestion.parent_id.in_(top_level_own_ids),
+                Suggestion.user_id != current_user.id,
+            ).all()
+        ]
+        if reply_ids_on_own:
+            db.query(SuggestionVote).filter(
+                SuggestionVote.suggestion_id.in_(reply_ids_on_own)
+            ).delete(synchronize_session=False)
+            db.query(Flag).filter(
+                Flag.target_type == 'suggestion',
+                Flag.target_id.in_(reply_ids_on_own),
+            ).delete(synchronize_session=False)
+            db.query(Suggestion).filter(
+                Suggestion.id.in_(reply_ids_on_own)
+            ).delete(synchronize_session=False)
+
     if own_suggestion_ids:
         # Votes on those suggestions
         db.query(SuggestionVote).filter(

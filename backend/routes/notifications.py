@@ -7,6 +7,7 @@ from datetime import datetime
 from core.database import get_db
 from core.security import get_current_user
 from models.notification import Notification
+from models.post import Post
 from models.user import User
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -21,6 +22,8 @@ class NotificationOut(BaseModel):
     report_id: Optional[int]
     report_title: Optional[str] = None
     report_address: Optional[str] = None
+    post_id: Optional[int] = None
+    post_excerpt: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -40,12 +43,17 @@ def get_notifications(
     )
     result = []
     for n in notifs:
+        post_excerpt = None
+        if n.post:
+            post_excerpt = (n.post.text or '')[:80]
         item = NotificationOut(
             id=n.id, type=n.type, message=n.message,
             is_read=n.is_read, created_at=n.created_at,
             report_id=n.report_id,
             report_title=n.report.title if n.report else None,
             report_address=n.report.address if n.report else None,
+            post_id=n.post_id,
+            post_excerpt=post_excerpt,
         )
         result.append(item)
     return result

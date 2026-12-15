@@ -31,6 +31,7 @@ from core.storage import delete_photo, upload_photo
 from core.security import get_current_user, get_optional_user
 from core.text_rules import contains_blocked_contact
 from models.flag import Flag
+from models.notification import Notification
 from models.post import Post
 from models.suggestion import Suggestion
 from models.suggestion_vote import SuggestionVote
@@ -84,6 +85,16 @@ class PostDetailOut(PostOut):
     best_suggestion_id: Optional[int] = None
 
 
+class ReplyOut(BaseModel):
+    id: int
+    parent_id: int
+    text: str
+    author_name: str
+    is_mine: bool
+    is_hidden: bool
+    created_at: datetime
+
+
 class SuggestionOut(BaseModel):
     id: int
     text: str
@@ -95,10 +106,13 @@ class SuggestionOut(BaseModel):
     is_best: bool = False
     is_mine: bool = False
     is_hidden: bool = False
+    reply_count: int = 0
+    replies: List[ReplyOut] = []
 
 
 class SuggestionIn(BaseModel):
     text: str = Field(..., min_length=1, max_length=500)
+    parent_id: Optional[int] = None
 
 
 class BestIn(BaseModel):
@@ -128,13 +142,14 @@ def _parse_photo_urls(raw) -> List[str]:
 
 
 def _visible_suggestion_counts(db: Session, post_ids, viewer) -> dict:
-    """post_id -> number of suggestions visible to this viewer."""
+    """post_id -> number of top-level suggestions visible to this viewer."""
     ids = list(post_ids)
     if not ids:
         return {}
     q = (
         db.query(Suggestion.post_id, _sql_func.count(Suggestion.id))
         .filter(Suggestion.post_id.in_(ids))
+        .filter(Suggestion.parent_id.is_(None))
     )
     q = filter_suggestions_visible(q, viewer)
     return {row[0]: row[1] for row in q.group_by(Suggestion.post_id).all()}
@@ -169,8 +184,8 @@ def _helpful_counts_by_post(db: Session, post_ids, viewer) -> dict:
 
 
 def _top_suggestion(db: Session, post, viewer, helpful_counts=None) -> Optional[TopSuggestionOut]:
-    """Best suggestion if chosen; else the visible suggestion with most Helpful votes;
-    else the newest visible suggestion (is_latest=True fallback)."""
+    """Best suggestion if chosen; else the visible top-level suggestion with most Helpful votes;
+    else the newest visible top-level suggestion (is_latest=True fallback)."""
     best_id = post.best_suggestion_id
     if best_id is not None:
         best = db.query(Suggestion).filter(Suggestion.id == best_id).first()
@@ -188,6 +203,7 @@ def _top_suggestion(db: Session, post, viewer, helpful_counts=None) -> Optional[
     visible = (
         filter_suggestions_visible(db.query(Suggestion), viewer)
         .filter(Suggestion.post_id == post.id)
+        .filter(Suggestion.parent_id.is_(None))
         .all()
     )
     if not visible:
@@ -246,7 +262,7 @@ def _serialize_post(db: Session, post, viewer, suggestion_counts=None) -> PostOu
     )
 
 
-def _serialize_suggestion(suggestion, viewer, helpful_count=0, i_voted=False, is_best=False) -> SuggestionOut:
+def _serialize_suggestion(suggestion, viewer, helpful_count=0, i_voted=False, is_best=False, reply_count=0, replies=None) -> SuggestionOut:
     return SuggestionOut(
         id=suggestion.id,
         text=suggestion.text,
@@ -258,6 +274,8 @@ def _serialize_suggestion(suggestion, viewer, helpful_count=0, i_voted=False, is
         is_best=is_best,
         is_mine=(viewer is not None and viewer.id == suggestion.user_id),
         is_hidden=bool(suggestion.is_hidden) if suggestion.is_hidden is not None else False,
+        reply_count=reply_count,
+        replies=replies if replies is not None else [],
     )
 
 
@@ -286,6 +304,18 @@ def _post_distance(post, lat, lng):
     if post.latitude is None or post.longitude is None:
         return float("inf")
     return _haversine(lat, lng, post.latitude, post.longitude)
+
+
+def _send_notification(db: Session, user_id: int, type_: str, message: str, post_id: int):
+    """Create and commit a notification row."""
+    notif = Notification(
+        user_id=user_id,
+        type=type_,
+        message=message,
+        post_id=post_id,
+    )
+    db.add(notif)
+    db.commit()
 
 
 # ── 1. POST /api/posts — create a post ───────────────────────────────────────
@@ -554,6 +584,7 @@ def list_suggestions(
         db.query(Suggestion)
         .options(joinedload(Suggestion.user))
         .filter(Suggestion.post_id == post_id)
+        .filter(Suggestion.parent_id.is_(None))
     )
     # Hidden suggestions appear only to their author and admins.
     q = filter_suggestions_visible(q, current_user)
@@ -585,16 +616,43 @@ def list_suggestions(
             reverse=True,
         )
 
-    return [
-        _serialize_suggestion(
-            s,
-            current_user,
-            helpful_count=counts.get(s.id, 0),
-            i_voted=s.id in voted_ids,
-            is_best=(post.best_suggestion_id == s.id),
+    result = []
+    for s in suggestions:
+        # Fetch visible replies for this suggestion
+        replies_q = (
+            db.query(Suggestion)
+            .options(joinedload(Suggestion.user))
+            .filter(Suggestion.parent_id == s.id)
         )
-        for s in suggestions
-    ]
+        replies_q = filter_suggestions_visible(replies_q, current_user)
+        raw_replies = replies_q.order_by(Suggestion.created_at.asc()).all()
+
+        reply_count = len(raw_replies)
+        replies = [
+            ReplyOut(
+                id=r.id,
+                parent_id=r.parent_id,
+                text=r.text,
+                author_name=author_label(r.user, current_user, is_anonymous=False),
+                is_mine=(current_user is not None and current_user.id == r.user_id),
+                is_hidden=bool(r.is_hidden) if r.is_hidden is not None else False,
+                created_at=r.created_at,
+            )
+            for r in raw_replies
+        ]
+
+        result.append(
+            _serialize_suggestion(
+                s,
+                current_user,
+                helpful_count=counts.get(s.id, 0),
+                i_voted=s.id in voted_ids,
+                is_best=(post.best_suggestion_id == s.id),
+                reply_count=reply_count,
+                replies=replies,
+            )
+        )
+    return result
 
 
 # ── 6. POST /api/posts/{id}/suggestions — reply to a post ─────────────────────
@@ -622,6 +680,42 @@ def add_suggestion(
     if contains_blocked_contact(text):
         raise HTTPException(status_code=400, detail=CONTACT_BLOCKED_DETAIL)
 
+    if body.parent_id is not None:
+        # Creating a reply to an existing suggestion
+        parent = db.query(Suggestion).filter(
+            Suggestion.id == body.parent_id,
+            Suggestion.post_id == post_id,
+        ).first()
+        if not parent:
+            raise HTTPException(status_code=404, detail="Parent suggestion not found")
+        if not suggestion_visible_to(current_user, parent):
+            raise HTTPException(status_code=404, detail="Parent suggestion not found")
+        if parent.parent_id is not None:
+            raise HTTPException(status_code=400, detail="You cannot reply to a reply.")
+
+        suggestion = Suggestion(
+            post_id=post.id,
+            user_id=current_user.id,
+            text=text,
+            is_hidden=False,
+            parent_id=parent.id,
+        )
+        db.add(suggestion)
+        db.commit()
+        db.refresh(suggestion)
+
+        # Send notification to parent author (not to yourself)
+        if parent.user_id != current_user.id:
+            parent_author = db.query(User).filter(User.id == parent.user_id).first()
+            name = author_label(current_user, parent_author, is_anonymous=False)
+            _send_notification(
+                db, parent.user_id, 'suggestion_reply',
+                f"{name} replied to your suggestion", post.id,
+            )
+
+        return _serialize_suggestion(suggestion, current_user)
+
+    # Top-level suggestion (no parent_id)
     suggestion = Suggestion(
         post_id=post.id,
         user_id=current_user.id,
@@ -631,6 +725,15 @@ def add_suggestion(
     db.add(suggestion)
     db.commit()
     db.refresh(suggestion)
+
+    # Send notification to post owner (not to yourself)
+    if post.user_id != current_user.id:
+        recipient = db.query(User).filter(User.id == post.user_id).first()
+        name = author_label(current_user, recipient, is_anonymous=False)
+        _send_notification(
+            db, post.user_id, 'post_suggestion',
+            f"{name} suggested a fix on your post", post.id,
+        )
 
     return _serialize_suggestion(suggestion, current_user)
 
@@ -651,18 +754,33 @@ def delete_suggestion(
 
     post = db.query(Post).filter(Post.id == suggestion.post_id).first()
 
-    db.query(SuggestionVote).filter(SuggestionVote.suggestion_id == suggestion_id).delete(
-        synchronize_session=False
-    )
-    db.query(Flag).filter(
-        Flag.target_type == "suggestion",
-        Flag.target_id == suggestion_id,
-    ).delete(synchronize_session=False)
-    db.delete(suggestion)
+    if suggestion.parent_id is None:
+        # Deleting a top-level suggestion: also delete its replies
+        reply_ids = [row[0] for row in db.query(Suggestion.id).filter(Suggestion.parent_id == suggestion_id).all()]
+        if reply_ids:
+            db.query(SuggestionVote).filter(SuggestionVote.suggestion_id.in_(reply_ids)).delete(synchronize_session=False)
+            db.query(Flag).filter(Flag.target_type == 'suggestion', Flag.target_id.in_(reply_ids)).delete(synchronize_session=False)
+            db.query(Suggestion).filter(Suggestion.parent_id == suggestion_id).delete(synchronize_session=False)
 
-    # If it was the post's best suggestion, clear the pointer.
-    if post is not None and post.best_suggestion_id == suggestion_id:
-        post.best_suggestion_id = None
+        db.query(SuggestionVote).filter(SuggestionVote.suggestion_id == suggestion_id).delete(
+            synchronize_session=False
+        )
+        db.query(Flag).filter(
+            Flag.target_type == "suggestion",
+            Flag.target_id == suggestion_id,
+        ).delete(synchronize_session=False)
+        db.delete(suggestion)
+
+        # If it was the post's best suggestion, clear the pointer.
+        if post is not None and post.best_suggestion_id == suggestion_id:
+            post.best_suggestion_id = None
+    else:
+        # Deleting a reply: just delete its flags and the reply row
+        db.query(Flag).filter(
+            Flag.target_type == "suggestion",
+            Flag.target_id == suggestion_id,
+        ).delete(synchronize_session=False)
+        db.delete(suggestion)
 
     db.commit()
     return {"message": "Suggestion deleted"}
@@ -697,6 +815,9 @@ def vote_helpful(
     current_user: User = Depends(get_current_user),
 ):
     suggestion = _get_voteable_suggestion_or_404(db, suggestion_id, current_user)
+
+    if suggestion.parent_id is not None:
+        raise HTTPException(status_code=400, detail="You cannot vote on a reply.")
 
     if suggestion.user_id == current_user.id:
         raise HTTPException(status_code=400, detail="You cannot vote on your own suggestion.")
@@ -734,6 +855,9 @@ def unvote_helpful(
     current_user: User = Depends(get_current_user),
 ):
     suggestion = _get_voteable_suggestion_or_404(db, suggestion_id, current_user)
+
+    if suggestion.parent_id is not None:
+        raise HTTPException(status_code=400, detail="You cannot vote on a reply.")
 
     vote = (
         db.query(SuggestionVote)
@@ -777,6 +901,8 @@ def set_best_suggestion(
     suggestion = db.query(Suggestion).filter(Suggestion.id == body.suggestion_id).first()
     if suggestion is None or suggestion.post_id != post.id:
         raise HTTPException(status_code=400, detail="That suggestion does not belong to this post.")
+    if suggestion.parent_id is not None:
+        raise HTTPException(status_code=400, detail="You cannot choose a reply as the best suggestion.")
     if suggestion.is_hidden:
         raise HTTPException(status_code=400, detail="You cannot choose a hidden suggestion.")
     if suggestion.user_id == post.user_id:

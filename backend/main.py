@@ -117,6 +117,10 @@ async def startup():
                 # Feature: moderation — hidden state for reports and comments
                 "ALTER TABLE reports ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT false",
                 "ALTER TABLE comments ADD COLUMN IF NOT EXISTS is_hidden BOOLEAN NOT NULL DEFAULT false",
+                # Feature: G1 — replies to suggestions
+                "ALTER TABLE suggestions ADD COLUMN IF NOT EXISTS parent_id INTEGER",
+                # Feature: G1 — post_id on notifications
+                "ALTER TABLE notifications ADD COLUMN IF NOT EXISTS post_id INTEGER",
             ]
             for sql in migrations:
                 try:
