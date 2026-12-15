@@ -194,6 +194,13 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
                     {t('bestSuggestion', lang)}
                   </span>
                 </>
+              ) : post.top_suggestion.is_latest ? (
+                <>
+                  <MessageSquare size={14} className="text-sadak-muted shrink-0" />
+                  <span className="text-xs font-semibold text-sadak-muted">
+                    {t('latestSuggestion', lang)}
+                  </span>
+                </>
               ) : (
                 <>
                   <ThumbsUp size={14} className="text-sadak-muted shrink-0" />
@@ -208,10 +215,14 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
             </p>
             <p className="text-xs text-sadak-muted">
               {post.top_suggestion.author_name}
-              {' · '}
-              {t('suggestionHelpful', lang)}
-              {' · '}
-              {post.top_suggestion.helpful_count}
+              {!post.top_suggestion.is_latest && (
+                <>
+                  {' · '}
+                  {t('suggestionHelpful', lang)}
+                  {' · '}
+                  {post.top_suggestion.helpful_count}
+                </>
+              )}
             </p>
           </div>
         ) : post.suggestion_count === 0 ? (

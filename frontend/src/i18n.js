@@ -255,6 +255,7 @@ export const STRINGS = {
   postSolved:        { en: 'Solved',                                                                              ne: 'समाधान' },
   bestSuggestion:    { en: 'Best suggestion',                                                                     ne: 'सर्वोत्तम सुझाव' },
   topSuggestion:     { en: 'Top suggestion',                                                                      ne: 'शीर्ष सुझाव' },
+  latestSuggestion:  { en: 'Latest suggestion',                                                                   ne: 'नवीनतम सुझाव' },
   suggestionHelpful: { en: 'Helpful',                                                                             ne: 'उपयोगी' },
   suggestionCount:    { en: '{n} suggestions',                                                                    ne: '{n} सुझावहरू' },
   suggestionCountOne: { en: '{n} suggestion',                                                                     ne: '{n} सुझाव' },

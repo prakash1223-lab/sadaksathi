@@ -903,6 +903,7 @@ def test_top_suggestion_best_marker(client, posts_seed, owner_token):
     assert top is not None
     assert top["id"] == posts_seed["s2"]      # chosen best wins
     assert top["is_best"] is True
+    assert top["is_latest"] is False
     assert top["helpful_count"] == 1
     assert top["text"]
     assert top["author_name"]
@@ -914,9 +915,11 @@ def test_top_suggestion_most_helpful_fallback(client, posts_seed):
     assert top is not None
     assert top["id"] == posts_seed["s3"]      # s3 has 1 vote, no chosen best
     assert top["is_best"] is False
+    assert top["is_latest"] is False
 
 
 def test_top_suggestion_null_without_votes(client, posts_seed):
+    # p_plain has no suggestions at all — still null
     detail = client.get(f"{URL}/{posts_seed['p_plain']}")
     assert detail.status_code == 200
     assert detail.json()["top_suggestion"] is None
@@ -931,6 +934,247 @@ def test_suggestion_count_ignores_hidden(client, posts_seed):
     expected = _db_count(Suggestion, post_id=posts_seed["p_pop"], is_hidden=False)
     assert item["suggestion_count"] == expected
     assert expected >= 2  # s1 + s2 at minimum
+
+
+# ── is_latest fallback ────────────────────────────────────────────────────────
+
+def test_top_suggestion_is_latest_one_unvoted(client, owner_token):
+    """Post with one unvoted suggestion → top_suggestion is that suggestion, is_latest True."""
+    db = SessionLocal()
+    now = datetime.now(timezone.utc)
+    p = Post(
+        user_id=SEED["users"]["owner"]["id"],
+        text="is_latest test: one unvoted",
+        topic="other",
+        area_name="Test Area",
+        created_at=now,
+    )
+    db.add(p)
+    db.commit()
+    db.refresh(p)
+    s = Suggestion(
+        post_id=p.id,
+        user_id=SEED["users"]["other"]["id"],
+        text="Only suggestion, no votes",
+        created_at=now,
+    )
+    db.add(s)
+    db.commit()
+    db.refresh(s)
+    post_id = p.id
+    db.close()
+
+    detail = client.get(f"{URL}/{post_id}")
+    assert detail.status_code == 200
+    top = detail.json()["top_suggestion"]
+    assert top is not None
+    assert top["id"] == s.id
+    assert top["is_latest"] is True
+    assert top["is_best"] is False
+    assert top["helpful_count"] == 0
+
+    # Clean up
+    db = SessionLocal()
+    db.query(Suggestion).filter(Suggestion.post_id == post_id).delete(synchronize_session=False)
+    db.query(Post).filter(Post.id == post_id).delete(synchronize_session=False)
+    db.commit()
+    db.close()
+
+
+def test_top_suggestion_is_latest_two_unvoted_picks_newer(client, owner_token):
+    """Two unvoted suggestions → the newer one is returned with is_latest True."""
+    db = SessionLocal()
+    now = datetime.now(timezone.utc)
+    p = Post(
+        user_id=SEED["users"]["owner"]["id"],
+        text="is_latest test: two unvoted",
+        topic="other",
+        area_name="Test Area",
+        created_at=now,
+    )
+    db.add(p)
+    db.commit()
+    db.refresh(p)
+    older = Suggestion(
+        post_id=p.id,
+        user_id=SEED["users"]["other"]["id"],
+        text="Older suggestion",
+        created_at=now - timedelta(hours=1),
+    )
+    newer = Suggestion(
+        post_id=p.id,
+        user_id=SEED["users"]["admin"]["id"],
+        text="Newer suggestion",
+        created_at=now,
+    )
+    db.add(older)
+    db.add(newer)
+    db.commit()
+    db.refresh(older)
+    db.refresh(newer)
+    post_id = p.id
+    newer_id = newer.id
+    db.close()
+
+    detail = client.get(f"{URL}/{post_id}")
+    assert detail.status_code == 200
+    top = detail.json()["top_suggestion"]
+    assert top is not None
+    assert top["id"] == newer_id
+    assert top["is_latest"] is True
+    assert top["is_best"] is False
+
+    # Clean up
+    db = SessionLocal()
+    db.query(Suggestion).filter(Suggestion.post_id == post_id).delete(synchronize_session=False)
+    db.query(Post).filter(Post.id == post_id).delete(synchronize_session=False)
+    db.commit()
+    db.close()
+
+
+def test_top_suggestion_voted_beats_newer_unvoted(client, owner_token, admin_token):
+    """One voted and one newer unvoted → voted wins, is_latest False."""
+    db = SessionLocal()
+    now = datetime.now(timezone.utc)
+    p = Post(
+        user_id=SEED["users"]["owner"]["id"],
+        text="is_latest test: voted beats newer",
+        topic="other",
+        area_name="Test Area",
+        created_at=now,
+    )
+    db.add(p)
+    db.commit()
+    db.refresh(p)
+    voted_sugg = Suggestion(
+        post_id=p.id,
+        user_id=SEED["users"]["other"]["id"],
+        text="Older but has a vote",
+        created_at=now - timedelta(hours=1),
+    )
+    newer_sugg = Suggestion(
+        post_id=p.id,
+        user_id=SEED["users"]["admin"]["id"],
+        text="Newer but no votes",
+        created_at=now,
+    )
+    db.add(voted_sugg)
+    db.add(newer_sugg)
+    db.commit()
+    db.refresh(voted_sugg)
+    db.refresh(newer_sugg)
+    # Vote on the older one
+    db.add(SuggestionVote(suggestion_id=voted_sugg.id, user_id=SEED["users"]["owner"]["id"]))
+    db.commit()
+    post_id = p.id
+    voted_id = voted_sugg.id
+    voted_sugg_id = voted_sugg.id
+    newer_sugg_id = newer_sugg.id
+    db.close()
+
+    detail = client.get(f"{URL}/{post_id}")
+    assert detail.status_code == 200
+    top = detail.json()["top_suggestion"]
+    assert top is not None
+    assert top["id"] == voted_id
+    assert top["is_latest"] is False
+    assert top["is_best"] is False
+    assert top["helpful_count"] == 1
+
+    # Clean up
+    db = SessionLocal()
+    db.query(SuggestionVote).filter(SuggestionVote.suggestion_id.in_([voted_sugg_id, newer_sugg_id])).delete(synchronize_session=False)
+    db.query(Suggestion).filter(Suggestion.post_id == post_id).delete(synchronize_session=False)
+    db.query(Post).filter(Post.id == post_id).delete(synchronize_session=False)
+    db.commit()
+    db.close()
+
+
+def test_top_suggestion_best_chosen_is_latest_false(client, owner_token):
+    """Chosen best suggestion → is_latest False."""
+    db = SessionLocal()
+    now = datetime.now(timezone.utc)
+    p = Post(
+        user_id=SEED["users"]["owner"]["id"],
+        text="is_latest test: best chosen",
+        topic="other",
+        area_name="Test Area",
+        created_at=now,
+    )
+    db.add(p)
+    db.commit()
+    db.refresh(p)
+    s = Suggestion(
+        post_id=p.id,
+        user_id=SEED["users"]["other"]["id"],
+        text="Chosen as best, no votes",
+        created_at=now,
+    )
+    db.add(s)
+    db.commit()
+    db.refresh(s)
+    p.best_suggestion_id = s.id
+    db.commit()
+    post_id = p.id
+    sugg_id = s.id
+    db.close()
+
+    detail = client.get(f"{URL}/{post_id}")
+    assert detail.status_code == 200
+    top = detail.json()["top_suggestion"]
+    assert top is not None
+    assert top["id"] == sugg_id
+    assert top["is_best"] is True
+    assert top["is_latest"] is False
+
+    # Clean up
+    db = SessionLocal()
+    p2 = db.query(Post).filter(Post.id == post_id).first()
+    if p2:
+        p2.best_suggestion_id = None
+        db.commit()
+    db.query(Suggestion).filter(Suggestion.post_id == post_id).delete(synchronize_session=False)
+    db.query(Post).filter(Post.id == post_id).delete(synchronize_session=False)
+    db.commit()
+    db.close()
+
+
+def test_top_suggestion_hidden_only_null_for_stranger(client):
+    """Only a hidden suggestion → null for a stranger."""
+    db = SessionLocal()
+    now = datetime.now(timezone.utc)
+    p = Post(
+        user_id=SEED["users"]["owner"]["id"],
+        text="is_latest test: hidden only",
+        topic="other",
+        area_name="Test Area",
+        created_at=now,
+    )
+    db.add(p)
+    db.commit()
+    db.refresh(p)
+    s = Suggestion(
+        post_id=p.id,
+        user_id=SEED["users"]["other"]["id"],
+        text="Hidden suggestion",
+        created_at=now,
+        is_hidden=True,
+    )
+    db.add(s)
+    db.commit()
+    post_id = p.id
+    db.close()
+
+    detail = client.get(f"{URL}/{post_id}")
+    assert detail.status_code == 200
+    assert detail.json()["top_suggestion"] is None
+
+    # Clean up
+    db = SessionLocal()
+    db.query(Suggestion).filter(Suggestion.post_id == post_id).delete(synchronize_session=False)
+    db.query(Post).filter(Post.id == post_id).delete(synchronize_session=False)
+    db.commit()
+    db.close()
 
 
 # ── Deletes ────────────────────────────────────────────────────────────────────

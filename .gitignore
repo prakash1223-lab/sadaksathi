@@ -19,6 +19,7 @@ __pycache__/
 .pytest_cache/
 backend/pytest_out.txt
 backend/pytest_err.txt
+backend/pytest_output.txt
 
 # ── Database ─────────────────────────────────────────────────────────────────
 *.db

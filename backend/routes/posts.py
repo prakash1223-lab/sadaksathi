@@ -59,6 +59,7 @@ class TopSuggestionOut(BaseModel):
     author_name: str
     helpful_count: int
     is_best: bool
+    is_latest: bool = False
 
 
 class PostOut(BaseModel):
@@ -168,7 +169,8 @@ def _helpful_counts_by_post(db: Session, post_ids, viewer) -> dict:
 
 
 def _top_suggestion(db: Session, post, viewer, helpful_counts=None) -> Optional[TopSuggestionOut]:
-    """Best suggestion if chosen; else the visible suggestion with most Helpful votes."""
+    """Best suggestion if chosen; else the visible suggestion with most Helpful votes;
+    else the newest visible suggestion (is_latest=True fallback)."""
     best_id = post.best_suggestion_id
     if best_id is not None:
         best = db.query(Suggestion).filter(Suggestion.id == best_id).first()
@@ -180,6 +182,7 @@ def _top_suggestion(db: Session, post, viewer, helpful_counts=None) -> Optional[
                 author_name=author_label(best.user, viewer, is_anonymous=False),
                 helpful_count=counts.get(best.id, 0),
                 is_best=True,
+                is_latest=False,
             )
 
     visible = (
@@ -197,14 +200,28 @@ def _top_suggestion(db: Session, post, viewer, helpful_counts=None) -> Optional[
     )
     top = ranked[0]
     top_count = counts.get(top.id, 0)
-    if top_count < 1:
-        return None
+    if top_count >= 1:
+        return TopSuggestionOut(
+            id=top.id,
+            text=top.text,
+            author_name=author_label(top.user, viewer, is_anonymous=False),
+            helpful_count=top_count,
+            is_best=False,
+            is_latest=False,
+        )
+
+    # No visible suggestion has a vote — fall back to the newest visible one.
+    newest = max(
+        visible,
+        key=lambda s: (s.created_at or datetime.min.replace(tzinfo=timezone.utc), s.id),
+    )
     return TopSuggestionOut(
-        id=top.id,
-        text=top.text,
-        author_name=author_label(top.user, viewer, is_anonymous=False),
-        helpful_count=top_count,
+        id=newest.id,
+        text=newest.text,
+        author_name=author_label(newest.user, viewer, is_anonymous=False),
+        helpful_count=0,
         is_best=False,
+        is_latest=True,
     )
 
 

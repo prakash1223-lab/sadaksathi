@@ -586,7 +586,7 @@ export default function PostDetail() {
               className="w-full min-h-[44px] flex items-center justify-center gap-2 font-semibold text-sm rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40"
               style={{
                 background: 'var(--color-status-fixed, #15803D)',
-                color: '#fff',
+                color: 'var(--color-status-fixed-bg, #F0FDF4)',
               }}
             >
               <CheckCircle size={16} />
