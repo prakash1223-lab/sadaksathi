@@ -482,6 +482,11 @@ def delete_account(
             Flag.target_id == post_id,
         ).delete(synchronize_session=False)
 
+        # Notifications referencing this post (all users).
+        db.query(Notification).filter(
+            Notification.post_id == post_id
+        ).delete(synchronize_session=False)
+
         db.delete(post)
 
     # ── C1: Flag cleanup BEFORE deleting the user ─────────────────────────────

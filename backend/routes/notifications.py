@@ -43,6 +43,10 @@ def get_notifications(
     )
     result = []
     for n in notifs:
+        # Skip notifications whose post has been deleted (dead rows from before
+        # the cleanup was added).
+        if n.post_id is not None and n.post is None:
+            continue
         post_excerpt = None
         if n.post:
             post_excerpt = (n.post.text or '')[:80]
@@ -64,10 +68,15 @@ def unread_count(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    count = (
+    from sqlalchemy.orm import joinedload as _jl
+    notifs = (
         db.query(Notification)
         .filter(Notification.user_id == current_user.id, Notification.is_read == False)
-        .count()
+        .all()
+    )
+    count = sum(
+        1 for n in notifs
+        if not (n.post_id is not None and n.post is None)
     )
     return {"count": count}
 

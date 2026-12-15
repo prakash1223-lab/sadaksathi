@@ -553,6 +553,11 @@ def delete_post(
         Flag.target_id == post_id,
     ).delete(synchronize_session=False)
 
+    # Notifications referencing this post
+    db.query(Notification).filter(Notification.post_id == post_id).delete(
+        synchronize_session=False
+    )
+
     db.query(Suggestion).filter(Suggestion.post_id == post_id).delete(synchronize_session=False)
     db.delete(post)
     db.commit()
