@@ -1,7 +1,7 @@
 """
 GET /api/stats/home  — public, no auth required, 120/min per IP
 
-Returns all data needed to render the SadakSathi home page:
+Returns all data needed to render the Tole Sathi home page:
   - scalar counters
   - small lists of reports (3 items each)
   - before/after showcase
@@ -107,7 +107,7 @@ def _report_dict(r: Report, extra: Optional[dict] = None, viewer=None) -> dict:
 @ip_limiter.limit("120/minute")
 def home_stats(request: Request, db: Session = Depends(get_db)):
     """
-    Aggregated public statistics for the SadakSathi home page.
+    Aggregated public statistics for the Tole Sathi home page.
     No authentication required.
     """
 

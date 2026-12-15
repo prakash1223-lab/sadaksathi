@@ -9,7 +9,7 @@ import { Mountain } from 'lucide-react'
  *              'dark': white text on dark panel
  *   size     — 'sm' (32px icon, text-sm) | 'md' (40px icon, text-lg, default)
  *   linkTo   — href for the wrapper Link (default '/')
- *   showNepali — show सडक साथी subtitle (default true)
+ *   showNepali — show टोल साथी subtitle (default true)
  */
 export default function AppLogo({
   variant = 'light',
@@ -29,10 +29,10 @@ export default function AppLogo({
         <Mountain size={iconSize} className="text-white" />
       </span>
       <span className={`font-bold ${nameColor} ${textClass} leading-tight`}>
-        SadakSathi
+        Tole Sathi
         {showNepali && (
           <span className={`font-['Mukta'] ${nepaliColor} font-normal`}>
-            {' '}सडक साथी
+            {' '}टोल साथी
           </span>
         )}
       </span>

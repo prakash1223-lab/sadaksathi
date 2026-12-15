@@ -45,7 +45,7 @@ _TIMEOUT = 20.0   # seconds per attempt
 _RETRY_PAUSE = 2  # seconds between model attempts
 
 PROMPT = """
-You are a road damage detection AI for Nepal (SadakSathi app).
+You are a road damage detection AI for Nepal (Tole Sathi app).
 
 Return ONLY valid JSON. No markdown. No explanation.
 
@@ -230,7 +230,7 @@ def safe_json_parse(text: str):
 def _civic_prompt() -> str:
     from core.categories import CATEGORIES
     lines = [
-        "You are a civic-issue detection AI for the SadakSathi app in Nepal.",
+        "You are a civic-issue detection AI for the Tole Sathi app in Nepal.",
         "Look at the photo and decide whether it shows a civic issue that a",
         "municipality should fix. Selfies, random objects, pets, food, blurry or",
         "unrecognisable photos are NOT civic issues.",

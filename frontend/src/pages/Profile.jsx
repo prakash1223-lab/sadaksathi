@@ -1,5 +1,5 @@
 /**
- * Profile.jsx — SadakSathi Profile page (redesigned)
+ * Profile.jsx — Tole Sathi Profile page (redesigned)
  *
  * Sections (phone order):
  *  1. Header card    — avatar, name, member since, edit profile, settings

@@ -53,7 +53,7 @@ async def forward_geocode_search(
         "countrycodes": "np",
         "addressdetails": 1,
     }
-    headers = {"User-Agent": "SadakSathi/1.0 (civic issue reporting app, Nepal)"}
+    headers = {"User-Agent": "ToleSathi/1.0 (civic issue reporting app, Nepal)"}
 
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:

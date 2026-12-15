@@ -371,7 +371,7 @@ export default function Login() {
               </form>
 
               <p className="text-sm text-sadak-muted text-center mt-6">
-                New to SadakSathi?{' '}
+                New to Tole Sathi?{' '}
                 <Link to="/signup" className="font-semibold text-sadak-brand hover:underline">
                   Create account
                 </Link>

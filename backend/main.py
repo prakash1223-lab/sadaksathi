@@ -23,7 +23,7 @@ async def _rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONR
 
 
 app = FastAPI(
-    title="SadakSathi API",
+    title="Tole Sathi API",
     description="Road Quality Reporting System for Nepal 🇳🇵",
     version="1.0.0",
 )
@@ -130,7 +130,7 @@ async def startup():
         # ────────────────────────────────────────────────────────────────────
 
         print("=" * 50)
-        print("🛣️  SadakSathi API started!")
+        print("🛣️  Tole Sathi API started!")
         db_display = settings.DATABASE_URL[:30] + "..." if len(settings.DATABASE_URL) > 30 else settings.DATABASE_URL
         print(f"   Database: {db_display}")
         print(f"   Upload dir: {settings.UPLOAD_DIR}")
@@ -146,7 +146,7 @@ async def startup():
 @app.get("/", tags=["root"])
 def root():
     return {
-        "app": "SadakSathi API",
+        "app": "Tole Sathi API",
         "version": "1.0.0",
         "message": "Road Quality Reporting System for Nepal 🇳🇵",
         "docs": "/docs",

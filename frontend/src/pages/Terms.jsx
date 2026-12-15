@@ -11,7 +11,7 @@ export default function Terms() {
             <span className="w-8 h-8 rounded-lg bg-sadak-brand flex items-center justify-center">
               <Mountain size={14} className="text-white" />
             </span>
-            <span className="font-bold text-sm">SadakSathi</span>
+            <span className="font-bold text-sm">Tole Sathi</span>
           </Link>
           <Link
             to="/"
@@ -36,9 +36,9 @@ export default function Terms() {
         <div className="prose prose-sm max-w-none space-y-6 text-sadak-ink">
 
           <section>
-            <h2 className="text-lg font-bold mb-2">1. What is SadakSathi?</h2>
+            <h2 className="text-lg font-bold mb-2">1. What is Tole Sathi?</h2>
             <p className="text-sadak-muted leading-relaxed">
-              SadakSathi is a civic platform that lets residents of Nepal photograph and report road
+              Tole Sathi is a civic platform that lets residents of Nepal photograph and report road
               damage — potholes, broken surfaces, flooding, and similar hazards — so that local
               authorities and the public can see where problems exist and track their resolution.
               Reports are pinned on a public map and remain visible until a road authority marks
@@ -59,7 +59,7 @@ export default function Terms() {
               </li>
               <li>
                 <strong className="text-sadak-ink">Do not misuse the platform.</strong> Do not use
-                SadakSathi to harass others, publish private information about individuals, or
+                Tole Sathi to harass others, publish private information about individuals, or
                 attempt to manipulate report statuses.
               </li>
               <li>
@@ -73,7 +73,7 @@ export default function Terms() {
             <h2 className="text-lg font-bold mb-2">3. Data and reports</h2>
             <p className="text-sadak-muted leading-relaxed">
               Reports you submit — including photos, location, and description — are displayed
-              publicly on the SadakSathi map. Your name as registered may appear alongside your
+              publicly on the Tole Sathi map. Your name as registered may appear alongside your
               report. Your phone number is not shown publicly. See our{' '}
               <Link to="/privacy" className="text-sadak-brand hover:underline font-medium">
                 Privacy Policy
@@ -85,7 +85,7 @@ export default function Terms() {
           <section>
             <h2 className="text-lg font-bold mb-2">4. No warranty</h2>
             <p className="text-sadak-muted leading-relaxed">
-              SadakSathi is provided "as is" without any warranty of any kind. We do not guarantee
+              Tole Sathi is provided "as is" without any warranty of any kind. We do not guarantee
               that road authorities will act on reports, that the service will be available without
               interruption, or that any information displayed is current or complete.
             </p>
@@ -95,7 +95,7 @@ export default function Terms() {
             <h2 className="text-lg font-bold mb-2">5. Governing law</h2>
             <p className="text-sadak-muted leading-relaxed">
               These terms are governed by the laws of Nepal. Any dispute arising from your use of
-              SadakSathi shall be subject to the jurisdiction of the courts of Nepal.
+              Tole Sathi shall be subject to the jurisdiction of the courts of Nepal.
             </p>
           </section>
 
@@ -112,7 +112,7 @@ export default function Terms() {
 
       <footer className="border-t border-sadak-border mt-12 py-6 text-center text-xs text-sadak-muted">
         <p>
-          © {new Date().getFullYear()} SadakSathi ·{' '}
+          © {new Date().getFullYear()} Tole Sathi ·{' '}
           <Link to="/privacy" className="hover:text-sadak-brand">Privacy Policy</Link> ·{' '}
           <Link to="/" className="hover:text-sadak-brand">Home</Link>
         </p>

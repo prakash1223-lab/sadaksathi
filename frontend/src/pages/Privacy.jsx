@@ -11,7 +11,7 @@ export default function Privacy() {
             <span className="w-8 h-8 rounded-lg bg-sadak-brand flex items-center justify-center">
               <Mountain size={14} className="text-white" />
             </span>
-            <span className="font-bold text-sm">SadakSathi</span>
+            <span className="font-bold text-sm">Tole Sathi</span>
           </Link>
           <Link
             to="/"
@@ -59,7 +59,7 @@ export default function Privacy() {
             <ul className="list-disc pl-5 space-y-2 text-sadak-muted leading-relaxed">
               <li>
                 <strong className="text-sadak-ink">Displaying reports:</strong> your name and report
-                content (photo, description, location) are shown publicly on the SadakSathi map so
+                content (photo, description, location) are shown publicly on the Tole Sathi map so
                 the community and authorities can see road issues.
               </li>
               <li>
@@ -76,7 +76,7 @@ export default function Privacy() {
           <section>
             <h2 className="text-lg font-bold mb-2">3. We do not sell your data</h2>
             <p className="text-sadak-muted leading-relaxed">
-              SadakSathi does not sell, rent, or trade your personal information to third parties
+              Tole Sathi does not sell, rent, or trade your personal information to third parties
               for commercial purposes. Report content that you have already submitted publicly is
               not covered by this restriction, as it was submitted with the intent to be public.
             </p>
@@ -124,7 +124,7 @@ export default function Privacy() {
 
       <footer className="border-t border-sadak-border mt-12 py-6 text-center text-xs text-sadak-muted">
         <p>
-          © {new Date().getFullYear()} SadakSathi ·{' '}
+          © {new Date().getFullYear()} Tole Sathi ·{' '}
           <Link to="/terms" className="hover:text-sadak-brand">Terms of Service</Link> ·{' '}
           <Link to="/" className="hover:text-sadak-brand">Home</Link>
         </p>

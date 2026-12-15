@@ -15,10 +15,13 @@ export default function Footer({ lang }) {
                 <Mountain size={14} className="text-white" />
               </span>
               <span className="font-bold text-[#111111] text-sm">
-                SadakSathi{' '}
-                <span className="font-['Mukta'] text-[#4B5563] font-normal">सडक साथी</span>
+                Tole Sathi{' '}
+                <span className="font-['Mukta'] text-[#4B5563] font-normal">टोल साथी</span>
               </span>
             </div>
+            <p className="text-xs text-[#4B5563] max-w-xs mb-1">
+              {t('Our tole, our voice', 'हाम्रो टोल, हाम्रो आवाज')}
+            </p>
             <p className="text-xs text-[#4B5563] max-w-xs">
               {t(
                 'A citizen project from Kathmandu. Reports here are not official government complaints.',
@@ -52,7 +55,7 @@ export default function Footer({ lang }) {
         {/* Bottom row: copyright + photo credit */}
         <div className="pt-5 border-t border-[#E4E2DD] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <p className="text-xs text-[#4B5563]">
-            © {new Date().getFullYear()} SadakSathi
+            © {new Date().getFullYear()} Tole Sathi
           </p>
           {/* Hero photo: Boudhanath aerial — credit the photographer */}
           <p className="text-xs text-[#4B5563]">

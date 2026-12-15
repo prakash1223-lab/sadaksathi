@@ -19,7 +19,7 @@ _TIMEOUT = 5.0  # seconds
 
 def _user_agent() -> str:
     email = os.environ.get("NOMINATIM_EMAIL", "lightbhandari12@gmail.com")
-    return f"SadakSathi/1.0 (contact: {email})"
+    return f"ToleSathi/1.0 (contact: {email})"
 
 
 # ── City name cleaning ────────────────────────────────────────────────────────

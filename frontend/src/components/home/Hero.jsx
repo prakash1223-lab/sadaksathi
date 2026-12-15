@@ -125,6 +125,11 @@ export default function Hero({ stats, lang }) {
             सडकको समस्या रिपोर्ट गर्नुहोस्, समाधान हेर्नुहोस्।
           </p>
 
+          {/* Brand tagline */}
+          <p className="text-sm text-[#4B5563] mb-3">
+            {t(lang, 'Our tole, our voice', 'हाम्रो टोल, हाम्रो आवाज')}
+          </p>
+
           {/* Description */}
           <p className="text-[#4B5563] text-sm leading-relaxed mb-7 max-w-md">
             Snap a photo of a pothole or broken road. AI identifies the damage, GPS pins the spot, and you follow it until it&apos;s fixed.

@@ -86,7 +86,7 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
   const handleShare = async (e) => {
     e.stopPropagation()
     const url = `${window.location.origin}/reports/${report.id}`
-    const title = report.title || 'SadakSathi Report'
+    const title = report.title || 'Tole Sathi Report'
     if (navigator.share) {
       try {
         await navigator.share({ title, url })

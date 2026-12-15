@@ -31,7 +31,7 @@ export default function Home() {
     <div className="max-w-6xl mx-auto px-4 py-8">
       {/* Hero */}
       <div className="bg-[#C2410C] text-white rounded-2xl p-8 mb-8">
-        <h1 className="text-3xl font-bold mb-2">सडक साथी</h1>
+        <h1 className="text-3xl font-bold mb-2">टोल साथी</h1>
         <p className="text-white/80 mb-4 max-w-lg">
           Report road damage in Kathmandu. Together we can fix our streets.
         </p>

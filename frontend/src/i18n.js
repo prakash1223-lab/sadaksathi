@@ -1,5 +1,5 @@
 /**
- * src/i18n.js — SadakSathi shared translation strings
+ * src/i18n.js — Tole Sathi shared translation strings
  *
  * Format: flat object keyed by string ID, value is { en, ne }.
  * Usage:  import { t } from '../i18n'
@@ -313,6 +313,9 @@ export const STRINGS = {
   logInToSuggest:         { en: 'Log in to write a suggestion',           ne: 'सुझाव लेख्न लगइन गर्नुस्' },
   couldNotSend:           { en: 'Could not send. Please try again.',      ne: 'पठाउन सकिएन। फेरि प्रयास गर्नुस्।' },
   postGone:               { en: 'This post is no longer available.',      ne: 'यो पोस्ट अब उपलब्ध छैन।' },
+
+  // ── Brand tagline ──────────────────────────────────────────────────────────
+  taglineBrand:           { en: 'Our tole, our voice',                   ne: 'हाम्रो टोल, हाम्रो आवाज' },
 }
 
 /**

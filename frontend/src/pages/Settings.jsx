@@ -1,5 +1,5 @@
 /**
- * Settings.jsx — SadakSathi Settings page (Palette B / sadak.* tokens)
+ * Settings.jsx — Tole Sathi Settings page (Palette B / sadak.* tokens)
  *
  * Sections: Profile · Privacy · Notifications · My data · Account · (Delete) · About
  * Desktop: sticky left sidebar with scroll-spy, content max-w-[720px]
@@ -112,8 +112,8 @@ const I18N = {
   termsOfUse:          { en: 'Terms of use',          ne: 'प्रयोगका शर्तहरू' },
   contactUs:           { en: 'Contact us',            ne: 'हामीलाई सम्पर्क गर्नुस्' },
   appVersion:          { en: 'App version',           ne: 'एप संस्करण' },
-  footerNote:          { en: 'SadakSathi reports are shared by citizens and are not official government complaints.',
-                         ne: 'सडकसाथीका रिपोर्टहरू नागरिकहरूले साझा गर्छन् र सरकारी उजुरी होइनन्।' },
+  footerNote:          { en: 'Tole Sathi reports are shared by citizens and are not official government complaints.',
+                         ne: 'टोलसाथीका रिपोर्टहरू नागरिकहरूले साझा गर्छन् र सरकारी उजुरी होइनन्।' },
   deleteAccountQ:      { en: 'Delete your account?',  ne: 'खाता मेटाउने?' },
   deleteModal:         { en: 'This will permanently delete your account, all reports, and remove you from the leaderboard.',
                          ne: 'यसले तपाईंको खाता, सबै रिपोर्टहरू मेट्छ र लिडरबोर्डबाट हटाउँछ।' },

@@ -663,7 +663,7 @@ export default function AdminDashboard() {
       const url = URL.createObjectURL(new Blob([res.data]))
       const a   = document.createElement('a')
       a.href    = url
-      a.download = `sadaksathi_reports_${new Date().toISOString().slice(0, 10)}.csv`
+      a.download = `tolesathi_reports_${new Date().toISOString().slice(0, 10)}.csv`
       a.click()
       URL.revokeObjectURL(url)
     } finally { setExporting(false) }
@@ -1078,7 +1078,7 @@ export default function AdminDashboard() {
 
         {/* Disclaimer footer */}
         <p className="text-center text-xs text-gray-400 mt-8 pb-4">
-          SadakSathi is run by citizens. It is not an official government system.
+          Tole Sathi is run by citizens. It is not an official government system.
         </p>
       </div>
     </div>

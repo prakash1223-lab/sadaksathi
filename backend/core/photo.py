@@ -1,5 +1,5 @@
 """
-Server-side photo processing for SadakSathi.
+Server-side photo processing for Tole Sathi.
 
 process_photo(raw_bytes) → clean_bytes
 ----------------------------------------

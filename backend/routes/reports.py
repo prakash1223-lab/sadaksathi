@@ -145,7 +145,7 @@ async def describe_report(
             parts_text.append(f"User notes: {body.user_text.strip()}")
 
         prompt = (
-            "You are a civic issue reporting assistant for the SadakSathi app in Nepal. "
+            "You are a civic issue reporting assistant for the Tole Sathi app in Nepal. "
             "Write 1-2 clear, factual sentences describing the civic issue based only on the "
             "information given below. Do NOT invent details, locations, times, or names not provided. "
             f"{lang_instruction}\n\n"

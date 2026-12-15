@@ -1,5 +1,5 @@
 """
-Complete settings router for SadakSathi.
+Complete settings router for Tole Sathi.
 Endpoints: GET/PATCH all settings groups, export CSV/PDF, SOS contacts.
 """
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -132,14 +132,14 @@ def _level_info(score: int):
         (0,   50,  "New Reporter",      "Active Citizen"),
         (51,  150, "Active Citizen",    "Road Warrior"),
         (151, 300, "Road Warrior",      "Community Hero"),
-        (301, 500, "Community Hero",    "SadakSathi Legend"),
-        (501, 9999,"SadakSathi Legend", "SadakSathi Legend"),
+        (301, 500, "Community Hero",    "Tole Sathi Legend"),
+        (501, 9999,"Tole Sathi Legend", "Tole Sathi Legend"),
     ]
     for lo, hi, cur, nxt in levels:
         if lo <= score <= hi:
             span = hi - lo or 1
             return cur, nxt, max(0, hi - score), min(int(((score-lo)/span)*100), 100)
-    return "SadakSathi Legend", "SadakSathi Legend", 0, 100
+    return "Tole Sathi Legend", "Tole Sathi Legend", 0, 100
 
 
 # ══════════════════════════════════════════════════════════
@@ -353,7 +353,7 @@ def export_reports(
     styles = getSampleStyleSheet()
     story = []
 
-    story.append(Paragraph("SadakSathi — My Road Reports", styles["Title"]))
+    story.append(Paragraph("Tole Sathi — My Road Reports", styles["Title"]))
     story.append(Paragraph(f"Reporter: {u.name} | Exported: {datetime.now().strftime('%Y-%m-%d %H:%M')}", styles["Normal"]))
     story.append(Spacer(1, 8*mm))
 

@@ -83,7 +83,7 @@ export const STRINGS = {
   seeMoreNearby: { en: 'See {n} more nearby', np: '{n} थप नजिक हेर्नुहोस्' },
   nextReview: { en: 'Next: review →', np: 'अर्को: समीक्षा →' },
   couldNotGetLocation: { en: "Couldn't get your location. Move the map to the right place.", np: 'तपाईंको स्थान प्राप्त गर्न सकिएन। नक्सालाई सही ठाउँमा सार्नुहोस्।' },
-  valleyWarning: { en: 'SadakSathi currently covers Kathmandu Valley.', np: 'SadakSathi हाल काठमाडौं उपत्यका कभर गर्दछ।' },
+  valleyWarning: { en: 'Tole Sathi currently covers Kathmandu Valley.', np: 'Tole Sathi हाल काठमाडौं उपत्यका कभर गर्दछ।' },
   step4ComingNext: { en: 'Step 4 coming next', np: 'चरण ४ चाँडै आउँदैछ' },
   upvoteAdded: { en: 'Thanks! Your upvote was added.', np: 'धन्यवाद! तपाईंको अपभोट थपियो।' },
   // Step 4 strings
@@ -95,7 +95,7 @@ export const STRINGS = {
   showMyNameSub:       { en: 'Earns points and badges on your profile', np: 'तपाईंको प्रोफाइलमा पोइन्ट र ब्याज कमाउनुहोस्' },
   anonymousCitizen:    { en: 'Anonymous citizen', np: 'अज्ञात नागरिक' },
   anonymousCitizenSub: { en: "Hidden from the public. Moderators can still see it's you.", np: 'सार्वजनिकबाट लुकाइएको। मध्यस्थकर्ताले अझै देख्न सक्छन्।' },
-  emergencyBanner:     { en: "Someone in danger right now? Call Police 100, Fire 101 or Ambulance 102 first. SadakSathi isn't an emergency service.", np: 'कोही अहिले खतरामा छ? पहिले प्रहरी १००, दमकल १०१ वा एम्बुलेन्स १०२ लाई फोन गर्नुहोस्। SadakSathi आपतकालीन सेवा होइन।' },
+  emergencyBanner:     { en: "Someone in danger right now? Call Police 100, Fire 101 or Ambulance 102 first. Tole Sathi isn't an emergency service.", np: 'कोही अहिले खतरामा छ? पहिले प्रहरी १००, दमकल १०१ वा एम्बुलेन्स १०२ लाई फोन गर्नुहोस्। Tole Sathi आपतकालीन सेवा होइन।' },
   submitDisclaimer:    { en: 'By sending, you confirm you saw this yourself. Reports are reviewed, and false reports are removed.', np: 'पठाएर तपाईं पुष्टि गर्नुहुन्छ कि यो तपाईंले आफैं देख्नुभयो। रिपोर्टहरू समीक्षा गरिन्छन् र झूटा रिपोर्टहरू हटाइन्छन्।' },
   sendReport:          { en: 'Send report', np: 'रिपोर्ट पठाउनुहोस्' },
   uploadingPhotos:     { en: 'Uploading photos…', np: 'फोटोहरू अपलोड हुँदैछन्…' },

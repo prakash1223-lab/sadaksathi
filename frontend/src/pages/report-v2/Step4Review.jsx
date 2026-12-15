@@ -294,9 +294,9 @@ export default function Step4Review() {
         <AlertTriangle size={16} className="text-red-500 mt-0.5 shrink-0" />
         <p className="text-xs text-red-700 leading-relaxed">
           {lang === 'ne' ? (
-            <>कोही अहिले खतरामा छ? पहिले प्रहरी <strong>१००</strong>, दमकल <strong>१०१</strong> वा एम्बुलेन्स <strong>१०२</strong> लाई फोन गर्नुहोस्। SadakSathi आपतकालीन सेवा होइन।</>
+            <>कोही अहिले खतरामा छ? पहिले प्रहरी <strong>१००</strong>, दमकल <strong>१०१</strong> वा एम्बुलेन्स <strong>१०२</strong> लाई फोन गर्नुहोस्। Tole Sathi आपतकालीन सेवा होइन।</>
           ) : (
-            <>Someone in danger right now? Call Police <strong>100</strong>, Fire <strong>101</strong> or Ambulance <strong>102</strong> first. SadakSathi isn&apos;t an emergency service.</>
+            <>Someone in danger right now? Call Police <strong>100</strong>, Fire <strong>101</strong> or Ambulance <strong>102</strong> first. Tole Sathi isn&apos;t an emergency service.</>
           )}
         </p>
       </div>

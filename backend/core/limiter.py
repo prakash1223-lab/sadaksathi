@@ -1,5 +1,5 @@
 """
-Rate-limiting helpers for SadakSathi.
+Rate-limiting helpers for Tole Sathi.
 
 Key strategies
 --------------
