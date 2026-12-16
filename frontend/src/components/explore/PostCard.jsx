@@ -13,6 +13,7 @@ import { useSettings } from '../../context/SettingsContext'
 import { t } from '../../i18n'
 import { getPhotoUrl } from '../../utils/photo'
 import FlagSheet from '../FlagSheet'
+import Avatar from '../Avatar'
 
 const TOPIC_KEYS = {
   water:       'topicWater',
@@ -65,9 +66,7 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
       >
         {/* Header */}
         <div className="flex items-start gap-3 mb-3">
-          <div className="w-9 h-9 rounded-full bg-sadak-tint-2 flex items-center justify-center text-sadak-text text-xs font-bold shrink-0">
-            {post.author?.avatar_initials || '?'}
-          </div>
+          <Avatar url={post.author?.avatar_url} initials={post.author?.avatar_initials || '?'} size={40} />
 
           <div className="flex-1 min-w-0">
             <span className="font-semibold text-sm text-sadak-text truncate block">

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import FlagSheet from '../components/FlagSheet'
+import Avatar from '../components/Avatar'
 import {
   getPost, getSuggestions, addSuggestion, deleteSuggestion,
   deletePost, voteHelpful, unvoteHelpful, setBestSuggestion,
@@ -28,26 +29,12 @@ const TOPIC_KEYS = {
   other:       'topicOther',
 }
 
-const AVATAR_BG = '#E4D9CE'
-const AVATAR_FG = '#111111'
-
 function initials(s = '') {
   if (!s) return '?'
   const parts = s.trim().split(' ')
   return parts.length >= 2
     ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
     : s.slice(0, 2).toUpperCase()
-}
-
-function Avatar({ text, size = 9 }) {
-  return (
-    <div
-      className={`w-${size} h-${size} rounded-full flex items-center justify-center text-xs font-bold shrink-0`}
-      style={{ background: AVATAR_BG, color: AVATAR_FG }}
-    >
-      {initials(text)}
-    </div>
-  )
 }
 
 // ── Photo overlay ─────────────────────────────────────────────────────────────
@@ -501,7 +488,7 @@ export default function PostDetail() {
 
             {/* Author row */}
             <div className="flex items-center gap-2.5">
-              <Avatar text={post.author?.avatar_initials || post.author?.name} />
+              <Avatar url={post.author?.avatar_url} initials={initials(post.author?.avatar_initials || post.author?.name)} size={36} />
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-sadak-ink leading-tight truncate">
                   {post.author?.name}
@@ -854,7 +841,7 @@ function SuggestionRow({
 
       {/* Author row */}
       <div className="flex items-center gap-2">
-        <Avatar text={sugg.author?.avatar_initials || sugg.author?.name} size={8} />
+        <Avatar url={sugg.author?.avatar_url} initials={initials(sugg.author?.avatar_initials || sugg.author?.name)} size={36} />
         <div className="min-w-0 flex-1">
           <span className="text-xs font-semibold text-sadak-ink">{sugg.author?.name}</span>
           <span className="text-xs text-sadak-muted ml-1.5">{sugg.time_ago}</span>
@@ -956,12 +943,7 @@ function SuggestionRow({
             >
               <div className="flex items-center gap-2">
                 {/* Small avatar 28px */}
-                <div
-                  className="rounded-full flex items-center justify-center shrink-0 font-bold overflow-hidden"
-                  style={{ width: 28, height: 28, background: AVATAR_BG, color: AVATAR_FG, fontSize: 9 }}
-                >
-                  {initials(reply.author_name)}
-                </div>
+                <Avatar url={reply.author?.avatar_url} initials={initials(reply.author_name)} size={28} />
                 <span className="text-xs font-semibold text-sadak-ink leading-tight">{reply.author_name}</span>
                 <span className="text-xs text-sadak-muted">· {timeAgo(reply.created_at, lang)}</span>
                 <div className="ml-auto">

@@ -4,6 +4,7 @@ import { getLeaderboard } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
 import TopBar from '../components/TopBar'
+import Avatar from '../components/Avatar'
 
 const RANK_STYLE = {
   1: { badge: '🥇' },
@@ -69,9 +70,7 @@ export default function Leaderboard() {
                   </span>
 
                   {/* Avatar */}
-                  <div className="bg-sadak-brand w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0">
-                    {entry.avatar_initials}
-                  </div>
+                  <Avatar url={entry.avatar_url} initials={entry.avatar_initials} size={40} variant="brand" />
 
                   {/* Name + stats */}
                   <div className="flex-1 min-w-0">

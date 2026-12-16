@@ -1,4 +1,4 @@
-/**
+﻿/**
  * src/i18n.js — Tole Sathi shared translation strings
  *
  * Format: flat object keyed by string ID, value is { en, ne }.
@@ -324,17 +324,7 @@ export const STRINGS = {
 
   // ── Brand tagline ──────────────────────────────────────────────────────────
   taglineBrand:           { en: 'Our tole, our voice',                   ne: 'हाम्रो टोल, हाम्रो आवाज' },
-
-  // ── Avatar / profile photo ─────────────────────────────────────────────────
-  changePhoto:          { en: 'Change photo',            ne: 'फोटो बदल्नुहोस्' },
-  removePhoto:          { en: 'Remove photo',            ne: 'फोटो हटाउनुहोस्' },
-  takePhoto:            { en: 'Take a photo',            ne: 'फोटो खिच्नुहोस्' },
-  photoHelper1:         { en: 'Your photo shows next to your name. If you have no photo, your initials are shown. Photos are hidden when you stay anonymous or hide your name.',
-                          ne: 'तपाईंको फोटो नामको छेउमा देखिन्छ। फोटो नभएमा आद्याक्षर देखाइन्छ। गुमनाम रहँदा वा नाम लुकाउँदा फोटो देखिँदैन।' },
-  photoHelper2:         { en: 'Allowed: JPG, PNG or WebP. We make it small and remove hidden data, such as the location where it was taken.',
-                          ne: 'अनुमति: JPG, PNG वा WebP। हामी फोटो सानो बनाउँछौं र छानिएको स्थान जस्ता लुकेका डेटा हटाउँछौं।' },
-  photoHiddenNote:      { en: 'Your photo is hidden from other people because you hide your name.',
-                          ne: 'तपाईंले नाम लुकाउनुभएकाले तपाईंको फोटो अरूले देख्न सक्दैनन्।' },
+
 }
 
 /**

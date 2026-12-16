@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from 'react'
+﻿import { useEffect, useState, useRef, useCallback } from 'react'
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker } from 'react-leaflet'
 import L from 'leaflet'
@@ -8,6 +8,7 @@ import {
   ArrowRight, Trash2, ChevronDown, X, MoreVertical, Flag,
 } from 'lucide-react'
 import FlagSheet from '../components/FlagSheet'
+import Avatar from '../components/Avatar'
 import {
   getReport, upvoteReport,
   getComments, addComment, deleteComment,
@@ -893,13 +894,8 @@ export default function ReportDetail() {
                     ) : comments.map(c => (
                       <div key={c.id} className="comment-item px-4 py-3 hover:bg-sadak-bg transition-colors">
                         <div className="flex items-start gap-3">
-                          {/* Comment author avatar â€” beige, no purple (Fix 3) */}
-                          <div
-                            className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                            style={{ background: AVATAR_BG, color: AVATAR_FG }}
-                          >
-                            {c.user?.avatar_initials || initials(c.user?.name || '?')}
-                          </div>
+                          {/* Comment author avatar */}
+                          <Avatar url={c.user?.avatar_url} initials={c.user?.avatar_initials || initials(c.user?.name || '?')} size={32} />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2 mb-1">
                               <p className="text-xs font-bold text-sadak-ink">{c.user?.name}</p>
@@ -1036,13 +1032,8 @@ export default function ReportDetail() {
                       </div>
                     ) : reviews.map(r => (
                       <div key={r.id} className="comment-item flex items-start gap-3 px-4 py-3.5 hover:bg-sadak-bg/60 transition-colors">
-                        {/* Review author avatar â€” beige, no purple (Fix 3) */}
-                        <div
-                          className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                          style={{ background: AVATAR_BG, color: AVATAR_FG }}
-                        >
-                          {r.user?.avatar_initials || initials(r.user?.name || '?')}
-                        </div>
+                        {/* Review author avatar */}
+                        <Avatar url={r.user?.avatar_url} initials={r.user?.avatar_initials || initials(r.user?.name || '?')} size={28} />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2">
                             <p className="text-xs font-bold text-sadak-ink">{r.user?.name}</p>
