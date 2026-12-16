@@ -56,6 +56,7 @@ class UserOut(BaseModel):
     email: Optional[str]
     is_admin: bool
     has_password: bool = True
+    avatar_url: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -69,6 +70,7 @@ class UserOut(BaseModel):
             email=user.email,
             is_admin=user.is_admin,
             has_password=bool(user.hashed_password and user.hashed_password.strip()),
+            avatar_url=user.avatar_url,
         )
 
 

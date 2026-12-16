@@ -163,6 +163,7 @@ def get_profile(u: User = Depends(get_current_user), db: Session = Depends(get_d
         "phone": u.phone,
         "email": u.email,
         "has_password": bool(u.hashed_password),
+        "avatar_url": u.avatar_url,
         **_all_settings(u),
     }
 
@@ -182,6 +183,7 @@ def update_profile(req: UpdateProfileReq, u: User = Depends(get_current_user), d
         "phone": u.phone,
         "email": u.email,
         "has_password": bool(u.hashed_password),
+        "avatar_url": u.avatar_url,
     }
 
 @router.patch("/password")
