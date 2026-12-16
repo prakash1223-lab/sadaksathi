@@ -11,7 +11,7 @@ from core.database import get_db
 from core.security import get_current_admin
 from core.notifications import create_notification
 from core.photo import process_photo
-from core.storage import upload_photo
+from core.storage import upload_photo, delete_photo
 from models.report import Report, StatusEnum
 from models.user import User
 
@@ -292,3 +292,32 @@ def export_csv(
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
+
+
+@router.delete("/users/{user_id}/avatar")
+def admin_remove_user_avatar(
+    user_id: int,
+    admin=Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    old_url = user.avatar_url
+    if old_url:
+        user.avatar_url = None
+        create_notification(
+            db,
+            user_id=user.id,
+            report_id=None,
+            notif_type="avatar_removed",
+            message="Your profile photo was removed by a moderator.",
+        )
+        db.commit()
+        try:
+            delete_photo(old_url)
+        except Exception as e:
+            print(f"[Admin] delete_photo failed (non-fatal): {e}")
+
+    return {"avatar_url": None}

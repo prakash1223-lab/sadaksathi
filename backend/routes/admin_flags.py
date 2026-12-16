@@ -37,6 +37,8 @@ class CommentContent(BaseModel):
     text: str
     author_name: str
     report_id: int
+    author_id: Optional[int] = None
+    author_avatar_url: Optional[str] = None
 
 
 class ReportContent(BaseModel):
@@ -47,6 +49,8 @@ class ReportContent(BaseModel):
     photo_url: Optional[str]
     status: str
     reporter_name: str
+    author_id: Optional[int] = None
+    author_avatar_url: Optional[str] = None
 
 
 class FlagGroupOut(BaseModel):
@@ -94,6 +98,8 @@ def _build_comment_content(comment: Comment, db: Session) -> dict:
         "text": comment.content,
         "author_name": author.name if author else "(deleted)",
         "report_id": comment.report_id,
+        "author_id": author.id if author else None,
+        "author_avatar_url": author.avatar_url if author else None,
     }
 
 
@@ -107,6 +113,8 @@ def _build_report_content(report: Report, db: Session) -> dict:
         "photo_url": report.photo_url,
         "status": report.status if isinstance(report.status, str) else report.status.value,
         "reporter_name": reporter.name if reporter else "(deleted)",
+        "author_id": reporter.id if reporter else None,
+        "author_avatar_url": reporter.avatar_url if reporter else None,
     }
 
 
@@ -125,6 +133,8 @@ def _build_post_content(post: Post, db: Session) -> dict:
         "area_name": post.area_name,
         "photo_urls": photo_urls,
         "author_name": author.name if author else "(deleted)",
+        "author_id": author.id if author else None,
+        "author_avatar_url": author.avatar_url if author else None,
     }
 
 
@@ -134,6 +144,8 @@ def _build_suggestion_content(suggestion: Suggestion, db: Session) -> dict:
         "text": suggestion.text,
         "author_name": author.name if author else "(deleted)",
         "post_id": suggestion.post_id,
+        "author_id": author.id if author else None,
+        "author_avatar_url": author.avatar_url if author else None,
     }
 
 
