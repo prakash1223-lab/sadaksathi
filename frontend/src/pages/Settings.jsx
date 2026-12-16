@@ -20,6 +20,7 @@ import {
   getContributions, deleteAccount,
 } from '../api/settings'
 import TopBar from '../components/TopBar'
+import Avatar from '../components/Avatar'
 
 // ── Version from package.json ─────────────────────────────────────────────────
 // __APP_VERSION__ is injected at build time by vite.config.js (define plugin).
@@ -313,6 +314,7 @@ export default function Settings() {
   const [profileDisplayName, setProfileDisplayName] = useState('')
   const [profilePhone, setProfilePhone]         = useState('')
   const [profileEmail, setProfileEmail]         = useState('')
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState(null)
   const [emailErr, setEmailErr]                 = useState('')
   const [profileSaved, setProfileSaved]         = useState(false)
   // Refs holding the last server-confirmed values for revert on save failure
@@ -366,6 +368,7 @@ export default function Settings() {
         setProfileDisplayName(p.display_name || '')
         setProfilePhone(p.phone || '')
         setProfileEmail(p.email || '')
+        setProfileAvatarUrl(p.avatar_url || null)
         setHasPassword(p.has_password !== false)
         // Seed saved-value refs so revert on failure works
         savedNameRef.current        = p.name || ''
@@ -709,12 +712,7 @@ export default function Settings() {
           >
             {/* Avatar */}
             <div className="flex items-center gap-4 mb-6">
-              <div
-                className="w-14 h-14 rounded-full bg-sadak-brand flex items-center justify-center text-white text-lg font-bold shrink-0"
-                aria-hidden="true"
-              >
-                {inits(profileName || user?.name || '')}
-              </div>
+              <Avatar url={profileAvatarUrl} initials={inits(profileName || user?.name || '')} size={56} variant="brand" />
               <div>
                 <p className="font-semibold text-sadak-text">{profileName || user?.name || ''}</p>
                 <p className="text-sm text-sadak-muted">{profilePhone}</p>

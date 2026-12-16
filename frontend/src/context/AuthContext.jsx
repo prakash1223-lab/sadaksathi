@@ -36,6 +36,10 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
+  const updateUser = (patch) => {
+    setUser(u => u ? { ...u, ...patch } : u)
+  }
+
   const value = {
     user,
     token,
@@ -43,6 +47,7 @@ export function AuthProvider({ children }) {
     loading,
     login,
     logout,
+    updateUser,
     // kept for backward-compat with existing code
     loginUser: login,
   }

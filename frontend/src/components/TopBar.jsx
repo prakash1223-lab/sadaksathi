@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
 import AppLogo from './AppLogo'
 import NotificationBell from './NotificationBell'
+import Avatar from './Avatar'
 import { t } from '../i18n'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -182,9 +183,9 @@ export default function TopBar() {
                   <button
                     onClick={() => setAvatarOpen(o => !o)}
                     aria-expanded={avatarOpen}
-                    className="w-9 h-9 rounded-full bg-sadak-brand text-white text-xs font-bold flex items-center justify-center min-h-[44px] min-w-[44px] hover:opacity-85 transition-opacity"
+                    className="rounded-full flex items-center justify-center min-h-[44px] min-w-[44px] hover:opacity-85 transition-opacity"
                   >
-                    {userInitials}
+                    <Avatar url={user?.avatar_url} initials={userInitials} size={36} variant="brand" />
                   </button>
 
                   {avatarOpen && (

@@ -33,6 +33,7 @@ import { t } from '../i18n'
 import { timeAgo, formatMonthYear } from '../utils/time'
 import { CATEGORIES, LEGACY_TYPE_MAP } from '../constants/categories'
 import TopBar from '../components/TopBar'
+import Avatar from '../components/Avatar'
 
 // ── Level thresholds ─────────────────────────────────────────────────────────
 const LEVELS = [
@@ -282,9 +283,7 @@ export default function Profile() {
           <Card className="order-1 lg:order-none">
             <div className="p-5">
               <div className="flex items-start justify-between gap-3">
-                <div className="w-14 h-14 rounded-full bg-[#C2410C] flex items-center justify-center text-white text-xl font-bold shrink-0 select-none">
-                  {user.avatar_initials}
-                </div>
+                <Avatar url={user.avatar_url} initials={user.avatar_initials} size={56} variant="brand" />
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setEditing(true)}
