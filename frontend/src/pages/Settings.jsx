@@ -10,7 +10,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ChevronLeft, ChevronRight, Lock, Check,
-  AlertTriangle, User as UserIcon, Sun, Moon, Monitor,
+  AlertTriangle, User as UserIcon, Sun, Moon, Monitor, Camera,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
@@ -19,8 +19,11 @@ import {
   updateNotifications, updatePrivacy, updateAccount,
   getContributions, deleteAccount,
 } from '../api/settings'
+import { removeAvatar } from '../api/auth'
 import TopBar from '../components/TopBar'
 import Avatar from '../components/Avatar'
+import AvatarEditor from '../components/AvatarEditor'
+import { showGlobalToast } from '../utils/toast'
 
 // ── Version from package.json ─────────────────────────────────────────────────
 // __APP_VERSION__ is injected at build time by vite.config.js (define plugin).
@@ -122,6 +125,16 @@ const I18N = {
   connectionErr:       { en: 'Connection error, try again.', ne: 'कनेक्शन त्रुटि, फेरि प्रयास गर्नुस्।' },
   profileSaveErr:      { en: 'Could not save. Check your connection.',
                          ne: 'सेभ गर्न सकिएन। कनेक्शन जाँच्नुस्।' },
+  changePhoto:         { en: 'Change photo',          ne: 'फोटो बदल्नुहोस्' },
+  removePhoto:         { en: 'Remove photo',           ne: 'फोटो हटाउनुहोस्' },
+  photoHelper1:        { en: 'Your photo shows next to your name. If you have no photo, your initials are shown. Photos are hidden when you stay anonymous or hide your name.',
+                         ne: 'तपाईंको फोटो नामको छेउमा देखिन्छ। फोटो नभएमा आद्याक्षर देखाइन्छ। गुमनाम रहँदा वा नाम लुकाउँदा फोटो देखिँदैन।' },
+  photoHelper2:        { en: 'Allowed: JPG, PNG or WebP. We make it small and remove hidden data, such as the location where it was taken.',
+                         ne: 'अनुमति: JPG, PNG वा WebP। हामी फोटो सानो बनाउँछौं र छानिएको स्थान जस्ता लुकेका डेटा हटाउँछौं।' },
+  photoHiddenNote:     { en: 'Your photo is hidden from other people because you hide your name.',
+                         ne: 'तपाईंले नाम लुकाउनुभएकाले तपाईंको फोटो अरूले देख्न सक्दैनन्।' },
+  removeFailed:        { en: 'Could not remove photo. Please try again.',
+                         ne: 'फोटो हटाउन सकिएन। फेरि प्रयास गर्नुहोस्।' },
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -296,7 +309,7 @@ const SIDEBAR_NAV = [
 
 // ── Main component ─────────────────────────────────────────────────────────────
 export default function Settings() {
-  const { user, logout } = useAuth()
+  const { user, logout, updateUser } = useAuth()
   const { lang, setLang: setContextLang, theme, setTheme } = useSettings()
   const navigate = useNavigate()
 
@@ -324,6 +337,9 @@ export default function Settings() {
   const [profileNameErr, setProfileNameErr]           = useState('')
   const [profileDisplayNameErr, setProfileDisplayNameErr] = useState('')
   const [profileEmailSaveErr, setProfileEmailSaveErr] = useState('')
+
+  // ── AvatarEditor modal ──
+  const [showAvatarEditor, setShowAvatarEditor] = useState(false)
 
   // ── Privacy state ──
   const [privAnonymous, setPrivAnonymous]       = useState(false)
@@ -453,6 +469,29 @@ export default function Settings() {
         setProfileEmail(savedEmailRef.current)
         setProfileEmailSaveErr(t('profileSaveErr'))
       }
+    }
+  }
+
+  // ── Avatar upload / remove ─────────────────────────────────────────────────
+  const handleAvatarUploaded = (url) => {
+    setProfileAvatarUrl(url)
+    updateUser({ avatar_url: url })
+    flashSaved(setProfileSaved)
+  }
+
+  const handleAvatarRemoved = () => {
+    setProfileAvatarUrl(null)
+    updateUser({ avatar_url: null })
+    flashSaved(setProfileSaved)
+  }
+
+  const handleDirectRemove = async () => {
+    try {
+      await removeAvatar()
+      handleAvatarRemoved()
+    } catch (err) {
+      const msg = err.response?.data?.detail || t('removeFailed')
+      showGlobalToast(msg, 'error')
     }
   }
 
@@ -666,6 +705,17 @@ export default function Settings() {
         </div>
       )}
 
+      {/* ── AvatarEditor modal ── */}
+      {showAvatarEditor && (
+        <AvatarEditor
+          hasPhoto={!!profileAvatarUrl}
+          lang={lang}
+          onClose={() => setShowAvatarEditor(false)}
+          onUploaded={handleAvatarUploaded}
+          onRemoved={handleAvatarRemoved}
+        />
+      )}
+
       <div className="max-w-6xl mx-auto px-4 py-6 lg:py-10 flex gap-8">
 
         {/* ── Desktop sidebar ── */}
@@ -710,17 +760,71 @@ export default function Settings() {
             lang={lang}
             subtitle={t('profileSub')}
           >
-            {/* Avatar */}
-            <div className="flex items-center gap-4 mb-6">
-              <Avatar url={profileAvatarUrl} initials={inits(profileName || user?.name || '')} size={56} variant="brand" />
-              <div>
+            {/* Avatar block */}
+            <div className="flex flex-col items-center gap-3 mb-6 md:flex-row md:items-center md:gap-4">
+              {/* Avatar with camera badge */}
+              <div className="relative shrink-0">
+                <Avatar
+                  url={profileAvatarUrl}
+                  initials={inits(profileName || user?.name || '')}
+                  size={96}
+                  variant="brand"
+                />
+                {/* Camera badge button */}
+                <button
+                  aria-label={t('changePhoto')}
+                  onClick={() => setShowAvatarEditor(true)}
+                  className="absolute bottom-0 right-0 w-11 h-11 flex items-center justify-center rounded-full text-white ring-[3px] ring-white dark:ring-sadak-card shadow-sm transition-opacity hover:opacity-90"
+                  style={{ background: '#C2410C' }}
+                >
+                  <Camera size={18} strokeWidth={2} />
+                </button>
+              </div>
+
+              {/* Name / phone */}
+              <div className="flex-1 min-w-0 text-center md:text-left">
                 <p className="font-semibold text-sadak-text">{profileName || user?.name || ''}</p>
                 <p className="text-sm text-sadak-muted">{profilePhone}</p>
               </div>
-              <div className="ml-auto">
+
+              <div className="md:ml-auto">
                 <SavedPill visible={profileSaved} />
               </div>
             </div>
+
+            {/* Change / Remove photo buttons */}
+            <div className="flex gap-3 mb-3">
+              <button
+                onClick={() => setShowAvatarEditor(true)}
+                className="flex-1 border border-sadak-border text-sadak-text font-semibold py-2.5 rounded-xl text-sm hover:bg-sadak-tint transition-colors"
+                style={{ minHeight: 44 }}
+              >
+                {t('changePhoto')}
+              </button>
+              {profileAvatarUrl && (
+                <button
+                  onClick={handleDirectRemove}
+                  className="flex-1 border border-sadak-border text-sadak-muted font-semibold py-2.5 rounded-xl text-sm hover:bg-sadak-tint transition-colors"
+                  style={{ minHeight: 44 }}
+                >
+                  {t('removePhoto')}
+                </button>
+              )}
+            </div>
+
+            {/* Helper text */}
+            <p className="text-sm text-sadak-muted leading-relaxed mb-1">
+              {t('photoHelper1')}
+            </p>
+            <p className="text-xs text-sadak-muted leading-relaxed mb-4">
+              {t('photoHelper2')}
+            </p>
+            {/* Privacy note — shown when name is hidden or anonymous */}
+            {(privAnonymous || !privShowName) && (
+              <p className="text-xs text-sadak-muted leading-relaxed mb-4 italic">
+                {t('photoHiddenNote')}
+              </p>
+            )}
 
             {/* Full name */}
             <Field
