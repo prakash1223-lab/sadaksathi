@@ -115,6 +115,7 @@ class LeaderboardEntry(BaseModel):
     user_id: int = 0   # always 0 in responses — real user ids are never public
     name: str
     avatar_initials: str
+    avatar_url: Optional[str] = None
     total_reports: int
     fixed: int
     impact_score: int
@@ -275,7 +276,7 @@ def get_leaderboard(db: Session = Depends(get_db)):
     their name (privacy_show_name) appear; anonymous reports are excluded
     from scoring; user ids are never exposed.
     """
-    from core.privacy import author_label, sql_leaderboard_eligible, sql_exclude_anonymous
+    from core.privacy import author_label, avatar_url_for, sql_leaderboard_eligible, sql_exclude_anonymous
 
     eligible_users = (
         db.query(User)
@@ -295,6 +296,7 @@ def get_leaderboard(db: Session = Depends(get_db)):
             "user_id": 0,
             "name": label,
             "avatar_initials": get_initials(label),
+            "avatar_url": avatar_url_for(u, None),
             "total_reports": s.total_reports,
             "fixed": s.fixed,
             "impact_score": s.impact_score,

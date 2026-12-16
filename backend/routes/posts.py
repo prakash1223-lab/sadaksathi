@@ -22,6 +22,7 @@ from core.limiter import ip_limiter, user_limiter
 from core.photo import process_photo
 from core.privacy import (
     author_label,
+    avatar_url_for,
     filter_posts_visible,
     filter_suggestions_visible,
     post_visible_to,
@@ -52,6 +53,7 @@ CONTACT_BLOCKED_DETAIL = "Please do not post phone numbers, links or email addre
 class AuthorOut(BaseModel):
     name: str
     avatar_initials: str
+    avatar_url: Optional[str] = None
 
 
 class TopSuggestionOut(BaseModel):
@@ -128,7 +130,7 @@ class SolvedIn(BaseModel):
 def _author_out(user, viewer) -> AuthorOut:
     """Author label with the same privacy rules as comments."""
     name = author_label(user, viewer, is_anonymous=False)
-    return AuthorOut(name=name, avatar_initials=_initials(name))
+    return AuthorOut(name=name, avatar_initials=_initials(name), avatar_url=avatar_url_for(user, viewer))
 
 
 def _parse_photo_urls(raw) -> List[str]:
