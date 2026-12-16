@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional, List
@@ -8,6 +8,8 @@ from collections import defaultdict
 from core.database import get_db
 from core.security import get_current_user, hash_password, verify_password
 from core.limiter import user_limiter
+from core.photo import process_avatar
+from core.storage import upload_photo, delete_photo
 from models.user import User
 from models.report import Report, StatusEnum
 
@@ -24,6 +26,7 @@ class UserOut(BaseModel):
     is_admin: bool
     joined_date: Optional[str]
     avatar_initials: str
+    avatar_url: Optional[str] = None
     class Config:
         from_attributes = True
 
@@ -254,6 +257,7 @@ def get_profile(
             id=current_user.id, name=current_user.name, phone=current_user.phone,
             email=current_user.email, is_admin=current_user.is_admin,
             joined_date=joined, avatar_initials=get_initials(current_user.name),
+            avatar_url=current_user.avatar_url,
         ),
         stats=stats,
         reports=reports,
@@ -319,6 +323,7 @@ def update_profile(
         email=current_user.email, is_admin=current_user.is_admin,
         joined_date=current_user.created_at.strftime("%Y-%m-%d") if current_user.created_at else None,
         avatar_initials=get_initials(current_user.name),
+        avatar_url=current_user.avatar_url,
     )
 
 
@@ -342,6 +347,75 @@ def change_password(
 class DeleteAccountRequest(BaseModel):
     password: Optional[str] = None
     confirm: Optional[str] = None
+
+
+# ── Avatar endpoints ──────────────────────────────────────────────────────────
+
+ALLOWED_AVATAR_TYPES = {"image/jpeg", "image/png", "image/webp"}
+MAX_AVATAR_BYTES = 5 * 1024 * 1024  # 5 MB
+
+
+@router.post("/avatar")
+@user_limiter.limit("5/hour")
+def upload_avatar(
+    request: Request,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    # Validate content type
+    if file.content_type not in ALLOWED_AVATAR_TYPES:
+        raise HTTPException(status_code=400, detail="Only JPG, PNG or WebP photos are allowed")
+
+    # Read bytes
+    raw = file.file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty")
+    if len(raw) > MAX_AVATAR_BYTES:
+        raise HTTPException(status_code=400, detail="Photo is too large (max 5 MB)")
+
+    # Process (raises HTTP 400 for unreadable images)
+    processed = process_avatar(raw)
+
+    # Upload
+    try:
+        new_url = upload_photo(processed, "image/jpeg", folder="avatars")
+    except Exception as e:
+        print(f"[Avatar] upload failed: {e}")
+        raise HTTPException(status_code=500, detail="Could not save photo")
+
+    # Persist new URL first, then delete old one
+    old_url = current_user.avatar_url
+    current_user.avatar_url = new_url
+    db.commit()
+
+    if old_url:
+        try:
+            delete_photo(old_url)
+        except Exception as e:
+            print(f"[Avatar] delete old avatar failed (non-fatal): {e}")
+
+    return {"avatar_url": new_url}
+
+
+@router.delete("/avatar")
+@user_limiter.limit("20/hour")
+def delete_avatar(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    old_url = current_user.avatar_url
+    if old_url:
+        current_user.avatar_url = None
+        db.commit()
+        try:
+            delete_photo(old_url)
+        except Exception as e:
+            print(f"[Avatar] delete avatar failed (non-fatal): {e}")
+
+    return {"avatar_url": None}
+
 
 
 @router.delete("/account", status_code=200)
@@ -375,7 +449,6 @@ def delete_account(
     from models.report import Report
     from models.upvote import Upvote
     from models.notification import Notification
-    from core.storage import delete_photo
     from models.flag import Flag
     from models.comment import Comment
     from models.review import Review
@@ -558,12 +631,21 @@ def delete_account(
     # Delete this user's reviews and custom SOS contacts before deleting the user
     db.query(Review).filter(Review.user_id == current_user.id).delete(synchronize_session=False)
     db.query(CustomSosContact).filter(CustomSosContact.user_id == current_user.id).delete(synchronize_session=False)
+    # Capture avatar URL before deleting the user row
+    avatar_url_to_delete = current_user.avatar_url
     db.delete(current_user)
     db.commit()
 
     # Delete stored photos after the transaction (errors are logged, never raised)
     for url in photo_urls:
         delete_photo(url)
+
+    # Delete avatar photo (non-fatal)
+    if avatar_url_to_delete:
+        try:
+            delete_photo(avatar_url_to_delete)
+        except Exception as e:
+            print(f"[Storage] delete avatar photo failed (non-fatal): {e}")
 
     # Delete community post photos (collected before the commit above).
     for url in post_photo_urls:
