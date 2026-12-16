@@ -32,17 +32,21 @@ def _sb():
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
-def upload_photo(file_bytes: bytes, content_type: str) -> str:
+def upload_photo(file_bytes: bytes, content_type: str, folder: str = "reports") -> str:
     """
     Upload photo bytes and return a public URL string.
 
-    Production (SUPABASE_URL set): uploads to Supabase Storage "photos" bucket.
+    Production (SUPABASE_URL set): uploads to Supabase Storage "photos" bucket
+                                   under <folder>/<uuid>.jpg.
     Development (no SUPABASE_URL):  writes to local UPLOAD_DIR and returns a
                                     relative path like /uploads/<uuid>.jpg.
+
+    folder: subfolder inside the "photos" bucket (default "reports").
+            Pass folder="avatars" for profile photo uploads.
     """
     if settings.SUPABASE_URL:
         # ── Supabase path ──────────────────────────────────────────────────
-        name = f"reports/{uuid.uuid4().hex}.jpg"
+        name = f"{folder}/{uuid.uuid4().hex}.jpg"
         _sb().storage.from_("photos").upload(
             name,
             file_bytes,
@@ -76,7 +80,7 @@ def delete_photo(photo_url: str) -> None:
         if settings.SUPABASE_URL and "/object/public/photos/" in photo_url:
             # Extract object path after "/object/public/photos/"
             marker = "/object/public/photos/"
-            object_path = "photos/" + photo_url.split(marker, 1)[1]
+            object_path = photo_url.split(marker, 1)[1]
             _sb().storage.from_("photos").remove([object_path])
 
         elif photo_url.startswith("/uploads/"):

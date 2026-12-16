@@ -121,6 +121,8 @@ async def startup():
                 "ALTER TABLE suggestions ADD COLUMN IF NOT EXISTS parent_id INTEGER",
                 # Feature: G1 — post_id on notifications
                 "ALTER TABLE notifications ADD COLUMN IF NOT EXISTS post_id INTEGER",
+                # Feature: profile avatars
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT",
             ]
             for sql in migrations:
                 try:

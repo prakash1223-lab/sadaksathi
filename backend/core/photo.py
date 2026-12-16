@@ -72,3 +72,50 @@ def process_photo(raw_bytes: bytes) -> bytes:
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=JPEG_QUALITY, optimize=True)
     return buf.getvalue()
+
+
+AVATAR_SIZE = 256       # px — both width and height
+AVATAR_QUALITY = 85
+
+
+def process_avatar(raw_bytes: bytes) -> bytes:
+    """
+    Open, orient, center-crop to square, resize to 256×256, and re-save as
+    a clean JPEG with no metadata.  Raises HTTP 400 for unreadable files.
+
+    Steps mirror process_photo (validate → exif_transpose → RGB → JPEG
+    with no metadata) but add a center-crop before the resize, and always
+    produce exactly 256×256 at quality 85.
+    """
+    try:
+        img = Image.open(io.BytesIO(raw_bytes))
+    except Exception:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid image file. Please upload a valid JPEG, PNG, or WEBP photo.",
+        )
+
+    # 1. Apply EXIF orientation
+    try:
+        img = ImageOps.exif_transpose(img)
+    except Exception:
+        pass  # non-fatal
+
+    # 2. Convert to plain RGB
+    if img.mode not in ("RGB",):
+        img = img.convert("RGB")
+
+    # 3. Center-crop to square (use the shorter side)
+    w, h = img.size
+    side = min(w, h)
+    left = (w - side) // 2
+    top  = (h - side) // 2
+    img = img.crop((left, top, left + side, top + side))
+
+    # 4. Resize to AVATAR_SIZE × AVATAR_SIZE
+    img = img.resize((AVATAR_SIZE, AVATAR_SIZE), Image.LANCZOS)
+
+    # 5. Re-save as JPEG without any metadata
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=AVATAR_QUALITY, optimize=True)
+    return buf.getvalue()

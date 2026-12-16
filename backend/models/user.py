@@ -55,6 +55,9 @@ class User(Base):
     account_language = Column(String, default="en")
     account_theme    = Column(String, default="system")
 
+    # ── Avatar ─────────────────────────────────────────────────────────────
+    avatar_url = Column(String, nullable=True)
+
     reports       = relationship("Report",           back_populates="reporter")
     notifications = relationship("Notification",     back_populates="user")
     sos_contacts  = relationship("CustomSosContact", back_populates="user")

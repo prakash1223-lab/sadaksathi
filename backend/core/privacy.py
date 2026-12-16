@@ -327,3 +327,29 @@ def filter_suggestions_visible(q, viewer=None):
     """Apply the suggestion-visibility filter to a Suggestion query (admins see all)."""
     expr = sql_suggestion_visible(viewer)
     return q if expr is None else q.filter(expr)
+
+
+# ── Avatar visibility ─────────────────────────────────────────────────────────
+
+def avatar_url_for(user, viewer) -> "Optional[str]":
+    """Return the avatar URL that *viewer* is allowed to see for *user*.
+
+    Avatar follows the same rule as the name: never show it when the name
+    is hidden.  Rules in priority order:
+
+    1. No user or no avatar → None.
+    2. Privileged viewer (admin, or viewer.id == user.id) → user.avatar_url.
+    3. Name is hidden (_privacy_show_name is False) → None.
+    4. User is globally anonymous (privacy_anonymous True; NULL = False) → None.
+    5. Otherwise → user.avatar_url.
+    """
+    if user is None or not user.avatar_url:
+        return None
+    if viewer is not None and (viewer.is_admin or viewer.id == user.id):
+        return user.avatar_url
+    if not _privacy_show_name(user):
+        return None
+    anon = user.privacy_anonymous
+    if anon is not None and bool(anon):
+        return None
+    return user.avatar_url
