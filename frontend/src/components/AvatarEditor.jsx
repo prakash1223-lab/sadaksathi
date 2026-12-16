@@ -24,6 +24,7 @@ const AE_STRINGS = {
   usePhoto:             { en: 'Use photo',                     ne: 'फोटो प्रयोग गर्नुहोस्' },
   chooseAnother:        { en: 'Choose another photo',          ne: 'अर्को फोटो छान्नुहोस्' },
   zoom:                 { en: 'Zoom',                          ne: 'जुम' },
+  cropArea:             { en: 'Crop area',                     ne: 'क्रप गर्ने क्षेत्र' },
   cropHint:             { en: 'Drag the photo and use the slider. The circle is what people will see.',
                           ne: 'फोटो तान्नुहोस् र स्लाइडर प्रयोग गर्नुहोस्। सर्कलभित्रको भाग मान्छेहरूले देख्नेछन्।' },
   invalidType:          { en: 'Only JPG, PNG or WebP photos are allowed.',
@@ -148,24 +149,32 @@ export default function AvatarEditor({ hasPhoto, lang, onClose, onUploaded, onRe
     setZoom(1)
     setOffset({ x: 0, y: 0 })
 
-    // Decode image
+    // Decode image — try ImageBitmap first, fall back to HTMLImageElement
+    const tryFallback = async () => {
+      const url = URL.createObjectURL(file)
+      setObjUrl(url)
+      const img = new window.Image()
+      await new Promise((resolve, reject) => {
+        img.onload = resolve
+        img.onerror = reject
+        img.src = url
+      })
+      setImgElement(img)
+      setImgBitmap(null)
+    }
+
     try {
       if (typeof createImageBitmap === 'function') {
-        const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
-        setImgBitmap(bmp)
-        setImgElement(null)
+        try {
+          const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' })
+          setImgBitmap(bmp)
+          setImgElement(null)
+        } catch {
+          // ImageBitmap failed (e.g. imageOrientation unsupported) — use fallback
+          await tryFallback()
+        }
       } else {
-        // Fallback: HTMLImageElement
-        const url = URL.createObjectURL(file)
-        setObjUrl(url)
-        const img = new window.Image()
-        await new Promise((resolve, reject) => {
-          img.onload = resolve
-          img.onerror = reject
-          img.src = url
-        })
-        setImgElement(img)
-        setImgBitmap(null)
+        await tryFallback()
       }
       setStep('crop')
     } catch {
@@ -364,6 +373,27 @@ export default function AvatarEditor({ hasPhoto, lang, onClose, onUploaded, onRe
     }
   }
 
+  // ── Hidden file inputs — always mounted so refs are stable ──────────────
+  const fileInputs = (
+    <>
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="user"
+        className="hidden"
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; handleFile(f) }}
+      />
+      <input
+        ref={galleryInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; handleFile(f) }}
+      />
+    </>
+  )
+
   // ── Render: options step ──────────────────────────────────────────────────
   if (step === 'options') {
     return (
@@ -373,6 +403,8 @@ export default function AvatarEditor({ hasPhoto, lang, onClose, onUploaded, onRe
         style={{ background: 'rgba(0,0,0,0.55)' }}
         onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
       >
+        {fileInputs}
+
         {/* Sheet / card */}
         <div
           ref={sheetRef}
@@ -397,23 +429,6 @@ export default function AvatarEditor({ hasPhoto, lang, onClose, onUploaded, onRe
               {ae('profilePhoto', lang)}
             </p>
           </div>
-
-          {/* Hidden file inputs */}
-          <input
-            ref={cameraInputRef}
-            type="file"
-            accept="image/*"
-            capture="user"
-            className="hidden"
-            onChange={(e) => handleFile(e.target.files?.[0])}
-          />
-          <input
-            ref={galleryInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="hidden"
-            onChange={(e) => handleFile(e.target.files?.[0])}
-          />
 
           {/* Rows */}
           <div className="py-2">
@@ -471,6 +486,8 @@ export default function AvatarEditor({ hasPhoto, lang, onClose, onUploaded, onRe
       className="fixed inset-0 z-50 flex items-start md:items-center justify-center md:p-4"
       style={{ background: '#111111' }}
     >
+      {fileInputs}
+
       {/* Inner container: full screen on phone, card on wide */}
       <div
         className="w-full h-full md:h-auto md:w-full md:max-w-md md:rounded-2xl flex flex-col overflow-hidden"
@@ -496,7 +513,7 @@ export default function AvatarEditor({ hasPhoto, lang, onClose, onUploaded, onRe
           <div
             ref={cropBoxRef}
             role="img"
-            aria-label="Crop area"
+            aria-label={ae('cropArea', lang)}
             tabIndex={0}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -593,12 +610,7 @@ export default function AvatarEditor({ hasPhoto, lang, onClose, onUploaded, onRe
             </button>
 
             <button
-              onClick={() => {
-                releaseCrop()
-                setStep('options')
-                // Re-trigger file input immediately by clicking gallery
-                setTimeout(() => galleryInputRef.current?.click(), 50)
-              }}
+              onClick={() => galleryInputRef.current?.click()}
               disabled={uploading}
               className="w-full font-semibold rounded-xl border border-white/40 text-white hover:bg-white/10 transition-colors disabled:opacity-60"
               style={{ minHeight: 48 }}
