@@ -9,7 +9,7 @@
  *   onRemoved ()=>void
  */
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Camera, Image as ImageIcon, Trash2, Loader2, X } from 'lucide-react'
+import { Camera, Image as ImageIcon, Trash2, Loader2 } from 'lucide-react'
 import { uploadAvatar, removeAvatar } from '../api/auth'
 import { showGlobalToast } from '../utils/toast'
 
@@ -64,8 +64,26 @@ export default function AvatarEditor({ hasPhoto, lang, onClose, onUploaded, onRe
   const [objUrl, setObjUrl]  = useState(null)        // object URL to revoke
   const [pickedFile, setPickedFile] = useState(null) // original File for "choose another"
 
-  const boxSide = Math.min(358, (typeof window !== 'undefined' ? window.innerWidth : 390) - 32)
+  const [boxSide, setBoxSide] = useState(
+    () => Math.min(358, (typeof window !== 'undefined' ? window.innerWidth : 390) - 32)
+  )
   const circleDiam = Math.round(boxSide * 0.72)
+
+  // Update boxSide on orientation change / resize
+  useEffect(() => {
+    const onResize = () => {
+      const next = Math.min(358, window.innerWidth - 32)
+      setBoxSide((prev) => {
+        if (prev !== next) {
+          // Re-clamp offset to new geometry after state update
+          return next
+        }
+        return prev
+      })
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   const [zoom, setZoom]   = useState(1)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
@@ -289,6 +307,14 @@ export default function AvatarEditor({ hasPhoto, lang, onClose, onUploaded, onRe
     }
   }
 
+  // Re-clamp offset when boxSide changes (orientation flip)
+  useEffect(() => {
+    if (step === 'crop') {
+      setOffset((prev) => clampOffset(prev.x, prev.y, zoom))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boxSide])
+
   // Re-clamp offset when zoom changes
   const handleZoomChange = (newZoom) => {
     setZoom(newZoom)
@@ -296,13 +322,32 @@ export default function AvatarEditor({ hasPhoto, lang, onClose, onUploaded, onRe
   }
 
   // ── Draw crop preview canvas (always dark) ────────────────────────────────
-  // We use CSS transform to position the image for the preview; canvas is hidden
-  // and only used at "Use photo" time.
+  // For the ImageBitmap path: redraw the preview canvas whenever zoom/offset/boxSide
+  // change so the visual always matches what handleUsePhoto will export.
+  const previewCanvasRef = useRef(null)
+  useEffect(() => {
+    const canvas = previewCanvasRef.current
+    if (!canvas || !imgBitmap) return
+    const ctx = canvas.getContext('2d')
+    const srcW = imgBitmap.width
+    const srcH = imgBitmap.height
+    const scale = (zoom * boxSide) / Math.min(srcW, srcH)
+    const dw = srcW * scale
+    const dh = srcH * scale
+    const imgX = (boxSide - dw) / 2 + offset.x
+    const imgY = (boxSide - dh) / 2 + offset.y
+    canvas.width = boxSide
+    canvas.height = boxSide
+    ctx.clearRect(0, 0, boxSide, boxSide)
+    ctx.drawImage(imgBitmap, imgX, imgY, dw, dh)
+  }, [imgBitmap, zoom, offset, boxSide])
+
+  // For the img-fallback path, use CSS position/size (same as before)
   const src = imgBitmap || imgElement
   let imgStyle = {}
-  if (src) {
-    const srcW = imgBitmap ? imgBitmap.width  : imgElement.naturalWidth
-    const srcH = imgBitmap ? imgBitmap.height : imgElement.naturalHeight
+  if (imgElement && !imgBitmap) {
+    const srcW = imgElement.naturalWidth
+    const srcH = imgElement.naturalHeight
     const scale = (zoom * boxSide) / Math.min(srcW, srcH)
     const dw = srcW * scale
     const dh = srcH * scale
@@ -470,14 +515,17 @@ export default function AvatarEditor({ hasPhoto, lang, onClose, onUploaded, onRe
             {/* Image */}
             {src && (
               imgBitmap ? (
+                /* Canvas redraws via useEffect on zoom/offset/boxSide change */
                 <canvas
-                  style={imgStyle}
-                  ref={(el) => {
-                    if (el && imgBitmap) {
-                      el.width = imgBitmap.width
-                      el.height = imgBitmap.height
-                      el.getContext('2d').drawImage(imgBitmap, 0, 0)
-                    }
+                  ref={previewCanvasRef}
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    width: boxSide,
+                    height: boxSide,
+                    userSelect: 'none',
+                    pointerEvents: 'none',
                   }}
                 />
               ) : imgElement ? (
