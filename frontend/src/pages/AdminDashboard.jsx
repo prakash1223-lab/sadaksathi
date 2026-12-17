@@ -6,19 +6,20 @@ import 'leaflet.heat'
 import {
   AlertTriangle, CheckCircle2, Clock, FileText, Eye, EyeOff,
   Download, ChevronLeft, ChevronRight, RefreshCw, MapPin,
-  Users, TrendingUp, Flame, Flag, MessageSquare
+  Users, TrendingUp, Flame, Flag, MessageSquare, Trash2
 } from 'lucide-react'
 import { timeAgo } from '../utils/time'
 import { useAuth } from '../context/AuthContext'
 import {
   getAdminStats, getAdminReports, updateStatus, exportCsv, getHeatmapData,
-  getAdminFlags, resolveFlag,
+  getAdminFlags, resolveFlag, removeUserAvatar,
 } from '../api/admin'
 import { CATEGORIES, LEGACY_TYPE_MAP } from '../constants/categories'
 import { compressPhoto } from '../utils/compressPhoto'
 import { showGlobalToast } from '../utils/toast'
 import { getPhotoUrl } from '../utils/photo'
 import TopBar from '../components/TopBar'
+import Avatar from '../components/Avatar'
 
 // ── Palette constants ─────────────────────────────────────────────────────────
 const C = {
@@ -230,6 +231,35 @@ function FlagsPanel({ onResolved }) {
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState(null)
   const [busyKey, setBusyKey] = useState(null)
+  const [busyAvatar, setBusyAvatar] = useState(null)
+
+  const getInitials = (name) => {
+    if (!name) return '?'
+    const parts = name.trim().split(/\s+/)
+    if (parts.length === 1) return parts[0][0].toUpperCase()
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+  }
+
+  const handleRemoveAvatar = async (authorId, authorName) => {
+    if (!window.confirm("Remove this user's profile photo? They will get a notification.")) return
+    setBusyAvatar(authorId)
+    try {
+      await removeUserAvatar(authorId)
+      showGlobalToast('Profile photo removed.', 'success')
+      setItems(prev => prev.map(it =>
+        it.content?.author_id === authorId
+          ? { ...it, content: { ...it.content, author_avatar_url: null } }
+          : it
+      ))
+    } catch (err) {
+      showGlobalToast(
+        err?.response?.data?.detail || 'Could not remove the photo. Try again.',
+        'error'
+      )
+    } finally {
+      setBusyAvatar(null)
+    }
+  }
 
   const fetchFlags = () => {
     setLoading(true)
@@ -479,6 +509,28 @@ function FlagsPanel({ onResolved }) {
                         By <span className="font-medium text-gray-700">{content.author_name || '(unknown)'}</span>
                         on post #{content.post_id}
                       </p>
+                    </div>
+                  )}
+
+                  {/* Avatar removal row */}
+                  {content.author_id && content.author_avatar_url && (
+                    <div className="flex flex-wrap items-center gap-2 mb-2 mt-1">
+                      <Avatar
+                        size={36}
+                        url={content.author_avatar_url}
+                        initials={getInitials(content.author_name || content.reporter_name)}
+                      />
+                      <span className="text-xs text-gray-500">
+                        Profile photo of {content.author_name || content.reporter_name || '(unknown)'}
+                      </span>
+                      <button
+                        onClick={() => handleRemoveAvatar(content.author_id, content.author_name || content.reporter_name)}
+                        disabled={busyAvatar === content.author_id}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 rounded-xl transition-colors disabled:opacity-50 min-h-[44px]"
+                        style={{ border: `1px solid ${C.border}`, color: C.ink, background: '#fff' }}
+                      >
+                        <Trash2 size={13} /> Remove photo
+                      </button>
                     </div>
                   )}
 

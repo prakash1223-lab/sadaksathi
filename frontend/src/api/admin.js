@@ -9,6 +9,8 @@ export const getAdminFlags = (params = {}) => api.get('/admin/flags', { params }
 export const resolveFlag   = (targetType, targetId, action) =>
   api.patch(`/admin/flags/${targetType}/${targetId}`, { action })
 
+export const removeUserAvatar = (userId) => api.delete(`/admin/users/${userId}/avatar`)
+
 // status + optional after-photo file
 export const updateStatus = (id, status, afterPhoto = null) => {
   const fd = new FormData()

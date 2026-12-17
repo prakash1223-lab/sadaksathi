@@ -321,6 +321,7 @@ export const STRINGS = {
   deleteReply:            { en: 'Delete reply',                           ne: 'जवाफ मेटाउनुहोस्' },
   notifReplied:           { en: '{name} replied to your suggestion',      ne: '{name} ले तपाईंको सुझावमा जवाफ दियो' },
   notifSuggested:         { en: '{name} suggested a fix on your post',    ne: '{name} ले तपाईंको पोस्टमा सुझाव दियो' },
+  notifAvatarRemoved:     { en: 'Your profile photo was removed by a moderator.', ne: 'तपाईंको प्रोफाइल फोटो मोडरेटरले हटाएको छ।' },
 
   // ── Brand tagline ──────────────────────────────────────────────────────────
   taglineBrand:           { en: 'Our tole, our voice',                   ne: 'हाम्रो टोल, हाम्रो आवाज' },

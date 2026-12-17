@@ -5,7 +5,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  Bell, CheckCircle, Clock, ThumbsUp, MessageSquare, CornerDownRight,
+  Bell, CheckCircle, Clock, ThumbsUp, MessageSquare, CornerDownRight, ImageOff,
 } from 'lucide-react'
 import { getUnreadCount, getNotifications, markRead, markAllRead } from '../api/notifications'
 import { timeAgo } from '../utils/time'
@@ -74,6 +74,13 @@ function NotifIcon({ type, isRead }) {
       </div>
     )
   }
+  if (type === 'avatar_removed') {
+    return (
+      <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${baseBg} text-sadak-brand`}>
+        <ImageOff size={16} />
+      </div>
+    )
+  }
   // fallback
   return (
     <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${baseBg} text-sadak-brand`}>
@@ -99,6 +106,9 @@ function localiseMessage(n, lang) {
     if (idx === -1) return n.message
     const name = n.message.slice(0, idx)
     return t('notifSuggested', lang).replace('{name}', name)
+  }
+  if (n.type === 'avatar_removed') {
+    return t('notifAvatarRemoved', lang)
   }
   return n.message
 }
@@ -167,7 +177,9 @@ export default function NotificationBell({ lang = 'en' }) {
       setUnread(c => Math.max(0, c - 1))
     }
     setOpen(false)
-    if (n.report_id) {
+    if (n.type === 'avatar_removed') {
+      navigate('/settings')
+    } else if (n.report_id) {
       navigate(`/reports/${n.report_id}`)
     } else if (n.post_id) {
       navigate(`/posts/${n.post_id}`)
@@ -266,6 +278,18 @@ export default function NotificationBell({ lang = 'en' }) {
                       <Link
                         key={n.id}
                         to={`/reports/${n.report_id}`}
+                        onClick={() => handleClickNotif(n)}
+                        className={rowClass}
+                      >
+                        <RowInner n={n} />
+                      </Link>
+                    )
+                  }
+                  if (n.type === 'avatar_removed') {
+                    return (
+                      <Link
+                        key={n.id}
+                        to="/settings"
                         onClick={() => handleClickNotif(n)}
                         className={rowClass}
                       >
