@@ -92,6 +92,7 @@ class ReplyOut(BaseModel):
     parent_id: int
     text: str
     author_name: str
+    author_avatar_url: Optional[str] = None
     is_mine: bool
     is_hidden: bool
     created_at: datetime
@@ -641,6 +642,7 @@ def list_suggestions(
                 parent_id=r.parent_id,
                 text=r.text,
                 author_name=author_label(r.user, current_user, is_anonymous=False),
+                author_avatar_url=avatar_url_for(r.user, current_user),
                 is_mine=(current_user is not None and current_user.id == r.user_id),
                 is_hidden=bool(r.is_hidden) if r.is_hidden is not None else False,
                 created_at=r.created_at,

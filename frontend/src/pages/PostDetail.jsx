@@ -943,7 +943,7 @@ function SuggestionRow({
             >
               <div className="flex items-center gap-2">
                 {/* Small avatar 28px */}
-                <Avatar url={reply.author?.avatar_url} initials={initials(reply.author_name)} size={28} />
+                <Avatar url={reply.author_avatar_url} initials={initials(reply.author_name)} size={28} />
                 <span className="text-xs font-semibold text-sadak-ink leading-tight">{reply.author_name}</span>
                 <span className="text-xs text-sadak-muted">· {timeAgo(reply.created_at, lang)}</span>
                 <div className="ml-auto">

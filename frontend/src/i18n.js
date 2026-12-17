@@ -1,4 +1,4 @@
-﻿/**
+/**
  * src/i18n.js — Tole Sathi shared translation strings
  *
  * Format: flat object keyed by string ID, value is { en, ne }.
@@ -324,7 +324,7 @@ export const STRINGS = {
 
   // ── Brand tagline ──────────────────────────────────────────────────────────
   taglineBrand:           { en: 'Our tole, our voice',                   ne: 'हाम्रो टोल, हाम्रो आवाज' },
-
+
 }
 
 /**
