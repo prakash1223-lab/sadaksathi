@@ -37,7 +37,7 @@ AFFECTED_ALLOWED = {'motorbikes', 'pedestrians', 'vehicles', 'cyclists', 'school
 _REVERSE_LEGACY_MAP = {v: k for k, v in LEGACY_TYPE_MAP.items()}
 
 
-# ── Schemas ───────────────────────────────────────────────────────────────────
+# â”€â”€ Schemas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class DescribeRequest(BaseModel):
     category: str
@@ -103,12 +103,12 @@ class ReportUpdate(BaseModel):
     severity: Optional[str] = None  # accepts both v2 (minor/serious/dangerous) and legacy (low/medium/high)
 
 
-# ── Endpoints ─────────────────────────────────────────────────────────────────
+# â”€â”€ Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 # Accepted severity values: v2 (minor/serious/dangerous) + legacy (low/medium/high)
 SEVERITY_ALLOWED = {'minor', 'serious', 'dangerous', 'low', 'medium', 'high'}
 
-# legacy → v2 translation (the AI suggests legacy values)
+# legacy â†’ v2 translation (the AI suggests legacy values)
 _LEGACY_TO_V2 = {'low': 'minor', 'medium': 'serious', 'high': 'dangerous'}
 
 @router.post("/describe")
@@ -119,7 +119,7 @@ async def describe_report(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Report wizard (v2) step 2 — generate a 1-2 sentence description using Gemini.
+    Report wizard (v2) step 2 â€” generate a 1-2 sentence description using Gemini.
 
     Sends category, subcategory, severity, and optional user text to Gemini.
     Returns { "description": "..." } or { "description": null, "error": "..." }
@@ -198,7 +198,7 @@ def list_reports(
     max_lng: Optional[float] = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, le=100),
-    # ── New explore params ───────────────────────────────────────────────────
+    # â”€â”€ New explore params â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     sort: Optional[str] = Query(None),           # latest | popular | nearby
     category: Optional[str] = Query(None),       # filter by category
     q: Optional[str] = Query(None),              # full-text search
@@ -231,7 +231,7 @@ def list_reports(
         # and admins (admin views).
         dbq = exclude_anonymous(dbq)
 
-    # ── Category filter ───────────────────────────────────────────────────────
+    # â”€â”€ Category filter â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if category:
         # Matches reports where category == param OR
         # (category IS NULL AND LEGACY_TYPE_MAP maps damage_type to this category)
@@ -251,7 +251,7 @@ def list_reports(
         else:
             dbq = dbq.filter(Report.category == category)
 
-    # ── Full-text search ──────────────────────────────────────────────────────
+    # â”€â”€ Full-text search â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if q:
         pattern = f"%{q}%"
         dbq = dbq.filter(
@@ -278,7 +278,7 @@ def list_reports(
         and min_lng is not None and max_lng is not None
     )
 
-    # ── Sort ──────────────────────────────────────────────────────────────────
+    # â”€â”€ Sort â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     # For bbox queries we continue to handle sorting after the box filter.
     # For non-bbox, apply DB-level sort where possible.
     sort = (sort or 'latest').lower()
@@ -323,7 +323,7 @@ def list_reports(
     # Apply paging after all in-Python sorting
     reports = reports_all[skip: skip + limit]
 
-    # ── Fetch upvoted_ids and comment_counts for the result set ───────────────
+    # â”€â”€ Fetch upvoted_ids and comment_counts for the result set â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     report_ids = [r.id for r in reports]
 
     upvoted_ids: set = set()
@@ -506,7 +506,7 @@ def get_report(
         upvoted_ids, comment_counts = _fetch_upvoted_and_counts(report)
         return serialize_report(report, current_user, upvoted_ids, comment_counts)
 
-    # Row exists but is anonymous — allow owner and admin.
+    # Row exists but is anonymous â€” allow owner and admin.
     report = (
         db.query(Report)
         .options(joinedload(Report.reporter))
@@ -529,15 +529,15 @@ async def analyze_report_photo(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Report wizard (v2) step 1 — AI category suggestion for ONE photo.
+    Report wizard (v2) step 1 â€” AI category suggestion for ONE photo.
 
     Rate-limited to 20/hour and 20/day per user.
 
     Returns:
         {"category", "subcategory", "description", "confidence", "ai_status"}
-        ai_status: "ok"          — Gemini ran (category may still be null = no issue found)
-                   "unavailable" — Gemini unreachable / all models 503-429 / timeout
-                   "error"       — unexpected exception
+        ai_status: "ok"          â€” Gemini ran (category may still be null = no issue found)
+                   "unavailable" â€” Gemini unreachable / all models 503-429 / timeout
+                   "error"       â€” unexpected exception
 
     Never returns HTTP 500. Rate-limit (429) is raised by slowapi before this runs.
     """
@@ -559,7 +559,7 @@ async def analyze_report_photo(
 
     result = await run_in_threadpool(analyze_civic_photo_bytes, clean)
     # ai_status, category, subcategory, description, confidence are all set
-    # by analyze_civic_photo_bytes — pass through unchanged.
+    # by analyze_civic_photo_bytes â€” pass through unchanged.
     return result
 
 
@@ -593,7 +593,7 @@ async def create_report(
     final_severity = severity
 
     if photo and photo.filename:
-        # ── Validate content type and size before doing any work ──────────
+        # â”€â”€ Validate content type and size before doing any work â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
         MAX_BYTES = 5 * 1024 * 1024  # 5 MB
 
@@ -611,11 +611,11 @@ async def create_report(
                 detail=f"Unsupported file type '{declared_ct}'. Allowed: JPEG, PNG, WEBP.",
             )
 
-        # ── Process: orient, strip EXIF, resize to ≤1600px, clean JPEG ──
+        # â”€â”€ Process: orient, strip EXIF, resize to â‰¤1600px, clean JPEG â”€â”€
         # process_photo() raises HTTP 400 if the bytes are not a valid image.
         photo_bytes = process_photo(raw)
 
-        # ── Upload to Supabase (sync) via threadpool ───────────────────────
+        # â”€â”€ Upload to Supabase (sync) via threadpool â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         try:
             photo_url = await run_in_threadpool(upload_photo, photo_bytes, "image/jpeg")
         except Exception as e:
@@ -625,7 +625,7 @@ async def create_report(
                 detail="Photo upload failed. Please try again or submit without a photo.",
             )
 
-        # ── Run AI classifier on the same processed bytes ─────────────────
+        # â”€â”€ Run AI classifier on the same processed bytes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         try:
             os.environ["GEMINI_API_KEY"] = settings.GEMINI_API_KEY
             from ai.classifier import analyze_road_image_bytes
@@ -669,7 +669,7 @@ async def create_report(
     db.commit()
     db.refresh(report)
 
-    # ── Reverse geocode (non-blocking: failure never prevents save) ───────
+    # â”€â”€ Reverse geocode (non-blocking: failure never prevents save) â”€â”€â”€â”€â”€â”€â”€
     try:
         from core.geocode import reverse_geocode
         area_en, area_ne = await run_in_threadpool(reverse_geocode, latitude, longitude)
@@ -695,7 +695,7 @@ def upvote_report(
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
-    # Anonymous or hidden reports are invisible to the public — 404 like the
+    # Anonymous or hidden reports are invisible to the public â€” 404 like the
     # detail endpoint so the report cannot be confirmed or surfaced that way.
     if (report.is_anonymous or _is_hidden(report)) and not is_privileged(current_user, report):
         raise HTTPException(status_code=404, detail="Report not found")
@@ -710,10 +710,10 @@ def upvote_report(
     if report.upvotes in milestones:
         loc = report.address or f"{report.latitude:.4f}, {report.longitude:.4f}"
         create_notification(db, report.reporter_id, report.id, "upvote_milestone",
-            f"👍 {report.upvotes} people confirmed your report on {loc}!")
+            f"ðŸ‘ {report.upvotes} people confirmed your report on {loc}!")
     db.commit()
     db.refresh(report)
-    # Serialized with privacy rules — never leak the reporter's phone or
+    # Serialized with privacy rules â€” never leak the reporter's phone or
     # exact location to a public viewer.
     # After upvoting, the current user has upvoted this report.
     upvoted_ids = {report.id}
@@ -774,20 +774,20 @@ async def create_report_v2(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Report wizard (v2) step 4 — final submit. No Gemini call; validation + upload only."""
+    """Report wizard (v2) step 4 â€” final submit. No Gemini call; validation + upload only."""
     from fastapi.concurrency import run_in_threadpool
 
-    # ── Validate category / subcategory ──────────────────────────────────
+    # â”€â”€ Validate category / subcategory â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if category not in CATEGORIES:
         raise HTTPException(status_code=400, detail=f"Unknown category '{category}'.")
     if subcategory not in CATEGORIES[category]['subtypes']:
         raise HTTPException(status_code=400, detail=f"Unknown subcategory '{subcategory}' for category '{category}'.")
 
-    # ── Validate severity ─────────────────────────────────────────────────
+    # â”€â”€ Validate severity â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if severity not in ('minor', 'serious', 'dangerous'):
         raise HTTPException(status_code=400, detail="severity must be 'minor', 'serious', or 'dangerous'.")
 
-    # ── Validate affected ─────────────────────────────────────────────────
+    # â”€â”€ Validate affected â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     affected_list = []
     if affected:
         try:
@@ -798,19 +798,19 @@ async def create_report_v2(
         if invalid:
             raise HTTPException(status_code=400, detail=f"Invalid affected keys: {invalid}. Allowed: {sorted(AFFECTED_ALLOWED)}")
 
-    # ── Validate lat/lng range ────────────────────────────────────────────
+    # â”€â”€ Validate lat/lng range â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if not (-90 <= lat <= 90):
         raise HTTPException(status_code=400, detail="lat must be between -90 and 90.")
     if not (-180 <= lng <= 180):
         raise HTTPException(status_code=400, detail="lng must be between -180 and 180.")
 
-    # ── Validate description / landmark lengths ───────────────────────────
+    # â”€â”€ Validate description / landmark lengths â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if description and len(description) > 500:
         raise HTTPException(status_code=400, detail="description must be 500 characters or fewer.")
     if landmark and len(landmark) > 120:
         raise HTTPException(status_code=400, detail="landmark must be 120 characters or fewer.")
 
-    # ── Collect photos ────────────────────────────────────────────────────
+    # â”€â”€ Collect photos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
     MAX_BYTES = 5 * 1024 * 1024
 
@@ -831,7 +831,7 @@ async def create_report_v2(
             raise HTTPException(status_code=400, detail=f"Unsupported file type '{declared_ct}'. Allowed: JPEG, PNG, WEBP.")
         photo_bytes_list.append(raw)
 
-    # ── Process and upload all photos (atomic) ────────────────────────────
+    # â”€â”€ Process and upload all photos (atomic) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     uploaded_urls = []
     for raw_bytes in photo_bytes_list:
         try:
@@ -855,12 +855,12 @@ async def create_report_v2(
     photo_url_main = uploaded_urls[0]
     extra_photo_urls_val = json.dumps(uploaded_urls[1:]) if len(uploaded_urls) > 1 else None
 
-    # ── Derive damage_type for backward compat ────────────────────────────
+    # â”€â”€ Derive damage_type for backward compat â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     damage_type = _REVERSE_LEGACY_MAP.get((category, subcategory))
     if damage_type is None:
         damage_type = category
 
-    # ── Reverse geocode fallback ──────────────────────────────────────────
+    # â”€â”€ Reverse geocode fallback â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     resolved_area_name = area_name if area_name and area_name.strip() else None
     resolved_area_name_ne = area_name_ne if area_name_ne and area_name_ne.strip() else None
     if not resolved_area_name:
@@ -872,17 +872,17 @@ async def create_report_v2(
         except Exception as geo_err:
             print(f"[Geocode] Reverse geocode failed (non-fatal): {geo_err}")
 
-    # ── Build title ───────────────────────────────────────────────────────
+    # â”€â”€ Build title â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     cat_label = CATEGORIES[category]['label']
     sub_label = subcategory.replace('_', ' ').title()
     title = f"{cat_label}: {sub_label}"
 
-    # ── Map v2 severity to storage value ──────────────────────────────────
+    # â”€â”€ Map v2 severity to storage value â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     # Keep as plain string; column is String(20)
     # 'minor'/'serious'/'dangerous' stored directly for new reports
     severity_stored = severity
 
-    # ── Build report row ──────────────────────────────────────────────────
+    # â”€â”€ Build report row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     report = Report(
         title=title,
         description=description,
@@ -912,10 +912,10 @@ async def create_report_v2(
     db.commit()
     db.refresh(report)
 
-    # ── Notify the reporter ───────────────────────────────────────────────
+    # â”€â”€ Notify the reporter â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     try:
         create_notification(db, current_user.id, report.id, "report_submitted",
-                            "✅ Your report was submitted successfully.")
+                            "âœ… Your report was submitted successfully.")
         db.commit()
     except Exception as notif_err:
         print(f"[Notification] Post-save notification failed (non-fatal): {notif_err}")
@@ -959,7 +959,7 @@ def delete_report(
     after_photo_url = report.after_photo_url
     extra_photo_urls_raw = report.extra_photo_urls
 
-    # ── C2: Flag cleanup BEFORE deleting the report ───────────────────────────
+    # â”€â”€ C2: Flag cleanup BEFORE deleting the report â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     from models.flag import Flag
     # Delete flags on comments of this report
     comment_ids_for_flags = [
