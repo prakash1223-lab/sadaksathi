@@ -195,9 +195,7 @@ export default function TopBar() {
                     >
                       {/* User info header */}
                       <div className="flex items-center gap-3 px-4 py-3 bg-sadak-tint border-b border-sadak-border">
-                        <div className="bg-sadak-brand w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0">
-                          {userInitials}
-                        </div>
+                        <Avatar url={user?.avatar_url} initials={userInitials} size={36} variant="brand" />
                         <div className="min-w-0">
                           <p className="font-semibold text-sadak-text text-sm truncate">{user.name}</p>
                           <p className="text-xs text-sadak-muted truncate">{user.phone || user.email || ''}</p>

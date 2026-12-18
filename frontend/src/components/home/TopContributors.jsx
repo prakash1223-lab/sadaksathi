@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import Avatar from '../Avatar'
 
 const AVATAR_COLORS = ['#C2410C', '#111111', '#E8590C', '#7A5200', '#8A1C12']
 
@@ -35,12 +36,16 @@ export default function TopContributors({ stats, lang }) {
             <span className="text-xs font-bold text-[#4B5563] w-4 text-center">{idx + 1}</span>
 
             {/* Avatar */}
-            <div
-              className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
-              style={{ background: AVATAR_COLORS[idx % AVATAR_COLORS.length] }}
-            >
-              {c.initials || c.name?.slice(0, 2).toUpperCase() || '?'}
-            </div>
+            {c.avatar_url ? (
+              <Avatar url={c.avatar_url} initials={c.initials || c.name?.slice(0, 2).toUpperCase() || '?'} size={36} variant="brand" />
+            ) : (
+              <div
+                className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
+                style={{ background: AVATAR_COLORS[idx % AVATAR_COLORS.length] }}
+              >
+                {c.initials || c.name?.slice(0, 2).toUpperCase() || '?'}
+              </div>
+            )}
 
             {/* Name + badge */}
             <div className="min-w-0 flex-1 overflow-hidden">

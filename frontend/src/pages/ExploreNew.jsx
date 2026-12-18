@@ -8,6 +8,7 @@ import { createPost } from '../api/posts'
 import { compressPhoto } from '../utils/compressPhoto'
 import { showGlobalToast } from '../utils/toast'
 import { t as tr } from '../i18n'
+import Avatar from '../components/Avatar'
 
 const TOPICS = ['water', 'garbage', 'roads', 'electricity', 'noise', 'safety', 'other']
 
@@ -201,12 +202,7 @@ export default function ExploreNew() {
 
           {/* Author row */}
           <div className="flex items-center gap-3">
-            <div
-              className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold shrink-0"
-              style={{ background: '#E4D9CE', color: '#111111' }}
-            >
-              {userInitials}
-            </div>
+            <Avatar url={user?.avatar_url} initials={userInitials} size={40} />
             <div>
               <p className="text-sm font-semibold text-sadak-ink leading-tight">{user?.name || ''}</p>
               <p className="text-xs text-sadak-muted mt-0.5">{t('everyoneCanSee')}</p>

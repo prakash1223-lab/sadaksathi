@@ -3,6 +3,7 @@ import { Camera, MapPin } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useSettings } from '../../context/SettingsContext'
 import { t } from '../../i18n'
+import Avatar from '../Avatar'
 
 export default function ExploreComposer() {
   const navigate = useNavigate()
@@ -26,11 +27,7 @@ export default function ExploreComposer() {
       {/* Row 1: avatar + fake input */}
       <div className="flex items-center gap-3 mb-3">
         {avatarInitial ? (
-          <div
-            className="w-9 h-9 rounded-full bg-sadak-tint-2 flex items-center justify-center text-sadak-text text-sm font-bold shrink-0"
-          >
-            {avatarInitial}
-          </div>
+          <Avatar url={user?.avatar_url} initials={avatarInitial} size={36} />
         ) : (
           <div className="w-9 h-9 rounded-full bg-sadak-tint-2 shrink-0" />
         )}

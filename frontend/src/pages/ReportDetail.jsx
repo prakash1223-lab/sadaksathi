@@ -840,13 +840,8 @@ export default function ReportDetail() {
                   {user ? (
                     <div className="p-4 border-b border-sadak-border bg-sadak-bg/50">
                       <div className="flex gap-3">
-                        {/* Current user avatar â€” beige, no purple (Fix 3) */}
-                        <div
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                          style={{ background: AVATAR_BG, color: AVATAR_FG }}
-                        >
-                          {initials(user.name || '')}
-                        </div>
+                            {/* Current user avatar */}
+                        <Avatar url={user?.avatar_url} initials={initials(user.name || '')} size={32} />
                         <div className="flex-1">
                           <textarea
                             value={newComment}
