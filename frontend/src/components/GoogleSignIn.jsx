@@ -14,6 +14,7 @@ const TEXTS = {
     phoneLabel:     'Phone number',
     continueBtn:    'Continue',
     cancelBtn:      'Cancel',
+    signingIn:      'Signing in…',
     err401:         'Google sign-in failed. Please try again.',
     err409detail:   null, // use response detail as-is
     err503:         'Google login is not available right now.',
@@ -28,6 +29,7 @@ const TEXTS = {
     phoneLabel:     'फोन नम्बर',
     continueBtn:    'जारी राख्नुहोस्',
     cancelBtn:      'रद्द गर्नुहोस्',
+    signingIn:      'साइन इन हुँदैछ…',
     err401:         'गुगल साइन-इन असफल भयो। कृपया फेरि प्रयास गर्नुहोस्।',
     err409detail:   null,
     err503:         'गुगल लगइन अहिले उपलब्ध छैन।',
@@ -246,18 +248,23 @@ export default function GoogleSignIn({ lang = 'en', onSuccess }) {
             </p>
           )}
 
-          {/* Loading overlay while request is in flight */}
-          {loading ? (
+          {/* Loading row — shown only while request is in flight */}
+          {loading && (
             <div
-              className="flex items-center justify-center gap-2 text-sm text-sadak-muted dark:text-white/50"
+              className="flex items-center justify-center gap-2 text-sm text-sadak-muted dark:text-white/50 mb-2"
               style={{ minHeight: '44px' }}
             >
-              <Spinner /> Signing in…
+              <Spinner /> {t.signingIn}
             </div>
-          ) : (
-            /* Google renders its button into this div */
-            <div ref={containerRef} className="w-full" style={{ minHeight: '44px' }} />
           )}
+
+          {/* Google renders its button into this div — always mounted so the
+              button survives a failed request without needing a re-render */}
+          <div
+            ref={containerRef}
+            className={`w-full${loading ? ' hidden' : ''}`}
+            style={{ minHeight: '44px' }}
+          />
         </div>
       )}
 
