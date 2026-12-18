@@ -58,6 +58,10 @@ class User(Base):
     # ── Avatar ─────────────────────────────────────────────────────────────
     avatar_url = Column(String, nullable=True)
 
+    # ── Google auth ────────────────────────────────────────────────────────
+    google_sub     = Column(String, unique=True, nullable=True, index=True)
+    email_verified = Column(Boolean, default=False)
+
     reports       = relationship("Report",           back_populates="reporter")
     notifications = relationship("Notification",     back_populates="user")
     sos_contacts  = relationship("CustomSosContact", back_populates="user")
