@@ -6,7 +6,6 @@ import MapView from './pages/MapView'
 import ReportForm from './pages/ReportForm'
 import ReportDetail from './pages/ReportDetail'
 import Login from './pages/Login'
-import Register from './pages/Register'
 import Signup from './pages/Signup'
 import Terms from './pages/Terms'
 import Privacy from './pages/Privacy'
@@ -108,7 +107,7 @@ export default function App() {
 
         {/* Auth */}
         <Route path="/login"    element={<GuestRoute><Login /></GuestRoute>} />
-        <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
+        <Route path="/register" element={<Navigate to="/signup" replace />} />
         <Route path="/signup"   element={<GuestRoute><Signup /></GuestRoute>} />
         <Route path="/terms"    element={<Terms />} />
         <Route path="/privacy"  element={<Privacy />} />

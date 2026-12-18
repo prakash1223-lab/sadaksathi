@@ -3,7 +3,9 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { register as registerApi } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
+import { useSettings } from '../context/SettingsContext'
 import AppLogo from '../components/AppLogo'
+import GoogleSignIn from '../components/GoogleSignIn'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -84,6 +86,7 @@ export default function Signup() {
   const { isLoggedIn, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const { lang } = useSettings()
 
   const [form, setForm] = useState({ name: '', phone: '', password: '' })
   const [agreed, setAgreed] = useState(false)
@@ -475,6 +478,14 @@ export default function Signup() {
                   )}
                 </button>
               </form>
+
+              <GoogleSignIn
+                lang={lang}
+                onSuccess={(data) => {
+                  login(data.access_token, data.user)
+                  navigate(getRedirectTarget(location), { replace: true })
+                }}
+              />
 
               {/* Log-in link */}
               <p className="text-sm text-sadak-muted text-center mt-6">

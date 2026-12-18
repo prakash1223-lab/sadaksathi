@@ -5,6 +5,7 @@ import { login as loginApi } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
 import AppLogo from '../components/AppLogo'
+import GoogleSignIn from '../components/GoogleSignIn'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -78,6 +79,7 @@ export default function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const { lang } = useSettings()
 
   const [form, setForm] = useState({ phone: '', password: '' })
   // touched tracks which fields have been blurred — errors only show after blur or submit
@@ -369,6 +371,14 @@ export default function Login() {
                   )}
                 </button>
               </form>
+
+              <GoogleSignIn
+                lang={lang}
+                onSuccess={(data) => {
+                  login(data.access_token, data.user)
+                  navigate(getRedirectTarget(location), { replace: true })
+                }}
+              />
 
               <p className="text-sm text-sadak-muted text-center mt-6">
                 New to Tole Sathi?{' '}
