@@ -16,7 +16,7 @@ from models.report import Report, StatusEnum
 router = APIRouter(prefix="/users", tags=["users"])
 
 
-# â”€â”€ Schemas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Schemas ───────────────────────────────────────────────────────────────────
 
 class UserOut(BaseModel):
     id: int
@@ -42,7 +42,7 @@ class Stats(BaseModel):
 
 
 class MonthlyPoint(BaseModel):
-    month: str   # "Jan", "Feb", â€¦
+    month: str   # "Jan", "Feb", …
     count: int
 
 
@@ -113,7 +113,7 @@ class ProfileResponse(BaseModel):
 
 class LeaderboardEntry(BaseModel):
     rank: int
-    user_id: int = 0   # always 0 in responses â€” real user ids are never public
+    user_id: int = 0   # always 0 in responses — real user ids are never public
     name: str
     avatar_initials: str
     avatar_url: Optional[str] = None
@@ -133,7 +133,7 @@ class ChangePasswordRequest(BaseModel):
     confirm_password: str
 
 
-# â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Helpers ───────────────────────────────────────────────────────────────────
 
 def get_initials(name: str) -> str:
     parts = name.strip().split()
@@ -235,7 +235,7 @@ def compute_rank(user_id: int, user_impact: int, db: Session) -> Optional[int]:
     return None
 
 
-# â”€â”€ Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Endpoints ─────────────────────────────────────────────────────────────────
 
 @router.get("/profile", response_model=ProfileResponse)
 def get_profile(
@@ -352,7 +352,7 @@ class DeleteAccountRequest(BaseModel):
     confirm: Optional[str] = None
 
 
-# â”€â”€ Avatar endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Avatar endpoints ──────────────────────────────────────────────────────────
 
 ALLOWED_AVATAR_TYPES = {"image/jpeg", "image/png", "image/webp"}
 MAX_AVATAR_BYTES = 5 * 1024 * 1024  # 5 MB
@@ -461,7 +461,7 @@ def delete_account(
     from models.suggestion_vote import SuggestionVote
     import json as _json
 
-    # â”€â”€ New tables: votes, suggestions, posts â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # ── New tables: votes, suggestions, posts ─────────────────────────────────
 
     # 1. Delete votes the user made on others' suggestions.
     db.query(SuggestionVote).filter(SuggestionVote.user_id == current_user.id).delete(
@@ -565,7 +565,7 @@ def delete_account(
 
         db.delete(post)
 
-    # â”€â”€ C1: Flag cleanup BEFORE deleting the user â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # ── C1: Flag cleanup BEFORE deleting the user ─────────────────────────────
     # 1. Clear resolved_by so foreign-key references to this user are released.
     db.query(Flag).filter(Flag.resolved_by == current_user.id).update(
         {Flag.resolved_by: None}, synchronize_session=False
@@ -608,7 +608,7 @@ def delete_account(
                 Flag.target_id.in_(other_comment_ids),
             ).delete(synchronize_session=False)
 
-    # â”€â”€ Now delete comments, then reports â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    # ── Now delete comments, then reports ────────────────────────────────────
     try:
         db.query(Comment).filter(Comment.user_id == current_user.id).delete()
     except Exception:

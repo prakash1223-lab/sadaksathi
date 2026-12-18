@@ -7,11 +7,11 @@ import Avatar from '../Avatar'
 
 // Map category keys to display labels (English and Nepali)
 const CAT_LABELS = {
-  roads:                 { en: 'Roads',        ne: 'à¤¸à¤¡à¤•' },
-  streetlights_property: { en: 'Streetlights', ne: 'à¤¸à¤¡à¤•à¤¬à¤¤à¥à¤¤à¥€' },
-  public_safety:         { en: 'Safety',       ne: 'à¤¸à¥à¤°à¤•à¥à¤·à¤¾' },
-  garbage:               { en: 'Garbage',      ne: 'à¤«à¥‹à¤¹à¥‹à¤°' },
-  environment:           { en: 'Environment',  ne: 'à¤µà¤¾à¤¤à¤¾à¤µà¤°à¤£' },
+  roads:                 { en: 'Roads',        ne: 'सडक' },
+  streetlights_property: { en: 'Streetlights', ne: 'सडकबत्ती' },
+  public_safety:         { en: 'Safety',       ne: 'सुरक्षा' },
+  garbage:               { en: 'Garbage',      ne: 'फोहोर' },
+  environment:           { en: 'Environment',  ne: 'वातावरण' },
 }
 
 function initials(name = '') {
@@ -21,13 +21,13 @@ function initials(name = '') {
     : (name || '').slice(0, 2).toUpperCase() || '?'
 }
 
-// Status badge â€” dark mode uses CSS variables for colored backgrounds
+// Status badge — dark mode uses CSS variables for colored backgrounds
 function StatusBadge({ status, lang = 'en' }) {
   if (status === 'in_progress') {
     return (
       <span className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
         style={{ background: 'var(--color-status-progress-bg, #FFF8E1)', color: 'var(--color-status-progress-text, #7A5200)' }}>
-        {lang === 'ne' ? 'à¤ªà¥à¤°à¤•à¥à¤°à¤¿à¤¯à¤¾à¤®à¤¾' : 'In progress'}
+        {lang === 'ne' ? 'प्रक्रियामा' : 'In progress'}
       </span>
     )
   }
@@ -35,7 +35,7 @@ function StatusBadge({ status, lang = 'en' }) {
     return (
       <span className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
         style={{ background: 'var(--color-status-fixed-bg, #F0FDF4)', color: 'var(--color-status-fixed, #15803D)' }}>
-        {lang === 'ne' ? 'à¤¸à¤®à¤¾à¤§à¤¾à¤¨' : 'Fixed'}
+        {lang === 'ne' ? 'समाधान' : 'Fixed'}
       </span>
     )
   }
@@ -43,7 +43,7 @@ function StatusBadge({ status, lang = 'en' }) {
   return (
     <span className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
       style={{ background: 'var(--color-status-open-bg, #FDE7E5)', color: 'var(--color-status-open, #B42318)' }}>
-      {lang === 'ne' ? 'à¤–à¥à¤²à¤¾' : 'Open'}
+      {lang === 'ne' ? 'खुला' : 'Open'}
     </span>
   )
 }
@@ -59,7 +59,7 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
   const catEntry = report.category ? CAT_LABELS[report.category] : null
   const categoryLabel = catEntry
     ? (catEntry[lang] || catEntry.en)
-    : (report.damage_type ? (lang === 'ne' ? 'à¤¸à¤¡à¤•' : 'Roads') : null)
+    : (report.damage_type ? (lang === 'ne' ? 'सडक' : 'Roads') : null)
 
   // Show Nepali area name when available and language is Nepali
   const areaDisplay = (lang === 'ne' && report.area_name_ne) ? report.area_name_ne : report.area_name
@@ -184,7 +184,7 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
           <span>{report.upvotes ?? 0}</span>
         </button>
 
-        {/* Comment count â€” links to report detail */}
+        {/* Comment count — links to report detail */}
         <Link
           to={`/reports/${report.id}`}
           onClick={(e) => e.stopPropagation()}

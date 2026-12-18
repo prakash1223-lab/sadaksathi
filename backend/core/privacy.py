@@ -1,5 +1,5 @@
 """
-Privacy enforcement helpers â€” single owner of every privacy rule.
+Privacy enforcement helpers — single owner of every privacy rule.
 
 Rules implemented here:
 1. Anonymous reports are invisible to the public (see exclude_anonymous).
@@ -10,7 +10,7 @@ Rules implemented here:
    not the owner or an admin.
 
 NULL safety
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+───────────
 All privacy columns may be NULL in the database (Postgres has no DEFAULT
 clause on these columns; SQLite rows pre-dating the column also have NULL).
 The in-Python helpers below apply the model defaults explicitly rather than
@@ -20,7 +20,7 @@ of a bare ``== False`` / ``== True`` comparison, which would exclude NULL rows
 on most databases.
 
   Column                  NULL treated as (model default)
-  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  ──────────────────────  ────────────────────────────────
   is_anonymous            False   (not anonymous)
   privacy_show_name       True    (show name)
   privacy_anonymous       False   (not anonymous)
@@ -46,39 +46,39 @@ BLUR_PAD_DEGREES = 0.005
 M_PER_DEG_LAT = 111320.0
 
 
-# â”€â”€ NULL-safe attribute readers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── NULL-safe attribute readers ───────────────────────────────────────────────
 
 def _is_anonymous(report) -> bool:
-    """report.is_anonymous â€” NULL treated as False."""
+    """report.is_anonymous — NULL treated as False."""
     v = report.is_anonymous
     return bool(v) if v is not None else False
 
 
 def _is_hidden(obj) -> bool:
-    """obj.is_hidden â€” NULL treated as False."""
+    """obj.is_hidden — NULL treated as False."""
     v = obj.is_hidden
     return bool(v) if v is not None else False
 
 
 def _privacy_show_name(user) -> bool:
-    """user.privacy_show_name â€” NULL treated as True."""
+    """user.privacy_show_name — NULL treated as True."""
     v = user.privacy_show_name
     return bool(v) if v is not None else True
 
 
 def _privacy_blur_location(user) -> bool:
-    """user.privacy_blur_location â€” NULL treated as False."""
+    """user.privacy_blur_location — NULL treated as False."""
     v = user.privacy_blur_location
     return bool(v) if v is not None else False
 
 
 def _privacy_leaderboard(user) -> bool:
-    """user.privacy_leaderboard â€” NULL treated as False."""
+    """user.privacy_leaderboard — NULL treated as False."""
     v = user.privacy_leaderboard
     return bool(v) if v is not None else False
 
 
-# â”€â”€ Core helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Core helpers ──────────────────────────────────────────────────────────────
 
 def is_privileged(viewer, report) -> bool:
     """True if the viewer is the report's owner or an admin."""
@@ -93,7 +93,7 @@ def blur_offset_m(report_id: int):
     """Deterministic (angle_rad, radius_m) for a report id.
 
     radius_m is in [250, 500) so the offset is never near-zero and never
-    exceeds 500 m. Pure function of report_id â€” repeated requests always
+    exceeds 500 m. Pure function of report_id — repeated requests always
     produce the same displayed position.
     """
     d = hashlib.sha256(f"blur:{report_id}".encode()).digest()
@@ -128,7 +128,7 @@ def author_label(user, viewer, is_anonymous: bool = False) -> str:
     """Public-safe author label for a user.
 
     Privileged viewer (the user themself or an admin) always gets the real
-    display name. Anonymous report or privacy_show_name off â†’ "A citizen"
+    display name. Anonymous report or privacy_show_name off → "A citizen"
     for everyone else.
 
     NULL safety: privacy_show_name NULL is treated as True (show name).
@@ -136,7 +136,7 @@ def author_label(user, viewer, is_anonymous: bool = False) -> str:
     """
     if user is None:
         return "A citizen"
-    # display_name is a proper column â€” no getattr fallback needed.
+    # display_name is a proper column — no getattr fallback needed.
     name = user.display_name or user.name
     if viewer is not None and (viewer.is_admin or viewer.id == user.id):
         return name
@@ -215,7 +215,7 @@ def serialize_report(report, viewer, upvoted_ids=None, comment_counts=None) -> d
     }
 
 
-# â”€â”€ NULL-safe SQL filter helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── NULL-safe SQL filter helpers ──────────────────────────────────────────────
 
 def exclude_anonymous(q):
     """Filter query to non-anonymous, non-hidden reports.
@@ -234,7 +234,7 @@ def sql_leaderboard_eligible():
     """SQLAlchemy filter expressions for users eligible for the leaderboard.
 
     A user is eligible when privacy_leaderboard is exactly True (opt-in)
-    AND privacy_show_name is True (or NULL â†’ True).
+    AND privacy_show_name is True (or NULL → True).
     Returns a list of filter expressions suitable for .filter(*exprs).
     """
     return [
@@ -264,7 +264,7 @@ def sql_comment_visible():
     return or_(Comment.is_hidden == False, Comment.is_hidden.is_(None))  # noqa: E712
 
 
-# â”€â”€ Community posts / suggestions visibility â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Community posts / suggestions visibility ──────────────────────────────────
 # Same rule as reports and comments: hidden content is invisible to the public,
 # but always visible to its author and to admins.
 
@@ -296,7 +296,7 @@ def suggestion_visible_to(viewer, suggestion) -> bool:
 def sql_post_visible(viewer=None):
     """SQLAlchemy expression True for posts this viewer may see (NULL-safe).
 
-    Admins get None (no filter â€” they see everything), everyone else gets
+    Admins get None (no filter — they see everything), everyone else gets
     "not hidden OR mine".
     """
     from models.post import Post
@@ -331,7 +331,7 @@ def filter_suggestions_visible(q, viewer=None):
     return q if expr is None else q.filter(expr)
 
 
-# â”€â”€ Avatar visibility â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Avatar visibility ─────────────────────────────────────────────────────────
 
 def avatar_url_for(user, viewer) -> "Optional[str]":
     """Return the avatar URL that *viewer* is allowed to see for *user*.
@@ -339,11 +339,11 @@ def avatar_url_for(user, viewer) -> "Optional[str]":
     Avatar follows the same rule as the name: never show it when the name
     is hidden.  Rules in priority order:
 
-    1. No user or no avatar â†’ None.
-    2. Privileged viewer (admin, or viewer.id == user.id) â†’ user.avatar_url.
-    3. Name is hidden (_privacy_show_name is False) â†’ None.
-    4. User is globally anonymous (privacy_anonymous True; NULL = False) â†’ None.
-    5. Otherwise â†’ user.avatar_url.
+    1. No user or no avatar → None.
+    2. Privileged viewer (admin, or viewer.id == user.id) → user.avatar_url.
+    3. Name is hidden (_privacy_show_name is False) → None.
+    4. User is globally anonymous (privacy_anonymous True; NULL = False) → None.
+    5. Otherwise → user.avatar_url.
     """
     if user is None or not user.avatar_url:
         return None
