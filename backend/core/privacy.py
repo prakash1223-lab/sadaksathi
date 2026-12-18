@@ -162,6 +162,7 @@ def serialize_report(report, viewer, upvoted_ids=None, comment_counts=None) -> d
             # display_name is a real column; None falls back to name.
             "name": report.reporter.display_name or report.reporter.name,
             "phone": report.reporter.phone or "",
+            "avatar_url": avatar_url_for(report.reporter, viewer),
         }
         reporter_id = report.reporter_id
     else:
@@ -171,6 +172,7 @@ def serialize_report(report, viewer, upvoted_ids=None, comment_counts=None) -> d
                 report.reporter, viewer, _is_anonymous(report)
             ),
             "phone": "",
+            "avatar_url": None if _is_anonymous(report) else avatar_url_for(report.reporter, viewer),
         }
         reporter_id = 0
 

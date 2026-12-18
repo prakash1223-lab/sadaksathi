@@ -653,12 +653,7 @@ export default function ReportDetail() {
                     <User size={14} className="text-sadak-muted" />
                   </span>
                   <div className="flex items-center gap-2">
-                    <div
-                      className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold"
-                      style={{ background: AVATAR_BG, color: AVATAR_FG }}
-                    >
-                      {initials(report.reporter?.name || '?')}
-                    </div>
+                    <Avatar url={report.reporter?.avatar_url} initials={initials(report.reporter?.name || '?')} size={20} />
                     <span>{report.reporter?.name || t('aCitizen')}</span>
                   </div>
                 </div>

@@ -3,6 +3,7 @@ import { ThumbsUp, MessageCircle, Share2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { t } from '../../i18n'
 import { timeAgo } from '../../utils/time'
+import Avatar from '../Avatar'
 
 // Map category keys to display labels (English and Nepali)
 const CAT_LABELS = {
@@ -114,9 +115,7 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
       {/* Header row */}
       <div className="flex items-start gap-3 mb-3">
         {/* Avatar */}
-        <div className="w-9 h-9 rounded-full bg-sadak-brand flex items-center justify-center text-white text-xs font-bold shrink-0">
-          {initials(report.reporter?.name)}
-        </div>
+        <Avatar url={report.reporter?.avatar_url} initials={initials(report.reporter?.name)} size={36} variant="brand" />
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
