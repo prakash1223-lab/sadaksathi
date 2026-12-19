@@ -7,7 +7,7 @@ const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
 const TEXTS = {
   en: {
-    divider:        'or',
+    divider:        'or use your phone number',
     phoneStep:      'One more step: add your phone number',
     googleAs:       (name, email) => `Signed in with Google as ${name} (${email})`,
     phonePlaceholder: '9XXXXXXXXX',
@@ -22,7 +22,7 @@ const TEXTS = {
     phoneInvalid:   'Enter a valid Nepal mobile number starting with 96–99.',
   },
   ne: {
-    divider:        'वा',
+    divider:        'वा फोन नम्बरबाट',
     phoneStep:      'एक कदम बाँकी: आफ्नो फोन नम्बर थप्नुहोस्',
     googleAs:       (name, email) => `Google मार्फत ${name} (${email}) को रूपमा साइन इन गरियो`,
     phonePlaceholder: '9XXXXXXXXX',
@@ -226,16 +226,7 @@ export default function GoogleSignIn({ lang = 'en', onSuccess }) {
   const fontClass = lang === 'ne' ? "font-['Mukta']" : ''
 
   return (
-    <div className={`mt-5 ${fontClass}`}>
-      {/* Divider */}
-      <div className="flex items-center gap-3 mb-4">
-        <div className="flex-1 h-px bg-sadak-border dark:bg-white/10" />
-        <span className="text-xs text-sadak-muted dark:text-white/40 select-none shrink-0">
-          {t.divider}
-        </span>
-        <div className="flex-1 h-px bg-sadak-border dark:bg-white/10" />
-      </div>
-
+    <div className={`mb-5 ${fontClass}`}>
       {step === 'button' && (
         <div>
           {/* Error from a previous credential attempt */}
@@ -263,8 +254,17 @@ export default function GoogleSignIn({ lang = 'en', onSuccess }) {
           <div
             ref={containerRef}
             className={`w-full${loading ? ' hidden' : ''}`}
-            style={{ minHeight: '44px' }}
+            style={{ minHeight: '44px', colorScheme: 'light' }}
           />
+
+          {/* Divider */}
+          <div className="flex items-center gap-3 mt-4">
+            <div className="flex-1 h-px bg-sadak-border dark:bg-white/10" />
+            <span className="text-xs text-sadak-muted dark:text-white/40 select-none shrink-0">
+              {t.divider}
+            </span>
+            <div className="flex-1 h-px bg-sadak-border dark:bg-white/10" />
+          </div>
         </div>
       )}
 
