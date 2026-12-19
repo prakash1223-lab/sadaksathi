@@ -31,6 +31,8 @@ on most databases.
 
 import hashlib
 import math
+import secrets
+from typing import Optional
 
 from sqlalchemy import or_, and_ as _sql_and
 from models.report import Report
@@ -355,3 +357,59 @@ def avatar_url_for(user, viewer) -> "Optional[str]":
     if anon is not None and bool(anon):
         return None
     return user.avatar_url
+
+
+# ── Public profile helpers ────────────────────────────────────────────────────
+
+def generate_public_id(db) -> str:
+    """Return a unique 10-char lowercase hex string for a user's public_id.
+
+    Retries up to 10 times to avoid collisions. Raises RuntimeError if
+    all 10 attempts produce an already-taken id (astronomically unlikely).
+    """
+    for _ in range(10):
+        candidate = secrets.token_hex(5)  # 10 lowercase hex chars
+        if not db.query(User).filter(User.public_id == candidate).first():
+            return candidate
+    raise RuntimeError("Could not generate a unique public_id after 10 attempts")
+
+
+def public_profile_visible(user) -> bool:
+    """True only when all three conditions hold (NULL treated as permissive).
+
+    - privacy_public_profile is not False  (NULL → True)
+    - privacy_show_name is not False        (NULL → True)
+    - privacy_anonymous is not True         (NULL → False)
+    """
+    pub = user.privacy_public_profile
+    if pub is not None and not bool(pub):
+        return False
+    show = user.privacy_show_name
+    if show is not None and not bool(show):
+        return False
+    anon = user.privacy_anonymous
+    if anon is not None and bool(anon):
+        return False
+    return True
+
+
+def public_id_for(user, viewer) -> Optional[str]:
+    """Return user.public_id visible to *viewer*, or None.
+
+    Rules:
+      - None when user is None or public_id is falsy.
+      - Always returned to the user themselves.
+      - Returned to other viewers only when public_profile_visible(user).
+      - Otherwise None.
+    """
+    if user is None:
+        return None
+    pid = user.public_id
+    if not pid:
+        return None
+    # Owner always sees their own id.
+    if viewer is not None and viewer.id == user.id:
+        return pid
+    if public_profile_visible(user):
+        return pid
+    return None

@@ -9,6 +9,7 @@ from core.security import hash_password, verify_password, create_access_token, g
 from core.limiter import ip_limiter, check_login_attempts, record_failed_login, clear_failed_logins
 from core.config import settings
 from core.google_auth import verify_google_id_token
+from core.privacy import generate_public_id
 from models.user import User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -84,6 +85,7 @@ class UserOut(BaseModel):
     has_password: bool = True
     avatar_url: Optional[str] = None
     google_linked: bool = False
+    public_id: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -99,6 +101,7 @@ class UserOut(BaseModel):
             has_password=bool(user.hashed_password and user.hashed_password.strip()),
             avatar_url=user.avatar_url,
             google_linked=bool(user.google_sub),
+            public_id=user.public_id or None,
         )
 
 
@@ -123,6 +126,7 @@ def register(request: Request, req: RegisterRequest, db: Session = Depends(get_d
         phone=req.phone,
         email=req.email or None,
         hashed_password=hash_password(req.password),
+        public_id=generate_public_id(db),
     )
     db.add(user)
     db.commit()
@@ -219,6 +223,7 @@ def google_login(request: Request, req: GoogleLoginRequest, db: Session = Depend
         google_sub=google_sub,
         email_verified=True,
         hashed_password="",
+        public_id=generate_public_id(db),
     )
     db.add(new_user)
     db.commit()

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional, List
@@ -6,12 +6,15 @@ from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 
 from core.database import get_db
-from core.security import get_current_user, hash_password, verify_password
+from core.security import get_current_user, get_optional_user, hash_password, verify_password
 from core.limiter import user_limiter
 from core.photo import process_avatar
 from core.storage import upload_photo, delete_photo
 from models.user import User
 from models.report import Report, StatusEnum
+from models.post import Post
+from models.suggestion import Suggestion
+from models.suggestion_vote import SuggestionVote
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -27,6 +30,7 @@ class UserOut(BaseModel):
     joined_date: Optional[str]
     avatar_initials: str
     avatar_url: Optional[str] = None
+    public_id: Optional[str] = None
     class Config:
         from_attributes = True
 
@@ -242,6 +246,14 @@ def get_profile(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    from core.privacy import generate_public_id
+
+    # Lazily assign a public_id for users who registered before it was added.
+    if not current_user.public_id:
+        current_user.public_id = generate_public_id(db)
+        db.commit()
+        db.refresh(current_user)
+
     reports = (
         db.query(Report)
         .filter(Report.reporter_id == current_user.id)
@@ -260,6 +272,7 @@ def get_profile(
             email=current_user.email, is_admin=current_user.is_admin,
             joined_date=joined, avatar_initials=get_initials(current_user.name),
             avatar_url=current_user.avatar_url,
+            public_id=current_user.public_id or None,
         ),
         stats=stats,
         reports=reports,
@@ -304,6 +317,354 @@ def get_leaderboard(db: Session = Depends(get_db)):
         })
     entries.sort(key=lambda x: x["impact_score"], reverse=True)
     return [LeaderboardEntry(rank=i + 1, **e) for i, e in enumerate(entries[:10])]
+
+
+# ── Public profile schemas ────────────────────────────────────────────────────
+
+class PublicProfileStats(BaseModel):
+    reports_posted: int
+    reports_fixed: int
+    helpful_votes: int
+
+
+class PublicProfileCounts(BaseModel):
+    reports: int
+    posts: int
+    suggestions: int
+
+
+class PublicProfileResponse(BaseModel):
+    private: bool
+    public_id: Optional[str] = None
+    name: Optional[str] = None
+    avatar_url: Optional[str] = None
+    avatar_initials: Optional[str] = None
+    joined: Optional[str] = None
+    is_self: Optional[bool] = None
+    stats: Optional[PublicProfileStats] = None
+    counts: Optional[PublicProfileCounts] = None
+
+
+class PublicReportItem(BaseModel):
+    id: int
+    category: Optional[str]
+    area_name: Optional[str]
+    status: StatusEnum
+    created_at: datetime
+    photo_url: Optional[str]
+
+
+class PublicPostItem(BaseModel):
+    id: int
+    text: str
+    topic: str
+    area_name: str
+    created_at: datetime
+    is_solved: bool
+
+
+class PublicSuggestionItem(BaseModel):
+    id: int
+    post_id: int
+    text: str
+    created_at: datetime
+    helpful_count: int
+    post_text: str
+
+
+class PublicListResponse(BaseModel):
+    items: list
+    total: int
+
+
+class PublicReportListResponse(BaseModel):
+    items: List[PublicReportItem]
+    total: int
+
+
+class PublicPostListResponse(BaseModel):
+    items: List[PublicPostItem]
+    total: int
+
+
+class PublicSuggestionListResponse(BaseModel):
+    items: List[PublicSuggestionItem]
+    total: int
+
+
+# ── Public profile helpers ────────────────────────────────────────────────────
+
+def _resolve_public_user(public_id: str, db: Session):
+    """Look up a user by public_id; raise 404 if not found."""
+    user = db.query(User).filter(User.public_id == public_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return user
+
+
+def _check_visibility(user: User, viewer, db: Session):
+    """Return True if the profile is visible (or owner viewing themselves).
+
+    Raises nothing — callers decide what to return when private.
+    """
+    from core.privacy import public_profile_visible
+    if viewer is not None and viewer.id == user.id:
+        return True
+    return public_profile_visible(user)
+
+
+# ── Public profile endpoints ──────────────────────────────────────────────────
+
+@router.get("/public/{public_id}", response_model=PublicProfileResponse,
+            response_model_exclude_none=True)
+def get_public_profile(
+    public_id: str,
+    viewer: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    from core.privacy import (
+        public_profile_visible, author_label, avatar_url_for, sql_exclude_anonymous,
+        sql_post_visible, sql_suggestion_visible,
+    )
+    from sqlalchemy import func, or_
+
+    user = _resolve_public_user(public_id, db)
+    is_self = viewer is not None and viewer.id == user.id
+    visible = is_self or public_profile_visible(user)
+
+    if not visible:
+        return PublicProfileResponse(private=True)
+
+    # ── stats ──────────────────────────────────────────────────────────────────
+    # reports_posted: non-anonymous, non-hidden reports by this user
+    reports_posted_q = (
+        db.query(Report)
+        .filter(Report.reporter_id == user.id, sql_exclude_anonymous())
+    )
+    reports_posted = reports_posted_q.count()
+    reports_fixed = (
+        db.query(Report)
+        .filter(
+            Report.reporter_id == user.id,
+            sql_exclude_anonymous(),
+            Report.status == StatusEnum.fixed,
+        )
+        .count()
+    )
+
+    # helpful_votes: votes on this user's visible top-level suggestions,
+    # excluding votes cast by the user themselves.
+    visible_sugg_expr = sql_suggestion_visible(None)
+    sugg_q = (
+        db.query(Suggestion.id)
+        .filter(
+            Suggestion.user_id == user.id,
+            Suggestion.parent_id.is_(None),
+        )
+    )
+    if visible_sugg_expr is not None:
+        sugg_q = sugg_q.filter(visible_sugg_expr)
+    visible_sugg_ids = [row[0] for row in sugg_q.all()]
+
+    helpful_votes = 0
+    if visible_sugg_ids:
+        helpful_votes = (
+            db.query(SuggestionVote)
+            .filter(
+                SuggestionVote.suggestion_id.in_(visible_sugg_ids),
+                SuggestionVote.user_id != user.id,
+            )
+            .count()
+        )
+
+    # counts.posts: visible posts by this user
+    post_vis_expr = sql_post_visible(None)
+    posts_q = db.query(Post).filter(Post.user_id == user.id)
+    if post_vis_expr is not None:
+        posts_q = posts_q.filter(post_vis_expr)
+    posts_count = posts_q.count()
+
+    # counts.suggestions: visible top-level suggestions on visible posts
+    visible_post_ids_q = db.query(Post.id).filter(Post.user_id != user.id)
+    if post_vis_expr is not None:
+        visible_post_ids_q = visible_post_ids_q.filter(post_vis_expr)
+    # Actually we need suggestions on ANY visible post (not just other users')
+    all_visible_post_ids_q = db.query(Post.id)
+    if post_vis_expr is not None:
+        all_visible_post_ids_q = all_visible_post_ids_q.filter(post_vis_expr)
+    all_visible_post_ids = [row[0] for row in all_visible_post_ids_q.all()]
+
+    sugg_count_q = (
+        db.query(Suggestion)
+        .filter(
+            Suggestion.user_id == user.id,
+            Suggestion.parent_id.is_(None),
+            Suggestion.post_id.in_(all_visible_post_ids) if all_visible_post_ids else Suggestion.post_id.is_(None),
+        )
+    )
+    if visible_sugg_expr is not None:
+        sugg_count_q = sugg_count_q.filter(visible_sugg_expr)
+    sugg_count = sugg_count_q.count()
+
+    # ── profile fields ─────────────────────────────────────────────────────────
+    name = author_label(user, viewer, is_anonymous=False)
+    av_url = avatar_url_for(user, viewer)
+    av_initials = get_initials(name)
+    joined = user.created_at.strftime("%Y-%m") if user.created_at else None
+
+    return PublicProfileResponse(
+        private=False,
+        public_id=user.public_id,
+        name=name,
+        avatar_url=av_url,
+        avatar_initials=av_initials,
+        joined=joined,
+        is_self=is_self,
+        stats=PublicProfileStats(
+            reports_posted=reports_posted,
+            reports_fixed=reports_fixed,
+            helpful_votes=helpful_votes,
+        ),
+        counts=PublicProfileCounts(
+            reports=reports_posted,
+            posts=posts_count,
+            suggestions=sugg_count,
+        ),
+    )
+
+
+@router.get("/public/{public_id}/reports", response_model=PublicReportListResponse)
+def get_public_profile_reports(
+    public_id: str,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=50),
+    viewer: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    from core.privacy import public_profile_visible, sql_exclude_anonymous
+
+    user = _resolve_public_user(public_id, db)
+    is_self = viewer is not None and viewer.id == user.id
+    if not is_self and not public_profile_visible(user):
+        return PublicReportListResponse(items=[], total=0)
+
+    base_q = (
+        db.query(Report)
+        .filter(Report.reporter_id == user.id, sql_exclude_anonymous())
+    )
+    total = base_q.count()
+    rows = base_q.order_by(Report.created_at.desc()).offset(offset).limit(limit).all()
+    items = [
+        PublicReportItem(
+            id=r.id,
+            category=r.category,
+            area_name=r.area_name,
+            status=r.status,
+            created_at=r.created_at,
+            photo_url=r.photo_url,
+        )
+        for r in rows
+    ]
+    return PublicReportListResponse(items=items, total=total)
+
+
+@router.get("/public/{public_id}/posts", response_model=PublicPostListResponse)
+def get_public_profile_posts(
+    public_id: str,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=50),
+    viewer: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    from core.privacy import public_profile_visible, sql_post_visible
+
+    user = _resolve_public_user(public_id, db)
+    is_self = viewer is not None and viewer.id == user.id
+    if not is_self and not public_profile_visible(user):
+        return PublicPostListResponse(items=[], total=0)
+
+    post_vis_expr = sql_post_visible(None)
+    base_q = db.query(Post).filter(Post.user_id == user.id)
+    if post_vis_expr is not None:
+        base_q = base_q.filter(post_vis_expr)
+    total = base_q.count()
+    rows = base_q.order_by(Post.created_at.desc()).offset(offset).limit(limit).all()
+    items = [
+        PublicPostItem(
+            id=p.id,
+            text=p.text[:140],
+            topic=p.topic,
+            area_name=p.area_name,
+            created_at=p.created_at,
+            is_solved=bool(p.is_solved),
+        )
+        for p in rows
+    ]
+    return PublicPostListResponse(items=items, total=total)
+
+
+@router.get("/public/{public_id}/suggestions", response_model=PublicSuggestionListResponse)
+def get_public_profile_suggestions(
+    public_id: str,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=50),
+    viewer: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    from core.privacy import public_profile_visible, sql_post_visible, sql_suggestion_visible
+
+    user = _resolve_public_user(public_id, db)
+    is_self = viewer is not None and viewer.id == user.id
+    if not is_self and not public_profile_visible(user):
+        return PublicSuggestionListResponse(items=[], total=0)
+
+    # Visible posts (all users)
+    post_vis_expr = sql_post_visible(None)
+    vis_posts_q = db.query(Post.id)
+    if post_vis_expr is not None:
+        vis_posts_q = vis_posts_q.filter(post_vis_expr)
+    vis_post_ids = [row[0] for row in vis_posts_q.all()]
+
+    sugg_vis_expr = sql_suggestion_visible(None)
+    if vis_post_ids:
+        base_q = (
+            db.query(Suggestion)
+            .filter(
+                Suggestion.user_id == user.id,
+                Suggestion.parent_id.is_(None),
+                Suggestion.post_id.in_(vis_post_ids),
+            )
+        )
+    else:
+        # No visible posts → no suggestions
+        return PublicSuggestionListResponse(items=[], total=0)
+    if sugg_vis_expr is not None:
+        base_q = base_q.filter(sugg_vis_expr)
+
+    total = base_q.count()
+    rows = base_q.order_by(Suggestion.created_at.desc()).offset(offset).limit(limit).all()
+
+    # Fetch helpful counts and post texts
+    items = []
+    for s in rows:
+        helpful_count = (
+            db.query(SuggestionVote)
+            .filter(SuggestionVote.suggestion_id == s.id)
+            .count()
+        )
+        post = db.query(Post).filter(Post.id == s.post_id).first()
+        post_text = (post.text[:80] if post else "")
+        items.append(
+            PublicSuggestionItem(
+                id=s.id,
+                post_id=s.post_id,
+                text=s.text,
+                created_at=s.created_at,
+                helpful_count=helpful_count,
+                post_text=post_text,
+            )
+        )
+    return PublicSuggestionListResponse(items=items, total=total)
 
 
 @router.patch("/profile", response_model=UserOut)

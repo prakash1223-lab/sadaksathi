@@ -59,6 +59,8 @@ class User(Base):
     avatar_url = Column(String, nullable=True)
 
     # ── Google auth ────────────────────────────────────────────────────────
+    public_id      = Column(String(12), unique=True, nullable=True, index=True)
+
     google_sub     = Column(String, unique=True, nullable=True, index=True)
     email_verified = Column(Boolean, default=False)
 
