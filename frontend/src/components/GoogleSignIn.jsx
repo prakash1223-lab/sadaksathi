@@ -7,34 +7,34 @@ const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
 const TEXTS = {
   en: {
-    divider:        'or use your phone number',
-    phoneStep:      'One more step: add your phone number',
-    googleAs:       (name, email) => `Signed in with Google as ${name} (${email})`,
+    divider:          'or use your phone number',
+    phoneTitle:       'One more step',
+    phoneSub:         'Add your phone number to finish.',
     phonePlaceholder: '9XXXXXXXXX',
-    phoneLabel:     'Phone number',
-    continueBtn:    'Continue',
-    cancelBtn:      'Cancel',
-    signingIn:      'Signing in…',
-    err401:         'Google sign-in failed. Please try again.',
-    err409detail:   null, // use response detail as-is
-    err503:         'Google login is not available right now.',
-    errOther:       'Something went wrong. Please try again.',
-    phoneInvalid:   'Enter a valid Nepal mobile number starting with 96–99.',
+    phoneLabel:       'Phone number',
+    continueBtn:      'Continue',
+    cancelBtn:        'Cancel',
+    signingIn:        'Signing in…',
+    err401:           'Google sign-in failed. Please try again.',
+    err409detail:     null, // use response detail as-is
+    err503:           'Google login is not available right now.',
+    errOther:         'Something went wrong. Please try again.',
+    phoneInvalid:     'Enter a valid Nepal mobile number starting with 96–99.',
   },
   ne: {
-    divider:        'वा फोन नम्बरबाट',
-    phoneStep:      'एक कदम बाँकी: आफ्नो फोन नम्बर थप्नुहोस्',
-    googleAs:       (name, email) => `Google मार्फत ${name} (${email}) को रूपमा साइन इन गरियो`,
+    divider:          'वा फोन नम्बरबाट',
+    phoneTitle:       'एक कदम बाँकी',
+    phoneSub:         'पूरा गर्न आफ्नो फोन नम्बर थप्नुहोस्।',
     phonePlaceholder: '9XXXXXXXXX',
-    phoneLabel:     'फोन नम्बर',
-    continueBtn:    'जारी राख्नुहोस्',
-    cancelBtn:      'रद्द गर्नुहोस्',
-    signingIn:      'साइन इन हुँदैछ…',
-    err401:         'गुगल साइन-इन असफल भयो। कृपया फेरि प्रयास गर्नुहोस्।',
-    err409detail:   null,
-    err503:         'गुगल लगइन अहिले उपलब्ध छैन।',
-    errOther:       'केही गडबड भयो। कृपया फेरि प्रयास गर्नुहोस्।',
-    phoneInvalid:   'सही नेपाल मोबाइल नम्बर प्रविष्ट गर्नुहोस् (96–99 बाट सुरु हुने)।',
+    phoneLabel:       'फोन नम्बर',
+    continueBtn:      'जारी राख्नुहोस्',
+    cancelBtn:        'रद्द गर्नुहोस्',
+    signingIn:        'साइन इन हुँदैछ…',
+    err401:           'गुगल साइन-इन असफल भयो। कृपया फेरि प्रयास गर्नुहोस्।',
+    err409detail:     null,
+    err503:           'गुगल लगइन अहिले उपलब्ध छैन।',
+    errOther:         'केही गडबड भयो। कृपया फेरि प्रयास गर्नुहोस्।',
+    phoneInvalid:     'सही नेपाल मोबाइल नम्बर प्रविष्ट गर्नुहोस् (96–99 बाट सुरु हुने)।',
   },
 }
 
@@ -82,11 +82,14 @@ function Spinner() {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export default function GoogleSignIn({ lang = 'en', onSuccess }) {
+export default function GoogleSignIn({ lang = 'en', onSuccess, onStepChange }) {
   const t = TEXTS[lang] ?? TEXTS.en
 
   // 'button' | 'phone'
   const [step, setStep] = useState('button')
+
+  // notify parent whenever step changes
+  useEffect(() => { onStepChange?.(step) }, [step])
 
   // credential stored when needs_phone
   const [pendingCredential, setPendingCredential] = useState(null)
@@ -269,19 +272,31 @@ export default function GoogleSignIn({ lang = 'en', onSuccess }) {
       )}
 
       {step === 'phone' && (
-        <div className="bg-sadak-tint dark:bg-white/5 border border-sadak-border dark:border-white/10 rounded-xl p-5 space-y-4">
-          <p className="text-sm font-semibold text-sadak-ink dark:text-white leading-snug">
-            {t.phoneStep}
-          </p>
-          <p className="text-xs text-sadak-muted dark:text-white/50">
-            {t.googleAs(pendingName, pendingEmail)}
-          </p>
+        <div className={lang === 'ne' ? "font-['Mukta']" : ''}>
+          <h1 className="text-[28px] lg:text-3xl font-extrabold text-sadak-ink leading-tight">{t.phoneTitle}</h1>
+          <p className="text-sadak-muted text-[15px] mt-1 mb-5">{t.phoneSub}</p>
+
+          {/* Identity chip */}
+          <div className="flex items-center gap-3 p-3 rounded-xl border border-sadak-border bg-sadak-tint mb-5">
+            <div className="w-9 h-9 rounded-full border border-sadak-border bg-white flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+              </svg>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[15px] font-bold text-sadak-ink leading-tight truncate">{pendingName}</p>
+              <p className="text-[13px] text-sadak-muted truncate">{pendingEmail} · Google</p>
+            </div>
+          </div>
 
           {/* Phone input */}
-          <div>
+          <div className="mb-4">
             <label
               htmlFor="google-phone"
-              className="block text-sm font-semibold text-sadak-ink dark:text-white mb-1.5"
+              className="block text-sm font-semibold text-sadak-ink mb-1.5"
             >
               {t.phoneLabel}
             </label>
@@ -289,10 +304,10 @@ export default function GoogleSignIn({ lang = 'en', onSuccess }) {
               className={`flex rounded-xl border overflow-hidden transition-shadow ${
                 phoneError
                   ? 'border-red-400'
-                  : 'border-sadak-border dark:border-white/10 focus-within:ring-2 focus-within:ring-sadak-brand focus-within:ring-offset-1 focus-within:border-sadak-brand'
+                  : 'border-[#918C82] dark:border-[#78716C] focus-within:ring-2 focus-within:ring-sadak-brand focus-within:ring-offset-1 focus-within:border-sadak-brand'
               }`}
             >
-              <span className="inline-flex items-center px-3 text-sm text-sadak-muted dark:text-white/40 bg-sadak-brand-tint dark:bg-white/5 border-r border-sadak-border dark:border-white/10 shrink-0 select-none whitespace-nowrap">
+              <span className="inline-flex items-center px-3 text-sm text-sadak-muted bg-sadak-brand-tint border-r border-sadak-border shrink-0 select-none whitespace-nowrap">
                 +977
               </span>
               <input
@@ -308,14 +323,14 @@ export default function GoogleSignIn({ lang = 'en', onSuccess }) {
                 disabled={loading}
                 aria-invalid={!!phoneError}
                 aria-describedby={phoneError ? 'google-phone-error' : undefined}
-                className="w-full text-sm text-sadak-ink dark:text-white bg-white dark:bg-transparent outline-none focus:ring-0 px-3 py-3 rounded-r-xl min-h-[44px] disabled:opacity-50"
+                className="w-full text-sm text-sadak-ink bg-white outline-none focus:ring-0 px-3 py-3 rounded-r-xl min-h-[44px] disabled:opacity-50"
               />
             </div>
             {phoneError && (
               <p
                 id="google-phone-error"
                 role="alert"
-                className="text-red-600 dark:text-red-400 text-xs mt-1.5 flex items-center gap-1"
+                className="text-red-600 text-xs mt-1.5 flex items-center gap-1"
               >
                 <span>⚠</span> {phoneError}
               </p>
@@ -326,30 +341,27 @@ export default function GoogleSignIn({ lang = 'en', onSuccess }) {
           {serverError && (
             <p
               role="alert"
-              className="text-red-600 dark:text-red-400 text-xs flex items-center gap-1"
+              className="text-red-600 dark:text-red-400 text-xs mb-4 flex items-center gap-1"
             >
               <span>⚠</span> {serverError}
             </p>
           )}
 
           {/* Buttons */}
-          <div className="flex flex-col gap-2.5 pt-1">
+          <div className="flex flex-col gap-2.5">
             <button
               type="button"
               onClick={handleContinue}
               disabled={loading}
-              style={{ minHeight: '44px' }}
-              className="w-full bg-sadak-brand text-white font-bold rounded-xl flex items-center justify-center gap-2 text-sm transition-colors hover:bg-sadak-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full min-h-[54px] bg-sadak-brand text-white font-bold rounded-xl flex items-center justify-center gap-2 text-sm transition-colors hover:bg-sadak-brand-dark disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand focus-visible:ring-offset-2"
             >
               {loading ? <><Spinner /> {t.continueBtn}…</> : t.continueBtn}
             </button>
-
             <button
               type="button"
               onClick={handleCancel}
               disabled={loading}
-              style={{ minHeight: '44px' }}
-              className="w-full bg-transparent border border-sadak-border dark:border-white/15 text-sadak-ink dark:text-white/80 font-medium rounded-xl flex items-center justify-center text-sm transition-colors hover:border-sadak-brand hover:text-sadak-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full min-h-[48px] rounded-xl border border-[#918C82] dark:border-[#78716C] text-sadak-ink font-semibold flex items-center justify-center text-sm transition-colors hover:border-sadak-brand disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-sadak-brand"
             >
               {t.cancelBtn}
             </button>
