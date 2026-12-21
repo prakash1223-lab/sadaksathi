@@ -25,6 +25,7 @@ import {
   Loader2,
   X,
   Check,
+  Eye,
 } from 'lucide-react'
 import { getProfile, updateProfile } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
@@ -310,6 +311,15 @@ export default function Profile() {
                   <p className="text-xs text-sadak-muted mt-1">
                     {t('memberSince', lang)} {formatMonthYear(user.joined_date, lang)}
                   </p>
+                )}
+                {user.public_id && (
+                  <Link
+                    to={`/u/${user.public_id}`}
+                    className="inline-flex items-center gap-1 mt-1.5 text-xs text-[#C2410C] dark:text-[#FB923C] hover:underline"
+                  >
+                    <Eye size={12} />
+                    {t('publicProfileSeeAsOthers', lang)}
+                  </Link>
                 )}
               </div>
             </div>

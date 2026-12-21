@@ -326,6 +326,31 @@ export const STRINGS = {
   // ── Brand tagline ──────────────────────────────────────────────────────────
   taglineBrand:           { en: 'Our tole, our voice',                   ne: 'हाम्रो टोल, हाम्रो आवाज' },
 
+  // ── Public profile page ────────────────────────────────────────────────────
+  publicProfileTitle:     { en: 'Profile',                               ne: 'प्रोफाइल' },
+  publicProfileJoined:    { en: 'Joined {date}',                         ne: '{date} मा सामेल भएको' },
+  publicProfileReportsPosted: { en: 'Reports posted',                   ne: 'पोस्ट गरिएका रिपोर्ट' },
+  publicProfileReportsFixed:  { en: 'Reports fixed',                    ne: 'समाधान भएका रिपोर्ट' },
+  publicProfileHelpfulVotes:  { en: 'Helpful votes',                    ne: 'उपयोगी भोट' },
+  publicProfileTabReports:    { en: 'Reports',                          ne: 'रिपोर्टहरू' },
+  publicProfileTabPosts:      { en: 'Posts',                            ne: 'पोस्टहरू' },
+  publicProfileTabSuggestions:{ en: 'Suggestions',                      ne: 'सुझावहरू' },
+  publicProfilePrivateTitle:  { en: 'This profile is private',          ne: 'यो प्रोफाइल निजी छ' },
+  publicProfilePrivateDesc:   { en: 'This person has chosen not to show their profile. You can still read their public posts in Explore.', ne: 'यो व्यक्तिले आफ्नो प्रोफाइल नदेखाउने छनौट गर्नुभएको छ। तपाईं अझै पनि एक्सप्लोरमा उनीहरूका सार्वजनिक पोस्टहरू पढ्न सक्नुहुन्छ।' },
+  publicProfileNotFound:      { en: 'Profile not found',                ne: 'प्रोफाइल फेला परेन' },
+  publicProfileError:         { en: 'Could not load this profile',       ne: 'यो प्रोफाइल लोड गर्न सकिएन' },
+  publicProfileBackExplore:   { en: 'Back to Explore',                  ne: 'एक्सप्लोरमा फर्कनुहोस्' },
+  publicProfileLoadMore:      { en: 'Load more',                        ne: 'थप हेर्नुहोस्' },
+  publicProfileNoReports:     { en: 'No reports yet.',                  ne: 'अहिलेसम्म कुनै रिपोर्ट छैन।' },
+  publicProfileNoPosts:       { en: 'No posts yet.',                    ne: 'अहिलेसम्म कुनै पोस्ट छैन।' },
+  publicProfileNoSuggestions: { en: 'No suggestions yet.',              ne: 'अहिलेसम्म कुनै सुझाव छैन।' },
+  publicProfileAnonNote:      { en: 'Only public reports are shown. Anonymous reports never appear here.', ne: 'केवल सार्वजनिक रिपोर्टहरू देखाइन्छन्। गुमनाम रिपोर्टहरू यहाँ कहिल्यै देखिँदैन।' },
+  publicProfileWakingUp:      { en: 'Waking up the server, please wait…', ne: 'सर्भर सुरु हुँदैछ, कृपया प्रतीक्षा गर्नुहोस्…' },
+  publicProfileSeeAsOthers:   { en: 'See how others see you',           ne: 'अरूले तपाईंलाई कसरी देख्छन्' },
+  publicProfileSolvedLabel:   { en: 'Solved',                           ne: 'समाधान' },
+  publicProfileOnPost:        { en: 'On: {text}',                       ne: 'पोस्टमा: {text}' },
+  publicProfileHelpful:       { en: 'Helpful · {n}',                    ne: 'उपयोगी · {n}' },
+
 }
 
 /**

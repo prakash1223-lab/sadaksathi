@@ -20,6 +20,7 @@ import { Step1Photo, Step2Details, Step3Location, Step4Placeholder, Step4Review 
 import Explore from './pages/Explore'
 import ExploreNew from './pages/ExploreNew'
 import PostDetail from './pages/PostDetail'
+import PublicProfile from './pages/PublicProfile'
 
 // ── Global toast ─────────────────────────────────────────────────────────────
 // Receives 'global-toast' events fired by the axios interceptor in client.js.
@@ -102,6 +103,7 @@ export default function App() {
         <Route path="/map"         element={<MapView />} />          {/* public — viewers don't need login */}
         <Route path="/reports/:id" element={<ReportDetail />} />
         <Route path="/posts/:id"   element={<PostDetail />} />
+        <Route path="/u/:publicId" element={<PublicProfile />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/explore"     element={<Explore />} />
 
