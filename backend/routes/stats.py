@@ -33,7 +33,7 @@ from pydantic import BaseModel
 
 from core.database import get_db
 from core.limiter import ip_limiter
-from core.privacy import coords_for, sql_exclude_anonymous, sql_leaderboard_eligible, sql_comment_visible, avatar_url_for
+from core.privacy import coords_for, sql_exclude_anonymous, sql_leaderboard_eligible, sql_comment_visible, avatar_url_for, public_id_for
 from models.report import Report, StatusEnum
 from models.user import User
 from models.upvote import Upvote
@@ -342,6 +342,7 @@ def home_stats(request: Request, db: Session = Depends(get_db)):
                 "top_badge":   _badge(stats_row.report_count, stats_row.fixed_count),
                 "streak":      _streak(u.id),
                 "avatar_url":  avatar_url_for(u, None),
+                "public_id":   public_id_for(u, None),
             }
         )
 

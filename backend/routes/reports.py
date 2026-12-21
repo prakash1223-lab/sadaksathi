@@ -51,6 +51,7 @@ class ReporterOut(BaseModel):
     name: str
     phone: str
     avatar_url: Optional[str] = None
+    public_id: Optional[str] = None
     class Config:
         from_attributes = True
 

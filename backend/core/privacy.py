@@ -165,6 +165,7 @@ def serialize_report(report, viewer, upvoted_ids=None, comment_counts=None) -> d
             "name": report.reporter.display_name or report.reporter.name,
             "phone": report.reporter.phone or "",
             "avatar_url": avatar_url_for(report.reporter, viewer),
+            "public_id": None if _is_anonymous(report) else public_id_for(report.reporter, viewer),
         }
         reporter_id = report.reporter_id
     else:
@@ -175,6 +176,7 @@ def serialize_report(report, viewer, upvoted_ids=None, comment_counts=None) -> d
             ),
             "phone": "",
             "avatar_url": None if _is_anonymous(report) else avatar_url_for(report.reporter, viewer),
+            "public_id": None if _is_anonymous(report) else public_id_for(report.reporter, viewer),
         }
         reporter_id = 0
 

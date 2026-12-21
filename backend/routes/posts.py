@@ -23,6 +23,7 @@ from core.photo import process_photo
 from core.privacy import (
     author_label,
     avatar_url_for,
+    public_id_for,
     filter_posts_visible,
     filter_suggestions_visible,
     post_visible_to,
@@ -54,12 +55,14 @@ class AuthorOut(BaseModel):
     name: str
     avatar_initials: str
     avatar_url: Optional[str] = None
+    public_id: Optional[str] = None
 
 
 class TopSuggestionOut(BaseModel):
     id: int
     text: str
     author_name: str
+    author_public_id: Optional[str] = None
     helpful_count: int
     is_best: bool
     is_latest: bool = False
@@ -92,6 +95,7 @@ class ReplyOut(BaseModel):
     parent_id: int
     text: str
     author_name: str
+    author_public_id: Optional[str] = None
     author_avatar_url: Optional[str] = None
     is_mine: bool
     is_hidden: bool
@@ -131,7 +135,7 @@ class SolvedIn(BaseModel):
 def _author_out(user, viewer) -> AuthorOut:
     """Author label with the same privacy rules as comments."""
     name = author_label(user, viewer, is_anonymous=False)
-    return AuthorOut(name=name, avatar_initials=_initials(name), avatar_url=avatar_url_for(user, viewer))
+    return AuthorOut(name=name, avatar_initials=_initials(name), avatar_url=avatar_url_for(user, viewer), public_id=public_id_for(user, viewer))
 
 
 def _parse_photo_urls(raw) -> List[str]:
@@ -198,6 +202,7 @@ def _top_suggestion(db: Session, post, viewer, helpful_counts=None) -> Optional[
                 id=best.id,
                 text=best.text,
                 author_name=author_label(best.user, viewer, is_anonymous=False),
+                author_public_id=public_id_for(best.user, viewer),
                 helpful_count=counts.get(best.id, 0),
                 is_best=True,
                 is_latest=False,
@@ -224,6 +229,7 @@ def _top_suggestion(db: Session, post, viewer, helpful_counts=None) -> Optional[
             id=top.id,
             text=top.text,
             author_name=author_label(top.user, viewer, is_anonymous=False),
+            author_public_id=public_id_for(top.user, viewer),
             helpful_count=top_count,
             is_best=False,
             is_latest=False,
@@ -238,6 +244,7 @@ def _top_suggestion(db: Session, post, viewer, helpful_counts=None) -> Optional[
         id=newest.id,
         text=newest.text,
         author_name=author_label(newest.user, viewer, is_anonymous=False),
+        author_public_id=public_id_for(newest.user, viewer),
         helpful_count=0,
         is_best=False,
         is_latest=True,
@@ -642,6 +649,7 @@ def list_suggestions(
                 parent_id=r.parent_id,
                 text=r.text,
                 author_name=author_label(r.user, current_user, is_anonymous=False),
+                author_public_id=public_id_for(r.user, current_user),
                 author_avatar_url=avatar_url_for(r.user, current_user),
                 is_mine=(current_user is not None and current_user.id == r.user_id),
                 is_hidden=bool(r.is_hidden) if r.is_hidden is not None else False,

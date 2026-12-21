@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 from core.database import get_db
 from core.security import get_current_user, get_optional_user
-from core.privacy import author_label, avatar_url_for, is_privileged, _is_anonymous, _is_hidden, sql_comment_visible
+from core.privacy import author_label, avatar_url_for, public_id_for, is_privileged, _is_anonymous, _is_hidden, sql_comment_visible
 from core.limiter import ip_limiter, user_limiter
 from core.text_rules import contains_blocked_contact
 from models.comment import Comment
@@ -53,6 +53,7 @@ class UserMinOut(BaseModel):
     name: str
     avatar_initials: str
     avatar_url: Optional[str] = None
+    public_id: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -135,6 +136,7 @@ def list_comments(
                 name=author_label(c.user, current_user, is_anonymous=False),
                 avatar_initials=_initials(author_label(c.user, current_user, is_anonymous=False)),
                 avatar_url=avatar_url_for(c.user, current_user),
+                public_id=public_id_for(c.user, current_user),
             ),
             created_at=c.created_at,
             time_ago=_time_ago(c.created_at),
@@ -177,6 +179,7 @@ def list_comments_authed(
                 name=author_label(c.user, current_user, is_anonymous=False),
                 avatar_initials=_initials(author_label(c.user, current_user, is_anonymous=False)),
                 avatar_url=avatar_url_for(c.user, current_user),
+                public_id=public_id_for(c.user, current_user),
             ),
             created_at=c.created_at,
             time_ago=_time_ago(c.created_at),
@@ -231,6 +234,7 @@ def add_comment(
             name=current_user.name,
             avatar_initials=_initials(current_user.name),
             avatar_url=avatar_url_for(current_user, current_user),
+            public_id=public_id_for(current_user, current_user),
         ),
         created_at=comment.created_at,
         time_ago=_time_ago(comment.created_at),
@@ -311,6 +315,7 @@ def list_reviews(
                     name=author_label(r.user, current_user, is_anonymous=False),
                     avatar_initials=_initials(author_label(r.user, current_user, is_anonymous=False)),
                     avatar_url=avatar_url_for(r.user, current_user),
+                    public_id=public_id_for(r.user, current_user),
                 ),
                 created_at=r.created_at,
                 time_ago=_time_ago(r.created_at),
@@ -386,6 +391,7 @@ def add_review(
             name=current_user.name,
             avatar_initials=_initials(current_user.name),
             avatar_url=avatar_url_for(current_user, current_user),
+            public_id=public_id_for(current_user, current_user),
         ),
         created_at=review.created_at,
         time_ago=_time_ago(review.created_at),
