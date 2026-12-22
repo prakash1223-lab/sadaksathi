@@ -12,11 +12,10 @@ POST /check  {phone, purpose, code}  → verifies and returns a short-lived JWT
 
 import hashlib
 import hmac
+import logging
 import secrets
 import threading
 from datetime import datetime, timedelta, timezone
-from collections import defaultdict
-from typing import DefaultDict, List
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from pydantic import BaseModel, field_validator
@@ -31,6 +30,8 @@ from core.sms import SmsError, send_sms
 from models.otp import PhoneOtp
 from models.user import User
 from routes.auth import _validate_nepal_phone
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth/otp", tags=["otp"])
 
@@ -47,13 +48,11 @@ _CLEANUP_HOURS = 24
 # SMS text template (keep under 160 characters)
 _SMS_TEMPLATE = "Tole Sathi code: {code}. Valid for 5 minutes. Do not share it."
 
-# ── Per-phone in-memory rate-limit state  ─────────────────────────────────────
-# Protected by _send_lock so parallel requests cannot both slip through.
+# ── Per-phone send lock ───────────────────────────────────────────────────────
+# Held from the DB limit check through the new-row commit so parallel requests
+# cannot both slip past the limits.
 
 _send_lock = threading.Lock()
-
-# phone → list of UTC datetimes when a send was recorded
-_send_times: DefaultDict[str, List[datetime]] = defaultdict(list)
 
 
 # ── Request models ────────────────────────────────────────────────────────────
@@ -106,23 +105,36 @@ def _now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _check_and_record_send_limit(phone: str) -> None:
+def _as_utc(dt: datetime) -> datetime:
+    """Return *dt* with UTC attached. If tzinfo is already set, leave it alone."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
+def _check_send_limit(phone: str, db: Session) -> None:
     """
-    Must be called while holding _send_lock.
-    Raises HTTPException(429) if either per-phone limit is exceeded.
-    Appends the current timestamp on success.
+    DB-backed per-phone rate-limit check.  Must be called while holding
+    _send_lock so the check and the subsequent INSERT are atomic.
+
+    Counts rows in phone_otps for *phone* (both purposes) within the last hour
+    to enforce the 60-second gap and 3-per-hour cap.  Raises HTTPException(429)
+    when either limit is exceeded.
     """
     now = _now_utc()
-    times = _send_times[phone]
-
-    # Prune entries outside the rolling 1-hour window
     cutoff_1h = now - timedelta(hours=1)
-    times[:] = [t for t in times if t > cutoff_1h]
+
+    recent = (
+        db.query(PhoneOtp)
+        .filter(PhoneOtp.phone == phone, PhoneOtp.sent_at >= cutoff_1h)
+        .order_by(PhoneOtp.sent_at.desc())
+        .all()
+    )
 
     # 60-second gap check
-    if times:
-        last = max(times)
-        gap = (now - last).total_seconds()
+    if recent:
+        last_sent = _as_utc(recent[0].sent_at)
+        gap = (now - last_sent).total_seconds()
         if gap < _SEND_GAP_SECONDS:
             wait = int(_SEND_GAP_SECONDS - gap) + 1
             raise HTTPException(
@@ -131,13 +143,11 @@ def _check_and_record_send_limit(phone: str) -> None:
             )
 
     # 3-per-hour check
-    if len(times) >= _SEND_MAX_PER_HOUR:
+    if len(recent) >= _SEND_MAX_PER_HOUR:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many codes requested. Please try again in an hour.",
         )
-
-    times.append(now)
 
 
 def _cleanup_old_rows(phone: str, db: Session) -> None:
@@ -171,29 +181,30 @@ def send_otp(
                 detail="This phone number is already registered",
             )
 
-    # 2. Check + record per-phone rate limits (atomic under lock).
+    # 2. Check per-phone rate limits and insert row under lock so the check
+    #    and the INSERT are atomic against parallel requests.
     with _send_lock:
-        _check_and_record_send_limit(phone)
+        _check_send_limit(phone, db)
 
-    # 3. Housekeeping: remove old rows.
-    _cleanup_old_rows(phone, db)
+        # 3. Housekeeping: remove old rows.
+        _cleanup_old_rows(phone, db)
 
-    # 4. Generate OTP code and store hashed row.
-    code = "".join(str(secrets.randbelow(10)) for _ in range(6))
-    code_hash = _hash_code(phone, purpose, code)
-    now = _now_utc()
-    expires_at = now + timedelta(minutes=_OTP_TTL_MINUTES)
+        # 4. Generate OTP code and store hashed row.
+        code = "".join(str(secrets.randbelow(10)) for _ in range(6))
+        code_hash = _hash_code(phone, purpose, code)
+        now = _now_utc()
+        expires_at = now + timedelta(minutes=_OTP_TTL_MINUTES)
 
-    row = PhoneOtp(
-        phone=phone,
-        purpose=purpose,
-        code_hash=code_hash,
-        expires_at=expires_at,
-        sent_at=now,
-        attempts=0,
-    )
-    db.add(row)
-    db.commit()
+        row = PhoneOtp(
+            phone=phone,
+            purpose=purpose,
+            code_hash=code_hash,
+            expires_at=expires_at,
+            sent_at=now,
+            attempts=0,
+        )
+        db.add(row)
+        db.commit()
 
     sms_text = _SMS_TEMPLATE.format(code=code)
 
@@ -202,7 +213,8 @@ def send_otp(
         # Send directly; propagate SmsError as 502.
         try:
             send_sms(phone, sms_text)
-        except SmsError:
+        except SmsError as exc:
+            logger.error("SMS delivery failed: %s", exc)
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail="Could not send SMS. Try again later.",
@@ -218,8 +230,8 @@ def send_otp(
         def _bg_send(p: str, t: str) -> None:
             try:
                 send_sms(p, t)
-            except SmsError:
-                pass  # silently swallow — do not leak registration status
+            except SmsError as exc:
+                logger.error("SMS delivery failed: %s", exc)
 
         background_tasks.add_task(_bg_send, phone, sms_text)
 
@@ -257,7 +269,7 @@ def check_otp(
 
     # 2. Pre-checks (without consuming an attempt).
     now = _now_utc()
-    if row.expires_at.replace(tzinfo=timezone.utc) < now:
+    if _as_utc(row.expires_at) < now:
         raise _GENERIC_ERROR
     if row.used_at is not None:
         raise _GENERIC_ERROR

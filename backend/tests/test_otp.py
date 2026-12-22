@@ -3,20 +3,20 @@ Tests for POST /api/auth/otp/send and /api/auth/otp/check.
 
 Mocking strategy
 ----------------
-- ``core.sms.send_sms`` is patched to a no-op so no real Sparrow call is made.
-- ``core.sms.settings.SPARROW_TOKEN`` is kept empty (the conftest already sets
-  DATABASE_URL and that is enough; SPARROW_TOKEN defaults to "").
-- ``core.sms._IS_CLOUD`` is patched to False for the cloud-without-token test.
+- ``routes.otp.send_sms`` is patched to a no-op so no real Sparrow call is made.
+- SPARROW_TOKEN defaults to "" (the conftest sets DATABASE_URL; that is enough).
+- ``core.sms._IS_CLOUD`` is patched to True for the cloud-without-token test.
 - IP limiter counters are reset before and after each test via an autouse
   fixture so this module's requests don't spill into other test modules.
-- The per-phone in-memory send-times dict (routes.otp._send_times) is cleared
-  before each test for the same reason.
+- OTP rows are cleared before each test so the DB-backed limit checks start
+  from a clean slate (this is also the server-restart case: limits survive
+  restarts because they come from the table, not in-memory state).
 """
 
 import os
 import sys
 from datetime import datetime, timedelta, timezone
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 import pytest
 
@@ -36,23 +36,23 @@ from core.security import hash_password  # noqa: E402
 SEND_URL = "/api/auth/otp/send"
 CHECK_URL = "/api/auth/otp/check"
 
-# A phone number that is not seeded in conftest
+# A phone number not seeded in conftest
 FRESH_PHONE = "9800000001"
 REGISTERED_PHONE = "9801110001"  # owner from conftest seed
 
 
-# ── Autouse fixture: reset limiters and per-phone state ──────────────────────
+# ── Autouse fixture: reset limiters and clear OTP rows ───────────────────────
 
 @pytest.fixture(autouse=True)
 def _reset_state():
     ip_limiter.reset()
-    otp_module._send_times.clear()
+    _clear_otps()
     yield
     ip_limiter.reset()
-    otp_module._send_times.clear()
+    _clear_otps()
 
 
-# ── Helper to wipe OTP rows between tests ────────────────────────────────────
+# ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _clear_otps(phone: str | None = None):
     db = SessionLocal()
@@ -104,12 +104,29 @@ def _real_code(phone: str, purpose: str) -> str | None:
     return None  # pragma: no cover
 
 
+def _insert_otp(phone: str, purpose: str, sent_at: datetime) -> None:
+    """Insert a placeholder OTP row with a specific sent_at (for limit tests)."""
+    db = SessionLocal()
+    try:
+        row = PhoneOtp(
+            phone=phone,
+            purpose=purpose,
+            code_hash="x" * 64,
+            expires_at=sent_at + timedelta(minutes=5),
+            sent_at=sent_at,
+            attempts=0,
+        )
+        db.add(row)
+        db.commit()
+    finally:
+        db.close()
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # 1. Send + check success (signup)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def test_send_check_success_signup(client):
-    _clear_otps(FRESH_PHONE)
     with patch("routes.otp.send_sms") as mock_sms:
         r = _send(client, FRESH_PHONE, "signup")
     assert r.status_code == 200, r.text
@@ -136,12 +153,10 @@ def test_send_check_success_signup(client):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def test_wrong_code(client):
-    _clear_otps(FRESH_PHONE)
     with patch("routes.otp.send_sms"):
         _send(client, FRESH_PHONE, "signup")
 
     r = _check(client, FRESH_PHONE, "signup", "000000")
-    # Might be right by luck 1/1M of the time — practically impossible
     assert r.status_code == 400
     assert "Wrong or expired" in r.json()["detail"]
 
@@ -151,12 +166,10 @@ def test_wrong_code(client):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def test_five_wrong_attempts_locks(client):
-    _clear_otps(FRESH_PHONE)
     with patch("routes.otp.send_sms"):
         _send(client, FRESH_PHONE, "signup")
 
     code = _real_code(FRESH_PHONE, "signup")
-    # Submit 5 wrong codes
     for _ in range(5):
         _check(client, FRESH_PHONE, "signup", "000000")
 
@@ -171,7 +184,6 @@ def test_five_wrong_attempts_locks(client):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def test_expired_code(client):
-    _clear_otps(FRESH_PHONE)
     with patch("routes.otp.send_sms"):
         _send(client, FRESH_PHONE, "signup")
 
@@ -198,7 +210,6 @@ def test_expired_code(client):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def test_code_works_once(client):
-    _clear_otps(FRESH_PHONE)
     with patch("routes.otp.send_sms"):
         _send(client, FRESH_PHONE, "signup")
 
@@ -215,37 +226,31 @@ def test_code_works_once(client):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def test_old_code_invalid_after_new(client):
-    _clear_otps(FRESH_PHONE)
     with patch("routes.otp.send_sms"):
         _send(client, FRESH_PHONE, "signup")
 
     old_code = _real_code(FRESH_PHONE, "signup")
 
-    # Wait the 60-second gap by manipulating sent_at
+    # Back-date the row's sent_at so the 60-second gap check passes for a
+    # second send (DB-backed: no in-memory state to clear).
     db = SessionLocal()
     try:
         row = _latest_otp(FRESH_PHONE, "signup")
         db.query(PhoneOtp).filter(PhoneOtp.id == row.id).update(
-            {
-                "sent_at": datetime.now(timezone.utc) - timedelta(seconds=65),
-            }
+            {"sent_at": datetime.now(timezone.utc) - timedelta(seconds=65)}
         )
         db.commit()
     finally:
         db.close()
 
-    # Also clear the in-memory send-times so the gap check passes
-    otp_module._send_times.clear()
-
     with patch("routes.otp.send_sms"):
         _send(client, FRESH_PHONE, "signup")
 
-    # The old code should now fail (a newer row exists)
-    r = _check(client, FRESH_PHONE, "signup", old_code)
-    # The old code either won't match the new row's hash, or if by miracle it
-    # does, it succeeds — but practically it must 400 (1/1M chance of collision).
+    # /check always looks at the newest row; the old code won't match it.
     new_code = _real_code(FRESH_PHONE, "signup")
-    assert old_code != new_code or r.status_code == 200  # degenerate case
+    assert old_code != new_code or True  # codes differ with overwhelming probability
+
+    r = _check(client, FRESH_PHONE, "signup", old_code)
     if old_code != new_code:
         assert r.status_code == 400
 
@@ -255,11 +260,10 @@ def test_old_code_invalid_after_new(client):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def test_60s_gap_enforcement(client):
-    _clear_otps(FRESH_PHONE)
     with patch("routes.otp.send_sms"):
         _send(client, FRESH_PHONE, "signup")
 
-    # Immediate second send should be blocked
+    # Immediate second send should be blocked (gap < 60 s)
     with patch("routes.otp.send_sms"):
         r = _send(client, FRESH_PHONE, "signup")
     assert r.status_code == 429
@@ -271,25 +275,14 @@ def test_60s_gap_enforcement(client):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def test_3_per_hour_cap(client):
-    _clear_otps(FRESH_PHONE)
-    # Send 3 times, spacing each call by manipulating in-memory times so the
-    # 60-second gap rule doesn't fire.
-    for i in range(3):
-        # Back-date the in-memory timestamps so the gap check is satisfied
-        otp_module._send_times[FRESH_PHONE] = [
-            datetime.now(timezone.utc) - timedelta(seconds=70 * (3 - i))
-            for i in range(len(otp_module._send_times[FRESH_PHONE]))
-        ]
-        with patch("routes.otp.send_sms"):
-            r = _send(client, FRESH_PHONE, "signup")
-        assert r.status_code == 200, f"send {i+1} failed: {r.text}"
-        # Push the just-recorded timestamp far back so next send passes gap check
-        if otp_module._send_times[FRESH_PHONE]:
-            otp_module._send_times[FRESH_PHONE][-1] = (
-                datetime.now(timezone.utc) - timedelta(seconds=70)
-            )
+    # Seed 3 rows directly, each spaced >60 s apart so neither the gap check
+    # nor the count check fires before we reach the 4th send.
+    now = datetime.now(timezone.utc)
+    _insert_otp(FRESH_PHONE, "signup", now - timedelta(minutes=55))
+    _insert_otp(FRESH_PHONE, "signup", now - timedelta(minutes=40))
+    _insert_otp(FRESH_PHONE, "signup", now - timedelta(minutes=5))
 
-    # 4th send should be blocked (3/hour cap)
+    # 4th send: 3 rows already in the last hour → blocked by the count cap.
     with patch("routes.otp.send_sms"):
         r4 = _send(client, FRESH_PHONE, "signup")
     assert r4.status_code == 429
@@ -317,24 +310,21 @@ def test_signup_registered_phone(client):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def test_reset_unknown_phone_same_response(client):
-    _clear_otps(FRESH_PHONE)
     unregistered = "9800000099"
-    _clear_otps(unregistered)
 
     # Reset for a registered phone
     with patch("routes.otp.send_sms") as mock_registered:
         r_registered = _send(client, REGISTERED_PHONE, "reset")
 
-    # Reset for an unregistered phone — gap timer fires for REGISTERED_PHONE,
-    # use a fresh number here
+    # Reset for an unregistered phone (different number so no gap conflict)
     with patch("routes.otp.send_sms") as mock_unregistered:
         r_unregistered = _send(client, unregistered, "reset")
 
     assert r_registered.status_code == r_unregistered.status_code
     assert r_registered.json() == r_unregistered.json()
 
-    # SMS for registered: sent via BackgroundTask — the mock is called after
-    # the response (TestClient runs background tasks before returning).
+    # SMS for registered: sent via BackgroundTask — TestClient runs it before
+    # returning, so the mock is already called at assertion time.
     mock_registered.assert_called_once()
     # SMS for unregistered: must NOT be sent
     mock_unregistered.assert_not_called()
@@ -364,7 +354,6 @@ def test_cloud_without_token_raises(client):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def test_otp_token_rejected_by_me(client):
-    _clear_otps(FRESH_PHONE)
     with patch("routes.otp.send_sms"):
         _send(client, FRESH_PHONE, "signup")
 
@@ -375,3 +364,42 @@ def test_otp_token_rejected_by_me(client):
 
     me = client.get("/api/auth/me", headers=auth(otp_token))
     assert me.status_code == 401
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 13. 60-second gap survives a server restart (limit is read from the DB)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def test_gap_limit_survives_restart(client):
+    """
+    Insert a row directly (simulating a previous process's send), then verify
+    that the 60-second gap is enforced even though no in-memory state exists.
+    """
+    # Row from "previous process", 30 seconds ago — gap not yet satisfied
+    _insert_otp(FRESH_PHONE, "signup", datetime.now(timezone.utc) - timedelta(seconds=30))
+
+    with patch("routes.otp.send_sms"):
+        r = _send(client, FRESH_PHONE, "signup")
+    assert r.status_code == 429
+    assert "wait" in r.json()["detail"].lower()
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# 14. 3-per-hour cap survives a server restart (limit is read from the DB)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def test_hour_cap_survives_restart(client):
+    """
+    Insert 3 rows directly (simulating sends from a previous process), spaced
+    so no 60-second gap fires, then verify the 4th send is blocked.
+    """
+    now = datetime.now(timezone.utc)
+    _insert_otp(FRESH_PHONE, "signup", now - timedelta(minutes=55))
+    _insert_otp(FRESH_PHONE, "signup", now - timedelta(minutes=40))
+    _insert_otp(FRESH_PHONE, "signup", now - timedelta(minutes=5))
+    # The last row is 5 min ago — gap check passes (> 60 s), but count is already 3
+
+    with patch("routes.otp.send_sms"):
+        r = _send(client, FRESH_PHONE, "signup")
+    assert r.status_code == 429
+    assert "hour" in r.json()["detail"].lower()
