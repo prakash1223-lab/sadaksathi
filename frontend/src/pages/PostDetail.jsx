@@ -7,6 +7,7 @@ import {
 import TopBar from '../components/TopBar'
 import FlagSheet from '../components/FlagSheet'
 import Avatar from '../components/Avatar'
+import AuthorLink from '../components/AuthorLink'
 import {
   getPost, getSuggestions, addSuggestion, deleteSuggestion,
   deletePost, voteHelpful, unvoteHelpful, setBestSuggestion,
@@ -488,11 +489,13 @@ export default function PostDetail() {
 
             {/* Author row */}
             <div className="flex items-center gap-2.5">
-              <Avatar url={post.author?.avatar_url} initials={initials(post.author?.avatar_initials || post.author?.name)} size={36} />
+              <AuthorLink publicId={post.author?.public_id}>
+                <Avatar url={post.author?.avatar_url} initials={initials(post.author?.avatar_initials || post.author?.name)} size={36} tabIndex={-1} aria-hidden />
+              </AuthorLink>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-sadak-ink leading-tight truncate">
+                <AuthorLink publicId={post.author?.public_id} className="text-sm font-semibold text-sadak-ink leading-tight truncate block">
                   {post.author?.name}
-                </p>
+                </AuthorLink>
                 <p className="text-xs text-sadak-muted mt-0.5">
                   {post.time_ago} · {post.area_name}
                 </p>
@@ -841,9 +844,13 @@ function SuggestionRow({
 
       {/* Author row */}
       <div className="flex items-center gap-2">
-        <Avatar url={sugg.author?.avatar_url} initials={initials(sugg.author?.avatar_initials || sugg.author?.name)} size={36} />
+        <AuthorLink publicId={sugg.author?.public_id}>
+          <Avatar url={sugg.author?.avatar_url} initials={initials(sugg.author?.avatar_initials || sugg.author?.name)} size={36} tabIndex={-1} aria-hidden />
+        </AuthorLink>
         <div className="min-w-0 flex-1">
-          <span className="text-xs font-semibold text-sadak-ink">{sugg.author?.name}</span>
+          <AuthorLink publicId={sugg.author?.public_id} className="text-xs font-semibold text-sadak-ink">
+            {sugg.author?.name}
+          </AuthorLink>
           <span className="text-xs text-sadak-muted ml-1.5">{sugg.time_ago}</span>
         </div>
         {user && (
@@ -943,8 +950,12 @@ function SuggestionRow({
             >
               <div className="flex items-center gap-2">
                 {/* Small avatar 28px */}
-                <Avatar url={reply.author_avatar_url} initials={initials(reply.author_name)} size={28} />
-                <span className="text-xs font-semibold text-sadak-ink leading-tight">{reply.author_name}</span>
+                <AuthorLink publicId={reply.author_public_id}>
+                  <Avatar url={reply.author_avatar_url} initials={initials(reply.author_name)} size={28} tabIndex={-1} aria-hidden />
+                </AuthorLink>
+                <AuthorLink publicId={reply.author_public_id} className="text-xs font-semibold text-sadak-ink leading-tight">
+                  {reply.author_name}
+                </AuthorLink>
                 <span className="text-xs text-sadak-muted">· {timeAgo(reply.created_at, lang)}</span>
                 <div className="ml-auto">
                   {user && (

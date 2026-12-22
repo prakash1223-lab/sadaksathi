@@ -14,6 +14,7 @@ import { t } from '../../i18n'
 import { getPhotoUrl } from '../../utils/photo'
 import FlagSheet from '../FlagSheet'
 import Avatar from '../Avatar'
+import AuthorLink from '../AuthorLink'
 
 const TOPIC_KEYS = {
   water:       'topicWater',
@@ -66,12 +67,18 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
       >
         {/* Header */}
         <div className="flex items-start gap-3 mb-3">
-          <Avatar url={post.author?.avatar_url} initials={post.author?.avatar_initials || '?'} size={40} />
+          <AuthorLink publicId={post.author?.public_id} stopCardClick>
+            <Avatar url={post.author?.avatar_url} initials={post.author?.avatar_initials || '?'} size={40} tabIndex={-1} aria-hidden />
+          </AuthorLink>
 
           <div className="flex-1 min-w-0">
-            <span className="font-semibold text-sm text-sadak-text truncate block">
+            <AuthorLink
+              publicId={post.author?.public_id}
+              stopCardClick
+              className="font-semibold text-sm text-sadak-text truncate block"
+            >
               {post.author?.name || t('aCitizen', lang)}
-            </span>
+            </AuthorLink>
             <span className="text-xs text-sadak-muted">
               {post.time_ago}
               {post.area_name ? ` · ${post.area_name}` : ''}
@@ -213,7 +220,13 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
               {post.top_suggestion.text}
             </p>
             <p className="text-xs text-sadak-muted">
-              {post.top_suggestion.author_name}
+              <AuthorLink
+                publicId={post.top_suggestion.author_public_id}
+                stopCardClick
+                className="text-xs text-sadak-muted"
+              >
+                {post.top_suggestion.author_name}
+              </AuthorLink>
               {!post.top_suggestion.is_latest && (
                 <>
                   {' · '}

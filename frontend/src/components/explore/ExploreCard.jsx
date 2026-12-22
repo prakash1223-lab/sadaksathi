@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { t } from '../../i18n'
 import { timeAgo } from '../../utils/time'
 import Avatar from '../Avatar'
+import AuthorLink from '../AuthorLink'
 
 // Map category keys to display labels (English and Nepali)
 const CAT_LABELS = {
@@ -115,13 +116,19 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
       {/* Header row */}
       <div className="flex items-start gap-3 mb-3">
         {/* Avatar */}
-        <Avatar url={report.reporter?.avatar_url} initials={initials(report.reporter?.name)} size={36} variant="brand" />
+        <AuthorLink publicId={report.reporter?.public_id} stopCardClick>
+          <Avatar url={report.reporter?.avatar_url} initials={initials(report.reporter?.name)} size={36} variant="brand" tabIndex={-1} aria-hidden />
+        </AuthorLink>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-semibold text-sm text-sadak-text truncate">
+            <AuthorLink
+              publicId={report.reporter?.public_id}
+              stopCardClick
+              className="font-semibold text-sm text-sadak-text truncate"
+            >
               {report.reporter?.name || t('aCitizen', lang)}
-            </span>
+            </AuthorLink>
             <span className="text-xs text-sadak-muted">{timeAgo(report.created_at, lang)}</span>
           </div>
           {areaDisplay && (

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import FlagSheet from '../components/FlagSheet'
 import Avatar from '../components/Avatar'
+import AuthorLink from '../components/AuthorLink'
 import {
   getReport, upvoteReport,
   getComments, addComment, deleteComment,
@@ -653,8 +654,12 @@ export default function ReportDetail() {
                     <User size={14} className="text-sadak-muted" />
                   </span>
                   <div className="flex items-center gap-2">
-                    <Avatar url={report.reporter?.avatar_url} initials={initials(report.reporter?.name || '?')} size={20} />
-                    <span>{report.reporter?.name || t('aCitizen')}</span>
+                    <AuthorLink publicId={report.reporter?.public_id}>
+                      <Avatar url={report.reporter?.avatar_url} initials={initials(report.reporter?.name || '?')} size={20} tabIndex={-1} aria-hidden />
+                    </AuthorLink>
+                    <AuthorLink publicId={report.reporter?.public_id} className="text-sm text-sadak-muted">
+                      {report.reporter?.name || t('aCitizen')}
+                    </AuthorLink>
                   </div>
                 </div>
 
@@ -885,10 +890,14 @@ export default function ReportDetail() {
                       <div key={c.id} className="comment-item px-4 py-3 hover:bg-sadak-bg transition-colors">
                         <div className="flex items-start gap-3">
                           {/* Comment author avatar */}
-                          <Avatar url={c.user?.avatar_url} initials={c.user?.avatar_initials || initials(c.user?.name || '?')} size={32} />
+                          <AuthorLink publicId={c.user?.public_id}>
+                            <Avatar url={c.user?.avatar_url} initials={c.user?.avatar_initials || initials(c.user?.name || '?')} size={32} tabIndex={-1} aria-hidden />
+                          </AuthorLink>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2 mb-1">
-                              <p className="text-xs font-bold text-sadak-ink">{c.user?.name}</p>
+                              <AuthorLink publicId={c.user?.public_id} className="text-xs font-bold text-sadak-ink">
+                                {c.user?.name}
+                              </AuthorLink>
                               <div className="flex items-center gap-2 shrink-0">
                                 <p className="text-xs text-sadak-muted">{c.time_ago}</p>
                                 {c.is_mine && (

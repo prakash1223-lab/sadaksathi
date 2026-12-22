@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
 import TopBar from '../components/TopBar'
 import Avatar from '../components/Avatar'
+import AuthorLink from '../components/AuthorLink'
 
 const RANK_STYLE = {
   1: { badge: '🥇' },
@@ -70,12 +71,16 @@ export default function Leaderboard() {
                   </span>
 
                   {/* Avatar */}
-                  <Avatar url={entry.avatar_url} initials={entry.avatar_initials} size={40} variant="brand" />
+                  <AuthorLink publicId={entry.public_id}>
+                    <Avatar url={entry.avatar_url} initials={entry.avatar_initials} size={40} variant="brand" tabIndex={-1} aria-hidden />
+                  </AuthorLink>
 
                   {/* Name + stats */}
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-sadak-text text-sm flex items-center gap-1.5">
-                      {entry.name}
+                      <AuthorLink publicId={entry.public_id} className="font-semibold text-sadak-text text-sm">
+                        {entry.name}
+                      </AuthorLink>
                       {isMe && <span className="text-xs bg-sadak-tint text-sadak-brand px-1.5 py-0.5 rounded-full font-medium">You</span>}
                     </p>
                     <p className="text-xs text-sadak-muted mt-0.5">
