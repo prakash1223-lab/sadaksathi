@@ -577,20 +577,9 @@ export default function PublicProfile() {
       {MobileHeader}
 
       <div className="max-w-[1080px] mx-auto px-4 pt-5">
-        {/* Mobile: stack hero then tabs */}
-        <div className="flex flex-col gap-4 lg:hidden">
-          {HeroCard}
-          {TabsCard}
-        </div>
-
-        {/* Desktop: two columns */}
-        <div className="hidden lg:flex lg:items-start lg:gap-6">
-          <div className="w-[340px] shrink-0">
-            {HeroCard}
-          </div>
-          <div className="flex-1 min-w-0">
-            {TabsCard}
-          </div>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+          <div className="lg:w-[340px] lg:shrink-0">{HeroCard}</div>
+          <div className="lg:flex-1 min-w-0">{TabsCard}</div>
         </div>
       </div>
     </div>

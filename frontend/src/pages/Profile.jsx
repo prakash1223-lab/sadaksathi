@@ -315,7 +315,7 @@ export default function Profile() {
                 {user.public_id && (
                   <Link
                     to={`/u/${user.public_id}`}
-                    className="inline-flex items-center gap-1 mt-1.5 text-xs text-[#C2410C] dark:text-[#FB923C] hover:underline"
+                    className="inline-flex items-center gap-1 -mb-2 min-h-[44px] text-xs text-[#C2410C] dark:text-[#FB923C] hover:underline"
                   >
                     <Eye size={12} />
                     {t('publicProfileSeeAsOthers', lang)}
