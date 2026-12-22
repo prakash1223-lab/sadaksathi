@@ -311,8 +311,20 @@ def check_otp(
         raise _GENERIC_ERROR
 
     # 6. Issue short-lived OTP JWT (no "sub" claim).
+    claims: dict = {"phone": phone, "purpose": purpose, "typ": "otp"}
+
+    # For reset: embed a binding hash so the token is single-use at the
+    # password level.  The hash is HMAC-SHA256(SECRET_KEY, "pwh:{id}:{hashed_password}")
+    # so it becomes invalid the moment the password changes.
+    if purpose == "reset":
+        user = db.query(User).filter(User.phone == phone).first()
+        if user:
+            key = settings.SECRET_KEY.encode()
+            msg = f"pwh:{user.id}:{user.hashed_password}".encode()
+            claims["pwh"] = hmac.new(key, msg, hashlib.sha256).hexdigest()
+
     otp_token = create_access_token(
-        {"phone": phone, "purpose": purpose, "typ": "otp"},
+        claims,
         expires_delta=timedelta(minutes=_OTP_JWT_EXPIRE_MINUTES),
     )
     return {"otp_token": otp_token}

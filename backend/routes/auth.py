@@ -3,9 +3,11 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 import re
+import hashlib
+import hmac
 
 from core.database import get_db
-from core.security import hash_password, verify_password, create_access_token, get_current_user
+from core.security import hash_password, verify_password, create_access_token, get_current_user, decode_token
 from core.limiter import ip_limiter, check_login_attempts, record_failed_login, clear_failed_logins
 from core.config import settings
 from core.google_auth import verify_google_id_token
@@ -241,3 +243,76 @@ def google_login(request: Request, req: GoogleLoginRequest, db: Session = Depend
 @router.get("/me", response_model=UserOut)
 def me(current_user: User = Depends(get_current_user)):
     return UserOut.from_user(current_user)
+
+
+# ── Password reset ────────────────────────────────────────────────────────────
+
+_TOKEN_EXPIRED = "This reset session expired. Please ask for a new code."
+
+
+class ResetPasswordRequest(BaseModel):
+    otp_token: str
+    new_password: str = Field(min_length=6)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_password(cls, v: str) -> str:
+        if len(v) < 6:
+            raise ValueError("Password must be at least 6 characters")
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("Password must be at most 72 bytes (use shorter or ASCII-only characters)")
+        return v
+
+
+@router.post("/reset-password", response_model=TokenResponse)
+@ip_limiter.limit("10/hour")
+def reset_password(request: Request, req: ResetPasswordRequest, db: Session = Depends(get_db)):
+    # 1. Decode and validate the OTP token.
+    payload = decode_token(req.otp_token)
+    if (
+        not payload
+        or payload.get("typ") != "otp"
+        or payload.get("purpose") != "reset"
+        or not payload.get("phone")
+        or not payload.get("pwh")
+    ):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_TOKEN_EXPIRED)
+
+    phone = payload["phone"]
+    token_pwh = payload["pwh"]
+
+    # 2. Look up the user.
+    user = db.query(User).filter(User.phone == phone).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_TOKEN_EXPIRED)
+
+    # 3. Verify pwh binds the token to the user's current password hash.
+    key = settings.SECRET_KEY.encode()
+    msg = f"pwh:{user.id}:{user.hashed_password}".encode()
+    expected_pwh = hmac.new(key, msg, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected_pwh, token_pwh):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_TOKEN_EXPIRED)
+
+    # 4. Hash the new password.
+    new_hash = hash_password(req.new_password)
+
+    # 5. Atomic UPDATE: only succeeds if the password hash hasn't changed since
+    #    the token was issued.  This makes the token single-use at the DB level.
+    from sqlalchemy import text as _text
+    result = db.execute(
+        _text(
+            "UPDATE users SET hashed_password = :new_hash "
+            "WHERE id = :uid AND hashed_password = :old_hash"
+        ),
+        {"new_hash": new_hash, "uid": user.id, "old_hash": user.hashed_password},
+    )
+    db.commit()
+
+    if result.rowcount == 0:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_TOKEN_EXPIRED)
+
+    # 6. Clear any brute-force records and return a fresh access token.
+    clear_failed_logins(phone)
+    db.refresh(user)
+    token = create_access_token({"sub": str(user.id)})
+    return {"access_token": token, "user": UserOut.from_user(user)}
