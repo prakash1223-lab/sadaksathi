@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     SUPABASE_SERVICE_KEY: str = ""
     NOMINATIM_EMAIL: str = "lightbhandari12@gmail.com"
     GOOGLE_CLIENT_ID: str = ""
+    SPARROW_TOKEN: str = ""
+    SPARROW_FROM: str = "Demo"
 
     model_config = {"env_file": _ENV_FILE, "env_file_encoding": "utf-8", "extra": "ignore"}
 

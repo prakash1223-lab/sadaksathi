@@ -9,3 +9,4 @@ from .flag import Flag
 from .post import Post
 from .suggestion import Suggestion
 from .suggestion_vote import SuggestionVote
+from .otp import PhoneOtp
