@@ -10,12 +10,15 @@ Key strategies
 The limiter uses in-memory storage. Counts reset on dyno restart, which is
 acceptable for a single Render instance.
 
-Render proxy note
------------------
-Render (like most PaaS) sits behind a load-balancer that sets
-X-Forwarded-For. We configure uvicorn with --proxy-headers so that
-request.client.host already holds the real IP when this module runs.
+Cloudflare / Render proxy note
+-------------------------------
+On Render the app sits behind Cloudflare. X-Forwarded-For can be set by
+anyone, so reading it directly allows IP spoofing. We use the
+cf-connecting-ip header instead: Cloudflare sets it to the real visitor IP
+and strips any client-supplied value, so it cannot be forged.
 """
+
+import ipaddress
 
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -29,11 +32,22 @@ from typing import Dict, List
 
 def _ip_key(request: Request) -> str:
     """
-    Return the real client IP. With uvicorn --proxy-headers, request.client.host
-    is already rewritten from X-Forwarded-For by uvicorn's trusted proxy logic,
-    so we just use get_remote_address() — it's harder to spoof than manually
-    reading X-Forwarded-For because uvicorn validates the upstream IP.
+    Return the real client IP.
+
+    Cloudflare sets cf-connecting-ip to the visitor's IP and strips any
+    client-supplied header with that name, making it impossible to spoof.
+    We validate the value with the ipaddress module (accepts IPv4 and IPv6)
+    before trusting it. If the header is absent or not a valid IP address
+    (e.g. the app is accessed directly without Cloudflare), we fall back to
+    get_remote_address(), which reads request.client.host.
     """
+    cf_ip = request.headers.get("cf-connecting-ip", "").strip()
+    if cf_ip:
+        try:
+            ipaddress.ip_address(cf_ip)
+            return cf_ip
+        except ValueError:
+            pass
     return get_remote_address(request) or "unknown"
 
 
