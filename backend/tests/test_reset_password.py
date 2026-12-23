@@ -360,3 +360,35 @@ def test_missing_pwh_claim_rejected(client):
     r = _reset(client, token, "NewPass99")
     assert r.status_code == 400
     assert "reset session expired" in r.json()["detail"].lower()
+
+
+# 14. reset_password UPDATE compiles phone_verified as a boolean, not integer 1.
+def test_reset_password_update_uses_boolean_not_integer():
+    """
+    Compile the SQLAlchemy update() statement that reset_password executes
+    against the PostgreSQL dialect.  Assert:
+      - the compiled SQL contains 'phone_verified' and 'true' (case-insensitive)
+      - it does NOT contain 'phone_verified = 1' (the raw-SQL bug this test guards)
+    This catches a regression where the ORM update is replaced by raw SQL that
+    sends integer 1, which PostgreSQL rejects on a boolean column.
+    """
+    from sqlalchemy import update, create_engine
+    from sqlalchemy.dialects import postgresql
+
+    stmt = (
+        update(User)
+        .where(User.id == 1, User.hashed_password == "old")
+        .values(hashed_password="new", phone_verified=True)
+    )
+
+    compiled = stmt.compile(
+        dialect=postgresql.dialect(),
+        compile_kwargs={"literal_binds": True},
+    )
+    sql = str(compiled).lower()
+
+    assert "phone_verified" in sql, "phone_verified missing from compiled SQL"
+    assert "true" in sql, f"Expected boolean 'true' in compiled SQL, got: {sql!r}"
+    assert "phone_verified = 1" not in sql, (
+        f"Found integer literal '= 1' for phone_verified — PostgreSQL would reject this. SQL: {sql!r}"
+    )

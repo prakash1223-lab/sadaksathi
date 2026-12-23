@@ -345,13 +345,11 @@ def reset_password(request: Request, req: ResetPasswordRequest, db: Session = De
     # 5. Atomic UPDATE: only succeeds if the password hash hasn't changed since
     #    the token was issued.  This makes the token single-use at the DB level.
     #    Also sets phone_verified=True since the user proved phone ownership.
-    from sqlalchemy import text as _text
+    from sqlalchemy import update as _update
     result = db.execute(
-        _text(
-            "UPDATE users SET hashed_password = :new_hash, phone_verified = 1 "
-            "WHERE id = :uid AND hashed_password = :old_hash"
-        ),
-        {"new_hash": new_hash, "uid": user.id, "old_hash": user.hashed_password},
+        _update(User)
+        .where(User.id == user.id, User.hashed_password == user.hashed_password)
+        .values(hashed_password=new_hash, phone_verified=True)
     )
     db.commit()
 
