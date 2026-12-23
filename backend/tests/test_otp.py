@@ -52,6 +52,15 @@ def _reset_state():
     _clear_otps()
 
 
+@pytest.fixture(autouse=True)
+def _switch_on(monkeypatch):
+    """All tests in this module exercise /send with purpose="signup", which
+    requires REQUIRE_PHONE_OTP=True since the switch being off blocks those
+    sends with 400."""
+    from core.config import settings
+    monkeypatch.setattr(settings, "REQUIRE_PHONE_OTP", True)
+
+
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _clear_otps(phone: str | None = None):

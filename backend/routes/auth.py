@@ -41,6 +41,7 @@ class RegisterRequest(BaseModel):
     phone: str
     email: Optional[str] = None
     password: str = Field(min_length=6)
+    otp_token: Optional[str] = None
 
     @field_validator("phone")
     @classmethod
@@ -69,6 +70,7 @@ class LoginRequest(BaseModel):
 class GoogleLoginRequest(BaseModel):
     credential: str
     phone: Optional[str] = None
+    otp_token: Optional[str] = None
 
     @field_validator("phone")
     @classmethod
@@ -113,11 +115,50 @@ class TokenResponse(BaseModel):
     user: UserOut
 
 
+# ── Helpers ───────────────────────────────────────────────────────────────────
+
+_OTP_SIGNUP_INVALID = (
+    "Phone verification required. Please ask for a new code."
+)
+
+
+def _validate_signup_otp_token(otp_token: Optional[str], phone: str) -> None:
+    """
+    When REQUIRE_PHONE_OTP is on, verify that otp_token is a valid, unexpired
+    OTP JWT for the given phone with purpose="signup".  Raises HTTP 400 on any
+    failure.  When the switch is off, does nothing.
+    """
+    if not settings.REQUIRE_PHONE_OTP:
+        return
+    if not otp_token:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=_OTP_SIGNUP_INVALID,
+        )
+    payload = decode_token(otp_token)
+    if (
+        not payload
+        or payload.get("typ") != "otp"
+        or payload.get("purpose") != "signup"
+        or payload.get("phone") != phone
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=_OTP_SIGNUP_INVALID,
+        )
+
+
 # ── Endpoints ─────────────────────────────────────────────────────────────────
+
+@router.get("/config")
+def auth_config():
+    return {"require_phone_otp": settings.REQUIRE_PHONE_OTP}
+
 
 @router.post("/register", response_model=TokenResponse, status_code=201)
 @ip_limiter.limit("3/hour")
 def register(request: Request, req: RegisterRequest, db: Session = Depends(get_db)):
+    _validate_signup_otp_token(req.otp_token, req.phone)
     if db.query(User).filter(User.phone == req.phone).first():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -129,6 +170,7 @@ def register(request: Request, req: RegisterRequest, db: Session = Depends(get_d
         email=req.email or None,
         hashed_password=hash_password(req.password),
         public_id=generate_public_id(db),
+        phone_verified=settings.REQUIRE_PHONE_OTP,
     )
     db.add(user)
     db.commit()
@@ -213,6 +255,9 @@ def google_login(request: Request, req: GoogleLoginRequest, db: Session = Depend
         )
 
     # Case 4: create new user
+    # Validate signup OTP when the switch is on.
+    _validate_signup_otp_token(req.otp_token, req.phone)
+
     # Derive name: use Google name if >= 2 chars, else part before @
     name = gname.strip() if len(gname.strip()) >= 2 else email.split("@")[0]
     if len(name) < 2:
@@ -226,6 +271,7 @@ def google_login(request: Request, req: GoogleLoginRequest, db: Session = Depend
         email_verified=True,
         hashed_password="",
         public_id=generate_public_id(db),
+        phone_verified=settings.REQUIRE_PHONE_OTP,
     )
     db.add(new_user)
     db.commit()
@@ -298,10 +344,11 @@ def reset_password(request: Request, req: ResetPasswordRequest, db: Session = De
 
     # 5. Atomic UPDATE: only succeeds if the password hash hasn't changed since
     #    the token was issued.  This makes the token single-use at the DB level.
+    #    Also sets phone_verified=True since the user proved phone ownership.
     from sqlalchemy import text as _text
     result = db.execute(
         _text(
-            "UPDATE users SET hashed_password = :new_hash "
+            "UPDATE users SET hashed_password = :new_hash, phone_verified = 1 "
             "WHERE id = :uid AND hashed_password = :old_hash"
         ),
         {"new_hash": new_hash, "uid": user.id, "old_hash": user.hashed_password},

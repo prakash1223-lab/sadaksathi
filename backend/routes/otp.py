@@ -173,6 +173,14 @@ def send_otp(
     phone = req.phone
     purpose = req.purpose
 
+    # 0. When the switch is off, signup OTPs are not available — return 400
+    #    immediately so no row is created and no SMS is sent.
+    if purpose == "signup" and not settings.REQUIRE_PHONE_OTP:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Phone verification is not available",
+        )
+
     # 1. For signup: reject if phone is already registered.
     if purpose == "signup":
         if db.query(User).filter(User.phone == phone).first():

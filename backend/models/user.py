@@ -63,6 +63,7 @@ class User(Base):
 
     google_sub     = Column(String, unique=True, nullable=True, index=True)
     email_verified = Column(Boolean, default=False)
+    phone_verified = Column(Boolean, nullable=False, default=False, server_default="false")
 
     reports       = relationship("Report",           back_populates="reporter")
     notifications = relationship("Notification",     back_populates="user")

@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str = ""
     SPARROW_TOKEN: str = ""
     SPARROW_FROM: str = "Demo"
+    REQUIRE_PHONE_OTP: bool = False
 
     model_config = {"env_file": _ENV_FILE, "env_file_encoding": "utf-8", "extra": "ignore"}
 
