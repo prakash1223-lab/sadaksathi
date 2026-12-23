@@ -2,6 +2,22 @@
 
 export const AUTH_TEXT = {
   en: {
+    phoneCode: {
+      title:        'Verify your phone',
+      subtitle:     (phone) => `We sent a code by SMS to +977\u00A0${phone}.`,
+      codeLabel:    'Verification code',
+      codePlaceholder: '6-digit code',
+      codeHint:     'The code works for 5 minutes.',
+      verifyBtn:    'Verify and create account',
+      verifying:    'Verifying…',
+      changePhone:  'Change phone number',
+      sendAgainIn:  (s) => `Send again in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`,
+      sendAgain:    'Send again',
+      resending:    'Sending…',
+      errInvalidCode: 'Enter the 6-digit code.',
+      errGeneric:   'Something went wrong. Please try again.',
+      errNoResponse: 'No response from server. Please check your connection.',
+    },
     login: {
       title:           'Welcome back',
       subtitle:        'Log in to report problems in your tole and follow their progress.',
@@ -71,6 +87,22 @@ export const AUTH_TEXT = {
     },
   },
   ne: {
+    phoneCode: {
+      title:        'फोन पुष्टि गर्नुहोस्',
+      subtitle:     (phone) => `SMS बाट कोड पठाइएको नम्बर: +977\u00A0${phone}।`,
+      codeLabel:    'प्रमाणीकरण कोड',
+      codePlaceholder: '६ अङ्कको कोड',
+      codeHint:     'यो कोड ५ मिनेटसम्म मान्य हुन्छ।',
+      verifyBtn:    'पुष्टि गरेर खाता बनाउनुहोस्',
+      verifying:    'जाँच हुँदैछ…',
+      changePhone:  'फोन नम्बर बदल्नुहोस्',
+      sendAgainIn:  (s) => `फेरि पठाउनुहोस् ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} मा`,
+      sendAgain:    'फेरि पठाउनुहोस्',
+      resending:    'पठाउँदैछ…',
+      errInvalidCode: 'कोड मिलेन वा म्याद सकियो।',
+      errGeneric:   'केही समस्या भयो। पुनः प्रयास गर्नुहोस्।',
+      errNoResponse: 'सर्भरसँग जडान भएन। आफ्नो इन्टरनेट जाँच गर्नुहोस्।',
+    },
     login: {
       title:           'फेरि स्वागत छ',
       subtitle:        'आफ्नो टोलका समस्या रिपोर्ट गर्न र प्रगति हेर्न लगइन गर्नुहोस्।',

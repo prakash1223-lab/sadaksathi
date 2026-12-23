@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { googleAuth } from '../api/auth'
+import { googleAuth, getAuthConfig, sendOtp } from '../api/auth'
+import PhoneCodeStep from './PhoneCodeStep'
 
 // ── constants ─────────────────────────────────────────────────────────────────
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
+
+const RESEND_COOLDOWN = 60 // seconds
 
 const TEXTS = {
   en: {
@@ -20,6 +23,9 @@ const TEXTS = {
     err503:           'Google login is not available right now.',
     errOther:         'Something went wrong. Please try again.',
     phoneInvalid:     'Enter a valid Nepal mobile number starting with 96–99.',
+    errAlreadyRegistered:
+      'This phone number is already registered. Log in with your password, then link Google in Profile.',
+    errSendOther:     'Could not send SMS. Please try again later.',
   },
   ne: {
     divider:          'वा फोन नम्बरबाट',
@@ -35,6 +41,9 @@ const TEXTS = {
     err503:           'गुगल लगइन अहिले उपलब्ध छैन।',
     errOther:         'केही गडबड भयो। कृपया फेरि प्रयास गर्नुहोस्।',
     phoneInvalid:     'सही नेपाल मोबाइल नम्बर प्रविष्ट गर्नुहोस् (96–99 बाट सुरु हुने)।',
+    errAlreadyRegistered:
+      'यो फोन नम्बर पहिल्यै दर्ता भएको छ। पासवर्डबाट लगइन गर्नुहोस्, त्यसपछि प्रोफाइलमा गुगल जोड्नुहोस्।',
+    errSendOther:     'SMS पठाउन सकिएन। कृपया फेरि प्रयास गर्नुहोस्।',
   },
 }
 
@@ -85,7 +94,7 @@ function Spinner() {
 export default function GoogleSignIn({ lang = 'en', onSuccess, onStepChange }) {
   const t = TEXTS[lang] ?? TEXTS.en
 
-  // 'button' | 'phone'
+  // 'button' | 'phone' | 'code'
   const [step, setStep] = useState('button')
 
   // notify parent whenever step changes
@@ -101,6 +110,11 @@ export default function GoogleSignIn({ lang = 'en', onSuccess, onStepChange }) {
   const [phoneError, setPhoneError] = useState('')
   const [serverError, setServerError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  // cooldown passed to PhoneCodeStep when we transition to 'code'
+  const [codeCooldown, setCodeCooldown] = useState(RESEND_COOLDOWN)
+  // stripped 10-digit phone for PhoneCodeStep
+  const [codePhone, setCodePhone] = useState('')
 
   const containerRef = useRef(null)
   const phoneRef = useRef(null)
@@ -203,17 +217,67 @@ export default function GoogleSignIn({ lang = 'en', onSuccess, onStepChange }) {
     setServerError('')
     setLoading(true)
     try {
+      // Check whether phone OTP is required.
+      let requireOtp = false
+      try {
+        const cfg = await getAuthConfig()
+        requireOtp = !!cfg.data?.require_phone_otp
+      } catch {
+        requireOtp = false
+      }
+
       const fullPhone = '+977' + stripped
-      const res = await googleAuth(pendingCredential, fullPhone)
+
+      if (!requireOtp) {
+        // Switch off — proceed as today.
+        const res = await googleAuth(pendingCredential, fullPhone)
+        onSuccess(res.data)
+        return
+      }
+
+      // Switch on — send OTP first.
+      await sendOtp(fullPhone, 'signup')
+      setCodePhone(stripped)
+      setCodeCooldown(RESEND_COOLDOWN)
+      setStep('code')
+    } catch (err) {
+      if (err?.response?.status === 401) {
+        // Stale credential — go back to button.
+        setServerError(mapError(err, t))
+        setStep('button')
+      } else if (
+        err?.response?.status === 400 &&
+        typeof err.response.data?.detail === 'string' &&
+        err.response.data.detail.toLowerCase().includes('already registered')
+      ) {
+        setServerError(t.errAlreadyRegistered)
+      } else if (err?.response) {
+        // Other send / googleAuth errors (409, 429, 502, 503…)
+        const msg = mapError(err, t) || t.errSendOther
+        setServerError(msg)
+      } else {
+        setServerError(t.errSendOther)
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Called by PhoneCodeStep once /check succeeds.
+  const handleCodeVerified = async (otp_token) => {
+    setLoading(true)
+    setServerError('')
+    try {
+      const fullPhone = '+977' + codePhone
+      const res = await googleAuth(pendingCredential, fullPhone, otp_token)
       onSuccess(res.data)
     } catch (err) {
-      const msg = mapError(err, t)
       if (err?.response?.status === 401) {
-        // credential is stale — go back to button
-        setServerError(msg)
+        setServerError(mapError(err, t))
         setStep('button')
       } else {
-        setServerError(msg)
+        setServerError(mapError(err, t))
+        setStep('phone')
       }
     } finally {
       setLoading(false)
@@ -230,6 +294,20 @@ export default function GoogleSignIn({ lang = 'en', onSuccess, onStepChange }) {
 
   return (
     <div className={`mb-5 ${fontClass}`}>
+      {/* ── Code verification step ── */}
+      {step === 'code' && (
+        <PhoneCodeStep
+          phone={codePhone}
+          lang={lang}
+          initialCooldown={codeCooldown}
+          onVerified={handleCodeVerified}
+          onChangePhone={() => {
+            setStep('phone')
+            setServerError('')
+          }}
+        />
+      )}
+
       {step === 'button' && (
         <div>
           {/* Error from a previous credential attempt */}

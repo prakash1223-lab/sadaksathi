@@ -2,10 +2,14 @@ import api from './client'
 
 export const login = (phone, password) => api.post('/auth/login', { phone, password })
 
-export const googleAuth = (credential, phone) =>
-  api.post('/auth/google', phone ? { credential, phone } : { credential })
+export const googleAuth = (credential, phone, otp_token) =>
+  api.post('/auth/google', {
+    credential,
+    ...(phone ? { phone } : {}),
+    ...(otp_token ? { otp_token } : {}),
+  }, { timeout: 60000 })
 
-export const register = (data) => api.post('/auth/register', data)
+export const register = (data) => api.post('/auth/register', data, { timeout: 60000 })
 
 export const getMe = () => api.get('/auth/me')
 
@@ -25,13 +29,17 @@ export const uploadAvatar = (file) => {
 
 export const removeAvatar = () => api.delete('/users/avatar')
 
-// ── Forgot-password flow ───────────────────────────────────────────────────
+// ── Auth config ────────────────────────────────────────────────────────────
 
-export const sendOtp = (phone) =>
-  api.post('/auth/otp/send', { phone, purpose: 'reset' }, { timeout: 60000 })
+export const getAuthConfig = () => api.get('/auth/config', { timeout: 60000 })
 
-export const checkOtp = (phone, code) =>
-  api.post('/auth/otp/check', { phone, purpose: 'reset', code }, { timeout: 60000 })
+// ── OTP flow ───────────────────────────────────────────────────────────────
+
+export const sendOtp = (phone, purpose = 'reset') =>
+  api.post('/auth/otp/send', { phone, purpose }, { timeout: 60000 })
+
+export const checkOtp = (phone, code, purpose = 'reset') =>
+  api.post('/auth/otp/check', { phone, purpose, code }, { timeout: 60000 })
 
 export const resetPassword = (otp_token, new_password) =>
   api.post('/auth/reset-password', { otp_token, new_password }, { timeout: 60000 })

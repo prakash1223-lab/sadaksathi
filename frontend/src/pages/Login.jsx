@@ -142,7 +142,7 @@ export default function Login() {
         {announcement}
       </div>
 
-      <div className={googleStep === 'phone' ? 'hidden' : ''}>
+      <div className={googleStep === 'phone' || googleStep === 'code' ? 'hidden' : ''}>
         <h1 className="text-[28px] lg:text-3xl font-extrabold text-sadak-ink leading-tight">{t.title}</h1>
         <p className="text-sadak-muted text-[15px] mt-1 mb-5">{t.subtitle}</p>
       </div>
@@ -156,7 +156,7 @@ export default function Login() {
         }}
       />
 
-      <div className={googleStep === 'phone' ? 'hidden' : ''}>
+      <div className={googleStep === 'phone' || googleStep === 'code' ? 'hidden' : ''}>
 
         {/* Server error */}
         {serverError && (
