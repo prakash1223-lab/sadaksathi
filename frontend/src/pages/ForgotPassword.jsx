@@ -15,11 +15,23 @@ function byteLength(str) {
   return new TextEncoder().encode(str).length
 }
 
-function mapError(err, lang, t) {
+function mapError(err, lang, t, context) {
   if (!err.response) return t.errNoResponse
   const { status, data } = err.response
-  if ((status === 400 || status === 429 || status === 502) && typeof data?.detail === 'string') {
-    return lang === 'ne' ? t.errGeneric : data.detail
+  const detail = typeof data?.detail === 'string' ? data.detail : ''
+  if (status === 400) {
+    if (lang === 'ne') return context === 'checkOtp' ? t.errInvalidCode : t.errGeneric
+    return detail || t.errGeneric
+  }
+  if (status === 429) {
+    if (lang === 'ne') {
+      return detail.toLowerCase().includes('seconds') ? t.errRateLimit : t.errRateLimitGeneric
+    }
+    return detail || t.errGeneric
+  }
+  if (status === 502) {
+    if (lang === 'ne') return t.errGeneric
+    return detail || t.errGeneric
   }
   if (status === 422) return lang === 'ne' ? t.errGeneric : 'Invalid request. Please check your input.'
   return t.errGeneric
@@ -161,7 +173,7 @@ export default function ForgotPassword() {
       setResendCooldown(RESEND_COOLDOWN)
       return true
     } catch (err) {
-      const errMsg = mapError(err, lang, t)
+      const errMsg = mapError(err, lang, t, 'sendOtp')
       setStep1ServerError(errMsg)
       setAnnouncement(errMsg)
       return false
@@ -209,7 +221,7 @@ export default function ForgotPassword() {
       otpTokenRef.current = res.data.otp_token
       setStep(3)
     } catch (err) {
-      const errMsg = mapError(err, lang, t)
+      const errMsg = mapError(err, lang, t, 'checkOtp')
       setStep2ServerError(errMsg)
       setAnnouncement(errMsg)
     } finally {
@@ -225,7 +237,7 @@ export default function ForgotPassword() {
       await sendOtp('+977' + phone)
       setResendCooldown(RESEND_COOLDOWN)
     } catch (err) {
-      const errMsg = mapError(err, lang, t)
+      const errMsg = mapError(err, lang, t, 'sendOtp')
       setStep2ServerError(errMsg)
       setAnnouncement(errMsg)
     } finally {
@@ -271,12 +283,12 @@ export default function ForgotPassword() {
           typeof err.response.data?.detail === 'string'
             ? err.response.data.detail
             : t.errGeneric
-        const errMsg = lang === 'ne' ? t.errGeneric : detail
+        const errMsg = lang === 'ne' ? t.errTokenExpired : detail
         setStep(1)
         setStep1ServerError(errMsg)
         setAnnouncement(errMsg)
       } else {
-        const errMsg = mapError(err, lang, t)
+        const errMsg = mapError(err, lang, t, 'resetPassword')
         setStep3ServerError(errMsg)
         setAnnouncement(errMsg)
       }
