@@ -7,6 +7,7 @@ import ReportForm from './pages/ReportForm'
 import ReportDetail from './pages/ReportDetail'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import ForgotPassword from './pages/ForgotPassword'
 import Terms from './pages/Terms'
 import Privacy from './pages/Privacy'
 import AdminDashboard from './pages/AdminDashboard'
@@ -111,6 +112,7 @@ export default function App() {
         <Route path="/login"    element={<GuestRoute><Login /></GuestRoute>} />
         <Route path="/register" element={<Navigate to="/signup" replace />} />
         <Route path="/signup"   element={<GuestRoute><Signup /></GuestRoute>} />
+        <Route path="/forgot-password" element={<GuestRoute><ForgotPassword /></GuestRoute>} />
         <Route path="/terms"    element={<Terms />} />
         <Route path="/privacy"  element={<Privacy />} />
 

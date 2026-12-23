@@ -262,6 +262,14 @@ export default function Login() {
                 <span>⚠</span> {errors.password}
               </p>
             )}
+            <div className="flex justify-end mt-1.5">
+              <Link
+                to="/forgot-password"
+                className="text-xs font-semibold text-sadak-brand dark:text-[#FB923C] hover:underline inline-flex items-center min-h-[44px]"
+              >
+                {t.forgotPassword}
+              </Link>
+            </div>
           </div>
 
           {/* Submit */}

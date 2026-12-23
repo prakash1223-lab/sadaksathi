@@ -27,7 +27,7 @@ api.interceptors.response.use(
       const path = window.location.pathname
       // Don't redirect if this is the bootstrap /auth/me call or we're already on auth pages
       const isAuthBootstrap = error.config?.url?.includes('/auth/me')
-      const isAuthPage = ['/login', '/register', '/signup'].includes(path)
+      const isAuthPage = ['/login', '/register', '/signup', '/forgot-password'].includes(path)
       if (!isAuthBootstrap && !isAuthPage) {
         window.location.href = '/login'
       }

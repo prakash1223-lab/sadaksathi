@@ -24,3 +24,14 @@ export const uploadAvatar = (file) => {
 }
 
 export const removeAvatar = () => api.delete('/users/avatar')
+
+// ── Forgot-password flow ───────────────────────────────────────────────────
+
+export const sendOtp = (phone) =>
+  api.post('/auth/otp/send', { phone, purpose: 'reset' }, { timeout: 60000 })
+
+export const checkOtp = (phone, code) =>
+  api.post('/auth/otp/check', { phone, purpose: 'reset', code }, { timeout: 60000 })
+
+export const resetPassword = (otp_token, new_password) =>
+  api.post('/auth/reset-password', { otp_token, new_password }, { timeout: 60000 })
