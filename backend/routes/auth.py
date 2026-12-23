@@ -40,7 +40,7 @@ class RegisterRequest(BaseModel):
     name: str = Field(min_length=2)
     phone: str
     email: Optional[str] = None
-    password: str = Field(min_length=6)
+    password: str = Field(min_length=8)
     otp_token: Optional[str] = None
 
     @field_validator("phone")
@@ -298,13 +298,13 @@ _TOKEN_EXPIRED = "This reset session expired. Please ask for a new code."
 
 class ResetPasswordRequest(BaseModel):
     otp_token: str
-    new_password: str = Field(min_length=6)
+    new_password: str = Field(min_length=8)
 
     @field_validator("new_password")
     @classmethod
     def validate_password(cls, v: str) -> str:
-        if len(v) < 6:
-            raise ValueError("Password must be at least 6 characters")
+        if len(v) < 8:
+            raise ValueError("Password must be at least 8 characters")
         if len(v.encode("utf-8")) > 72:
             raise ValueError("Password must be at most 72 bytes (use shorter or ASCII-only characters)")
         return v

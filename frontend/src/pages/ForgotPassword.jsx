@@ -136,7 +136,7 @@ export default function ForgotPassword() {
   }
 
   function validatePassword(value) {
-    if (value.length < 6) return t.errShortPassword
+    if (value.length < 8) return t.errShortPassword
     if (byteLength(value) > 72) return t.errLongPassword
     return ''
   }

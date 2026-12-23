@@ -257,7 +257,7 @@ def test_password_too_short(client):
         r = _reset(client, otp_token, "abc")
         assert r.status_code == 422
         detail = str(r.json())
-        assert "6" in detail or "character" in detail.lower()
+        assert "8" in detail or "character" in detail.lower()
     finally:
         _delete_user(RESET_PHONE)
 
