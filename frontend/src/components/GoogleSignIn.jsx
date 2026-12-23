@@ -26,6 +26,8 @@ const TEXTS = {
     errAlreadyRegistered:
       'This phone number is already registered. Log in with your password, then link Google in Profile.',
     errSendOther:     'Could not send SMS. Please try again later.',
+    errRateLimitWait: null, // en: use server detail
+    errRateLimit:     null, // en: use server detail
   },
   ne: {
     divider:          'वा फोन नम्बरबाट',
@@ -44,6 +46,8 @@ const TEXTS = {
     errAlreadyRegistered:
       'यो फोन नम्बर पहिल्यै दर्ता भएको छ। पासवर्डबाट लगइन गर्नुहोस्, त्यसपछि प्रोफाइलमा गुगल जोड्नुहोस्।',
     errSendOther:     'SMS पठाउन सकिएन। कृपया फेरि प्रयास गर्नुहोस्।',
+    errRateLimitWait: 'कृपया केही सेकेन्ड पर्खनुहोस्।',
+    errRateLimit:     'धेरै पटक प्रयास भयो। केही समयपछि पुनः प्रयास गर्नुहोस्।',
   },
 }
 
@@ -118,6 +122,8 @@ export default function GoogleSignIn({ lang = 'en', onSuccess, onStepChange }) {
 
   const containerRef = useRef(null)
   const phoneRef = useRef(null)
+  // tracks {phone, ts} of the last successful /send so we can skip re-sending
+  const lastSentAtRef = useRef(null)
 
   // ── render the Google button ──────────────────────────────────────────────
 
@@ -235,8 +241,23 @@ export default function GoogleSignIn({ lang = 'en', onSuccess, onStepChange }) {
         return
       }
 
-      // Switch on — send OTP first.
+      // Switch on — send OTP (or skip if one was sent < 60 s ago for this phone).
+      const now = Date.now()
+      const lastSent = lastSentAtRef.current
+      const elapsed = lastSent ? Math.floor((now - lastSent.ts) / 1000) : RESEND_COOLDOWN + 1
+      const remaining = RESEND_COOLDOWN - elapsed
+
+      if (remaining > 0 && lastSent?.phone === stripped) {
+        // A code was already sent recently for this phone — skip the send.
+        setCodePhone(stripped)
+        setCodeCooldown(remaining)
+        setStep('code')
+        return
+      }
+
+      // Send fresh code.
       await sendOtp(fullPhone, 'signup')
+      lastSentAtRef.current = { ts: Date.now(), phone: stripped }
       setCodePhone(stripped)
       setCodeCooldown(RESEND_COOLDOWN)
       setStep('code')
@@ -251,8 +272,18 @@ export default function GoogleSignIn({ lang = 'en', onSuccess, onStepChange }) {
         err.response.data.detail.toLowerCase().includes('already registered')
       ) {
         setServerError(t.errAlreadyRegistered)
+      } else if (err?.response?.status === 429) {
+        const detail = typeof err.response.data?.detail === 'string' ? err.response.data.detail : ''
+        if (lang === 'ne') {
+          setServerError(detail.toLowerCase().includes('seconds') ? t.errRateLimitWait : t.errRateLimit)
+        } else {
+          setServerError(detail || t.errSendOther)
+        }
+      } else if (err?.response?.status === 502) {
+        const detail = typeof err.response?.data?.detail === 'string' ? err.response.data.detail : ''
+        setServerError(lang === 'ne' ? t.errSendOther : (detail || t.errSendOther))
       } else if (err?.response) {
-        // Other send / googleAuth errors (409, 429, 502, 503…)
+        // Other errors (409, 503…)
         const msg = mapError(err, t) || t.errSendOther
         setServerError(msg)
       } else {

@@ -41,21 +41,34 @@ function FieldError({ id, message }) {
   )
 }
 
-function mapCheckError(err, t) {
+function mapCheckError(err, t, lang) {
   if (!err?.response) return t.errNoResponse
   const { status, data } = err.response
   const detail = typeof data?.detail === 'string' ? data.detail : ''
-  if (status === 400) return t.errInvalidCode
-  if (status === 429) return detail || t.errGeneric
+  if (status === 400) return t.errWrongCode
+  if (status === 429) {
+    if (lang === 'ne') {
+      return detail.toLowerCase().includes('seconds') ? t.errRateLimitWait : t.errRateLimit
+    }
+    return detail || t.errGeneric
+  }
   return t.errGeneric
 }
 
-function mapSendError(err, t) {
+function mapSendError(err, t, lang) {
   if (!err?.response) return t.errNoResponse
   const { status, data } = err.response
   const detail = typeof data?.detail === 'string' ? data.detail : ''
-  if (status === 429) return detail || t.errGeneric
-  if (status === 502) return detail || t.errGeneric
+  if (status === 429) {
+    if (lang === 'ne') {
+      return detail.toLowerCase().includes('seconds') ? t.errRateLimitWait : t.errRateLimit
+    }
+    return detail || t.errGeneric
+  }
+  if (status === 502) {
+    if (lang === 'ne') return t.errSms
+    return detail || t.errGeneric
+  }
   return detail || t.errGeneric
 }
 
@@ -150,7 +163,7 @@ export default function PhoneCodeStep({
       const res = await checkOtp(fullPhone, code, 'signup')
       onVerified(res.data.otp_token)
     } catch (err) {
-      const errMsg = mapCheckError(err, t)
+      const errMsg = mapCheckError(err, t, lang)
       setServerError(errMsg)
       setAnnouncement(errMsg)
     } finally {
@@ -166,7 +179,7 @@ export default function PhoneCodeStep({
       await sendOtp('+977' + phone, 'signup')
       setResendCooldown(RESEND_COOLDOWN)
     } catch (err) {
-      const errMsg = mapSendError(err, t)
+      const errMsg = mapSendError(err, t, lang)
       setServerError(errMsg)
       setAnnouncement(errMsg)
     } finally {

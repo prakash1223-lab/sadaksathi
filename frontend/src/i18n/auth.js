@@ -14,9 +14,13 @@ export const AUTH_TEXT = {
       sendAgainIn:  (s) => `Send again in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`,
       sendAgain:    'Send again',
       resending:    'Sending…',
-      errInvalidCode: 'Enter the 6-digit code.',
-      errGeneric:   'Something went wrong. Please try again.',
-      errNoResponse: 'No response from server. Please check your connection.',
+      errInvalidCode:  'Enter the 6-digit code.',
+      errWrongCode:    'Wrong or expired code',
+      errRateLimitWait: null, // en: use server detail
+      errRateLimit:    null, // en: use server detail
+      errSms:          null, // en: use server detail
+      errGeneric:      'Something went wrong. Please try again.',
+      errNoResponse:   'No response from server. Please check your connection.',
     },
     login: {
       title:           'Welcome back',
@@ -99,9 +103,13 @@ export const AUTH_TEXT = {
       sendAgainIn:  (s) => `फेरि पठाउनुहोस् ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} मा`,
       sendAgain:    'फेरि पठाउनुहोस्',
       resending:    'पठाउँदैछ…',
-      errInvalidCode: 'कोड मिलेन वा म्याद सकियो।',
-      errGeneric:   'केही समस्या भयो। पुनः प्रयास गर्नुहोस्।',
-      errNoResponse: 'सर्भरसँग जडान भएन। आफ्नो इन्टरनेट जाँच गर्नुहोस्।',
+      errInvalidCode:  '६ अंकको कोड लेख्नुहोस्।',
+      errWrongCode:    'कोड मिलेन वा म्याद सकियो।',
+      errRateLimitWait: 'कृपया केही सेकेन्ड पर्खनुहोस्।',
+      errRateLimit:    'धेरै पटक प्रयास भयो। केही समयपछि पुनः प्रयास गर्नुहोस्।',
+      errSms:          'SMS पठाउन सकिएन। कृपया फेरि प्रयास गर्नुहोस्।',
+      errGeneric:      'केही समस्या भयो। पुनः प्रयास गर्नुहोस्।',
+      errNoResponse:   'सर्भरसँग जडान भएन। आफ्नो इन्टरनेट जाँच गर्नुहोस्।',
     },
     login: {
       title:           'फेरि स्वागत छ',
