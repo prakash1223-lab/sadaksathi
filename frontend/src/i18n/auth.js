@@ -2,6 +2,21 @@
 
 export const AUTH_TEXT = {
   en: {
+    errors: {
+      errName:             'Please enter your full name (at least 2 characters).',
+      errPhone:            'Enter a valid Nepal mobile number (97/98XXXXXXXX).',
+      errPasswordRequired: 'Password is required.',
+      errPasswordShort:    'Password must be at least 8 characters.',
+      errAgree:            'You must agree to continue.',
+      errConnection:       'Something went wrong. Please check your connection and try again.',
+      errLogin:            'Incorrect phone number or password.',
+      errTooMany:          'Too many attempts. Please try again later.',
+      errWait:             null, // en: use server detail
+      errExists:           'An account with this phone number already exists.',
+      errSms:              'Could not send SMS. Please try again later.',
+      errVerify:           'Phone verification required. Please ask for a new code.',
+      errGeneric:          'Something went wrong. Please try again.',
+    },
     phoneCode: {
       title:        'Verify your phone',
       subtitle:     (phone) => `We sent a code by SMS to +977\u00A0${phone}.`,
@@ -91,6 +106,21 @@ export const AUTH_TEXT = {
     },
   },
   ne: {
+    errors: {
+      errName:             'कृपया आफ्नो पूरा नाम लेख्नुहोस् (कम्तीमा २ अक्षर)।',
+      errPhone:            'सही नेपाली मोबाइल नम्बर लेख्नुहोस् (97/98XXXXXXXX)।',
+      errPasswordRequired: 'पासवर्ड लेख्नुहोस्।',
+      errPasswordShort:    'पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ।',
+      errAgree:            'अगाडि बढ्न तपाईं सहमत हुनुपर्छ।',
+      errConnection:       'केही गडबड भयो। आफ्नो इन्टरनेट जाँच गरेर फेरि प्रयास गर्नुहोस्।',
+      errLogin:            'फोन नम्बर वा पासवर्ड मिलेन।',
+      errTooMany:          'धेरै पटक प्रयास भयो। केही समयपछि फेरि प्रयास गर्नुहोस्।',
+      errWait:             'कृपया केही सेकेन्ड पर्खनुहोस्।',
+      errExists:           'यो फोन नम्बरबाट खाता पहिल्यै खुलेको छ।',
+      errSms:              'SMS पठाउन सकिएन। केही समयपछि फेरि प्रयास गर्नुहोस्।',
+      errVerify:           'फोन पुष्टि गर्नुपर्छ। नयाँ कोड माग्नुहोस्।',
+      errGeneric:          'केही गडबड भयो। फेरि प्रयास गर्नुहोस्।',
+    },
     phoneCode: {
       title:        'फोन पुष्टि गर्नुहोस्',
       subtitle:     (phone) => `SMS बाट कोड पठाइएको नम्बर: +977\u00A0${phone}।`,

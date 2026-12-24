@@ -24,12 +24,18 @@ function getRedirectTarget(location) {
   return '/map'
 }
 
-function mapServerError(err) {
-  if (!err.response) return 'Something went wrong. Please check your connection and try again.'
-  const { status } = err.response
-  if (status === 401) return 'Incorrect phone number or password.'
-  if (status === 429) return 'Too many attempts. Please try again later.'
-  return 'Something went wrong. Please try again.'
+function mapServerError(err, e, lang) {
+  if (!err.response) return e.errConnection
+  const { status, data } = err.response
+  if (status === 401) return e.errLogin
+  if (status === 429) {
+    if (lang === 'ne') {
+      const detail = typeof data?.detail === 'string' ? data.detail : ''
+      return detail.toLowerCase().includes('seconds') ? e.errWait : e.errTooMany
+    }
+    return typeof data?.detail === 'string' && data.detail ? data.detail : e.errTooMany
+  }
+  return e.errGeneric
 }
 
 // ── main component ────────────────────────────────────────────────────────────
@@ -40,6 +46,7 @@ export default function Login() {
   const location = useLocation()
   const { lang } = useSettings()
   const t = (AUTH_TEXT[lang] ?? AUTH_TEXT.en).login
+  const e = (AUTH_TEXT[lang] ?? AUTH_TEXT.en).errors
 
   const [form, setForm] = useState({ phone: '', password: '' })
   // touched tracks which fields have been blurred — errors only show after blur or submit
@@ -59,12 +66,12 @@ export default function Login() {
   function validatePhone(value) {
     const digits = value.trim().replace(/\D/g, '')
     if (!/^(97|98)\d{8}$/.test(digits))
-      return 'Enter a valid Nepal mobile number (97/98XXXXXXXX)'
+      return e.errPhone
     return ''
   }
 
   function validatePassword(value) {
-    if (!value) return 'Password is required.'
+    if (!value) return e.errPasswordRequired
     return ''
   }
 
@@ -121,7 +128,7 @@ export default function Login() {
       login(res.data.access_token, res.data.user)
       navigate(getRedirectTarget(location), { replace: true })
     } catch (err) {
-      const msg = mapServerError(err)
+      const msg = mapServerError(err, e, lang)
       setServerError(msg)
       setAnnouncement(msg)
     } finally {

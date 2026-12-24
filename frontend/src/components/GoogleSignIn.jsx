@@ -169,7 +169,7 @@ export default function GoogleSignIn({ lang = 'en', onSuccess, onStepChange }) {
         onSuccess(res.data)
       }
     } catch (err) {
-      setServerError(mapError(err, t))
+      setServerError(mapError(err, t, lang))
       // Stay on button step, re-render button after error clears
     } finally {
       setLoading(false)
@@ -264,7 +264,7 @@ export default function GoogleSignIn({ lang = 'en', onSuccess, onStepChange }) {
     } catch (err) {
       if (err?.response?.status === 401) {
         // Stale credential — go back to button.
-        setServerError(mapError(err, t))
+        setServerError(mapError(err, t, lang))
         setStep('button')
       } else if (
         err?.response?.status === 400 &&
@@ -284,7 +284,7 @@ export default function GoogleSignIn({ lang = 'en', onSuccess, onStepChange }) {
         setServerError(lang === 'ne' ? t.errSendOther : (detail || t.errSendOther))
       } else if (err?.response) {
         // Other errors (409, 503…)
-        const msg = mapError(err, t) || t.errSendOther
+        const msg = mapError(err, t, lang) || t.errSendOther
         setServerError(msg)
       } else {
         setServerError(t.errSendOther)
@@ -304,10 +304,10 @@ export default function GoogleSignIn({ lang = 'en', onSuccess, onStepChange }) {
       onSuccess(res.data)
     } catch (err) {
       if (err?.response?.status === 401) {
-        setServerError(mapError(err, t))
+        setServerError(mapError(err, t, lang))
         setStep('button')
       } else {
-        setServerError(mapError(err, t))
+        setServerError(mapError(err, t, lang))
         setStep('phone')
       }
     } finally {
@@ -483,11 +483,14 @@ export default function GoogleSignIn({ lang = 'en', onSuccess, onStepChange }) {
 
 // ── error mapper ──────────────────────────────────────────────────────────────
 
-function mapError(err, t) {
+function mapError(err, t, lang) {
   if (!err?.response) return t.errOther
   const { status, data } = err.response
   if (status === 401) return t.err401
-  if (status === 409) return typeof data?.detail === 'string' ? data.detail : t.errOther
+  if (status === 409) {
+    if (lang === 'ne') return t.errAlreadyRegistered
+    return typeof data?.detail === 'string' ? data.detail : t.errOther
+  }
   if (status === 503) return t.err503
   return t.errOther
 }

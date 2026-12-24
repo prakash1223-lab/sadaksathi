@@ -29,31 +29,50 @@ function getRedirectTarget(location) {
 
 const RESEND_COOLDOWN = 60 // seconds
 
-function mapServerError(err) {
-  if (!err.response) return 'Something went wrong. Please check your connection and try again.'
+function mapServerError(err, e, lang) {
+  if (!err.response) return e.errConnection
   const { status, data } = err.response
   if (status === 400) {
     const detail = typeof data?.detail === 'string' ? data.detail.toLowerCase() : ''
     if (detail.includes('already exists') || detail.includes('already registered')) {
-      return 'An account with this phone number already exists.'
+      return e.errExists
     }
   }
-  if (status === 429) return 'Too many attempts. Please try again later.'
-  return 'Something went wrong. Please try again.'
+  if (status === 429) {
+    if (lang === 'ne') {
+      const detail = typeof data?.detail === 'string' ? data.detail : ''
+      return detail.toLowerCase().includes('seconds') ? e.errWait : e.errTooMany
+    }
+    return typeof data?.detail === 'string' && data.detail ? data.detail : e.errTooMany
+  }
+  return e.errGeneric
 }
 
 // Map /otp/send errors to messages shown on the signup form.
-function mapSendError(err) {
-  if (!err?.response) return 'Something went wrong. Please check your connection and try again.'
+function mapSendError(err, e, lang) {
+  if (!err?.response) return e.errConnection
   const { status, data } = err.response
   const detail = typeof data?.detail === 'string' ? data.detail : ''
   if (status === 400) {
-    // "already registered" comes back from /send with purpose=signup
-    return detail || 'An account with this phone number already exists.'
+    if (lang === 'ne') {
+      if (detail.toLowerCase().includes('already exists') || detail.toLowerCase().includes('already registered')) {
+        return e.errExists
+      }
+      return e.errGeneric
+    }
+    return detail || e.errExists
   }
-  if (status === 429) return detail || 'Too many attempts. Please try again later.'
-  if (status === 502) return detail || 'Could not send SMS. Please try again later.'
-  return detail || 'Something went wrong. Please try again.'
+  if (status === 429) {
+    if (lang === 'ne') {
+      return detail.toLowerCase().includes('seconds') ? e.errWait : e.errTooMany
+    }
+    return detail || e.errTooMany
+  }
+  if (status === 502) {
+    return lang === 'ne' ? e.errSms : (detail || e.errSms)
+  }
+  if (lang === 'ne') return e.errGeneric
+  return detail || e.errGeneric
 }
 
 // ── main component ────────────────────────────────────────────────────────────
@@ -64,6 +83,7 @@ export default function Signup() {
   const location = useLocation()
   const { lang } = useSettings()
   const t = (AUTH_TEXT[lang] ?? AUTH_TEXT.en).signup
+  const e = (AUTH_TEXT[lang] ?? AUTH_TEXT.en).errors
 
   // 'form' | 'code' — which panel is showing
   const [signupStep, setSignupStep] = useState('form')
@@ -92,21 +112,22 @@ export default function Signup() {
   // ── field validators ────────────────────────────────────────────────────────
 
   function validateName(v) {
-    if (v.trim().length < 2) return 'Please enter your full name (at least 2 characters).'
+    if (v.trim().length < 2) return e.errName
     return ''
   }
   function validatePhone(v) {
     const digits = v.trim().replace(/\D/g, '')
     if (!/^(97|98)\d{8}$/.test(digits))
-      return 'Enter a valid Nepal mobile number (97/98XXXXXXXX).'
+      return e.errPhone
     return ''
   }
   function validatePassword(v) {
-    if (v.length < 8) return 'Password must be at least 8 characters.'
+    if (!v) return e.errPasswordRequired
+    if (v.length < 8) return e.errPasswordShort
     return ''
   }
   function validateCheckbox() {
-    if (!agreed) return 'You must agree to continue.'
+    if (!agreed) return e.errAgree
     return ''
   }
 
@@ -217,7 +238,7 @@ export default function Signup() {
       setCodeCooldown(RESEND_COOLDOWN)
       setSignupStep('code')
     } catch (err) {
-      const msg = mapSendError(err)
+      const msg = mapSendError(err, e, lang)
       setServerError(msg)
       setAnnouncement(msg)
     } finally {
@@ -246,12 +267,19 @@ export default function Signup() {
         const detail =
           typeof err.response.data?.detail === 'string'
             ? err.response.data.detail
-            : 'Phone verification required. Please ask for a new code.'
+            : ''
+        const isVerifyErr = detail.toLowerCase().includes('verification')
+        let msg
+        if (lang === 'ne') {
+          msg = isVerifyErr ? e.errVerify : e.errGeneric
+        } else {
+          msg = detail || e.errVerify
+        }
         setSignupStep('form')
-        setServerError(detail)
-        setAnnouncement(detail)
+        setServerError(msg)
+        setAnnouncement(msg)
       } else {
-        const msg = mapServerError(err)
+        const msg = mapServerError(err, e, lang)
         setSignupStep('form')
         setServerError(msg)
         setAnnouncement(msg)
