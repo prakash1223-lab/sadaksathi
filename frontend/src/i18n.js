@@ -105,6 +105,7 @@ export const STRINGS = {
   navHome:         { en: 'Home',           ne: 'गृहपृष्ठ' },
   navExplore:      { en: 'Explore',        ne: 'अन्वेषण' },
   navMap:          { en: 'Map',            ne: 'नक्सा' },
+  navMe:           { en: 'Me',             ne: 'प्रोफाइल' },
   navLeaderboard:  { en: 'Leaderboard',    ne: 'लिडरबोर्ड' },
   reportAnIssue:   { en: 'Report an issue', ne: 'समस्या रिपोर्ट गर्नुस्' },
   myProfile:       { en: 'My Profile',     ne: 'मेरो प्रोफाइल' },
