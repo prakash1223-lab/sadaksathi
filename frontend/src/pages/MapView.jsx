@@ -886,13 +886,15 @@ export default function MapView() {
             </p>
           </div>
 
-          {/* ── Report an issue button bottom-right (desktop) ── */}
-          <button
-            onClick={() => navigate(isLoggedIn ? '/report/new' : '/login')}
-            className="hidden md:flex absolute bottom-6 right-3 z-[400] items-center gap-2 bg-[#C2410C] hover:bg-[#111111] text-white font-bold px-5 py-3 rounded-full shadow-xl text-sm transition-all active:scale-95 whitespace-nowrap"
-          >
-            <Plus size={16} /> {lang === 'ne' ? 'समस्या रिपोर्ट गर्नुस्' : 'Report an issue'}
-          </button>
+          {/* ── Report an issue button bottom-right (desktop, logged-out only) ── */}
+          {!isLoggedIn && (
+            <button
+              onClick={() => navigate('/login')}
+              className="hidden md:flex absolute bottom-6 right-3 z-[400] items-center gap-2 bg-[#C2410C] hover:bg-[#111111] text-white font-bold px-5 py-3 rounded-full shadow-xl text-sm transition-all active:scale-95 whitespace-nowrap"
+            >
+              <Plus size={16} /> {lang === 'ne' ? 'समस्या रिपोर्ट गर्नुस्' : 'Report an issue'}
+            </button>
+          )}
 
           {/* ── Mobile My Location button — above sheet, above bottom nav ── */}
           <button

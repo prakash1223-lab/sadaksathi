@@ -127,7 +127,7 @@ export default function TopBar() {
       `}</style>
 
       <header className="sticky top-0 z-[500] bg-sadak-card border-b border-sadak-border shrink-0">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+        <div className="px-4 md:px-6 h-14 flex items-center gap-4 md:grid md:grid-cols-[1fr_auto_1fr]">
           {/* Logo */}
           <AppLogo variant="light" size="sm" />
 
@@ -149,7 +149,7 @@ export default function TopBar() {
           </nav>
 
           {/* Right side */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 ml-auto md:ml-0 md:justify-self-end">
             {/* Language toggle */}
             <button
               onClick={toggleLang}
