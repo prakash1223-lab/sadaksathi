@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { MapPin, AlertTriangle, X } from 'lucide-react'
+import { MapPin, AlertTriangle, X, Loader2 } from 'lucide-react'
 import { useReportWizard } from '../../contexts/ReportWizardContext'
 import { reverseGeocode } from '../../api/geo'
 import { getNearbyReports, upvoteReport } from '../../api/reports'
@@ -51,6 +51,7 @@ export default function Step3Location() {
   const [accuracy, setAccuracyState] = useState(null)
   const [gpsError, setGpsError] = useState(false)
   const [gpsErrorDismissed, setGpsErrorDismissed] = useState(false)
+  const [gpsRetrying, setGpsRetrying] = useState(false)
   const [valleyWarning, setValleyWarning] = useState(false)
   const [valleyDismissed, setValleyDismissed] = useState(false)
   const [areaName, setAreaName] = useState(savedAreaName || null)
@@ -93,22 +94,30 @@ export default function Step3Location() {
 
   const handleRetryGPS = useCallback(() => {
     if (!navigator.geolocation) return
+    setGpsRetrying(true)
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude, accuracy: acc } = pos.coords
         setCenter([latitude, longitude])
         setAccuracyState(acc)
+        setLocationSet(true)
         setGpsError(false)
         setGpsErrorDismissed(false)
+        setGpsRetrying(false)
       },
-      () => { setGpsError(true) },
+      () => {
+        setGpsError(true)
+        setGpsErrorDismissed(false)
+        setGpsRetrying(false)
+      },
       { enableHighAccuracy: true, timeout: 10000 }
     )
   }, [])
 
+  // Called by MapPanel's moveend (programmatic + drag) — only updates center & reverse-geocodes.
+  // Does NOT set locationSet so an automatic pan (e.g. after GPS fly-in) doesn't unlock Next.
   const handleMoveEnd = useCallback((newCenter) => {
     setCenter(newCenter)
-    setLocationSet(true)
     const [la, ln] = newCenter
     setValleyWarning(!isInValley(la, ln))
 
@@ -135,6 +144,12 @@ export default function Step3Location() {
       }
     }, 800)
   }, [selectedCategory])
+
+  // Called by MapPanel's dragend (user-initiated drag only) — sets locationSet=true.
+  const handleUserDrag = useCallback((newCenter) => {
+    setLocationSet(true)
+    handleMoveEnd(newCenter)
+  }, [handleMoveEnd])
 
   const handleNext = () => {
     const [la, ln] = center
@@ -181,6 +196,7 @@ export default function Step3Location() {
             center={center}
             accuracy={accuracy}
             onMoveEnd={handleMoveEnd}
+            onUserDrag={handleUserDrag}
             onLocate={handleRetryGPS}
             dragHint={t('dragMapHint')}
           />
@@ -193,7 +209,21 @@ export default function Step3Location() {
             <div className="flex items-start gap-2 bg-amber-50 border border-amber-300 text-amber-800 text-sm px-4 py-3">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" />
               <span className="flex-1">{t('couldNotGetLocation')}</span>
-              <button onClick={() => setGpsErrorDismissed(true)} className="shrink-0 p-1">
+              <button
+                onClick={handleRetryGPS}
+                disabled={gpsRetrying}
+                className="shrink-0 flex items-center gap-1 text-xs font-semibold underline disabled:opacity-60"
+                aria-label={t('tryAgain')}
+              >
+                {gpsRetrying
+                  ? <Loader2 size={13} className="animate-spin" />
+                  : t('tryAgain')}
+              </button>
+              <button
+                onClick={() => setGpsErrorDismissed(true)}
+                disabled={gpsRetrying}
+                className="shrink-0 p-1 disabled:opacity-40"
+              >
                 <X size={14} />
               </button>
             </div>
@@ -227,9 +257,11 @@ export default function Step3Location() {
           <div className="flex items-center gap-2">
             <MapPin size={16} style={{ color: '#C2410C' }} className="shrink-0" />
             <span className="text-sadak-text text-sm font-medium">
-              {findingPlace
-                ? t('findingPlace')
-                : (areaName || t('findingPlace'))}
+              {!locationSet
+                ? t('moveMapToChoose')
+                : findingPlace
+                  ? t('findingPlace')
+                  : (areaName || t('findingPlace'))}
             </span>
           </div>
           {accuracy != null && (

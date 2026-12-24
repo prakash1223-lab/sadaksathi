@@ -83,6 +83,8 @@ export const STRINGS = {
   seeMoreNearby: { en: 'See {n} more nearby', np: '{n} थप नजिक हेर्नुहोस्' },
   nextReview: { en: 'Next: review →', np: 'अर्को: समीक्षा →' },
   couldNotGetLocation: { en: "Couldn't get your location. Move the map to the right place.", np: 'तपाईंको स्थान प्राप्त गर्न सकिएन। नक्सालाई सही ठाउँमा सार्नुहोस्।' },
+  moveMapToChoose: { en: 'Move the map to choose the place', np: 'ठाउँ छान्न नक्सा सार्नुहोस्' },
+  gpsRetrying: { en: 'Finding location…', np: 'स्थान खोज्दै…' },
   valleyWarning: { en: 'Tole Sathi currently covers Kathmandu Valley.', np: 'Tole Sathi हाल काठमाडौं उपत्यका कभर गर्दछ।' },
   step4ComingNext: { en: 'Step 4 coming next', np: 'चरण ४ चाँडै आउँदैछ' },
   upvoteAdded: { en: 'Thanks! Your upvote was added.', np: 'धन्यवाद! तपाईंको अपभोट थपियो।' },

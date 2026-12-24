@@ -21,12 +21,16 @@ L.Icon.Default.mergeOptions({
   shadowUrl: new URL('leaflet/dist/images/marker-shadow.png', import.meta.url).href,
 })
 
-function MapEventHandler({ onMoveEnd }) {
+function MapEventHandler({ onMoveEnd, onUserDrag }) {
   const map = useMap()
   useMapEvents({
     moveend: () => {
       const { lat, lng } = map.getCenter()
       onMoveEnd([lat, lng])
+    },
+    dragend: () => {
+      const { lat, lng } = map.getCenter()
+      onUserDrag([lat, lng])
     },
   })
   return null
@@ -46,7 +50,7 @@ function RecenterMap({ center }) {
   return null
 }
 
-export default function MapPanel({ center, accuracy, onMoveEnd, onLocate, dragHint }) {
+export default function MapPanel({ center, accuracy, onMoveEnd, onUserDrag, onLocate, dragHint }) {
   return (
     <div className="relative w-full h-full">
       <MapContainer
@@ -67,7 +71,7 @@ export default function MapPanel({ center, accuracy, onMoveEnd, onLocate, dragHi
             pathOptions={{color: '#C2410C', fillColor: '#C2410C', fillOpacity: 0.1, weight: 1}}
           />
         )}
-        <MapEventHandler onMoveEnd={onMoveEnd} />
+        <MapEventHandler onMoveEnd={onMoveEnd} onUserDrag={onUserDrag} />
         <RecenterMap center={center} />
         <MapInvalidator />
       </MapContainer>
