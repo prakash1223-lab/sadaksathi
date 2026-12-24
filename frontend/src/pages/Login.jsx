@@ -24,18 +24,18 @@ function getRedirectTarget(location) {
   return '/map'
 }
 
-function mapServerError(err, e, lang) {
-  if (!err.response) return e.errConnection
+function mapServerError(err, errorText, lang) {
+  if (!err.response) return errorText.errConnection
   const { status, data } = err.response
-  if (status === 401) return e.errLogin
+  if (status === 401) return errorText.errLogin
   if (status === 429) {
     if (lang === 'ne') {
       const detail = typeof data?.detail === 'string' ? data.detail : ''
-      return detail.toLowerCase().includes('seconds') ? e.errWait : e.errTooMany
+      return detail.toLowerCase().includes('seconds') ? errorText.errWait : errorText.errTooMany
     }
-    return typeof data?.detail === 'string' && data.detail ? data.detail : e.errTooMany
+    return typeof data?.detail === 'string' && data.detail ? data.detail : errorText.errTooMany
   }
-  return e.errGeneric
+  return errorText.errGeneric
 }
 
 // ── main component ────────────────────────────────────────────────────────────
@@ -46,7 +46,7 @@ export default function Login() {
   const location = useLocation()
   const { lang } = useSettings()
   const t = (AUTH_TEXT[lang] ?? AUTH_TEXT.en).login
-  const e = (AUTH_TEXT[lang] ?? AUTH_TEXT.en).errors
+  const errorText = (AUTH_TEXT[lang] ?? AUTH_TEXT.en).errors
 
   const [form, setForm] = useState({ phone: '', password: '' })
   // touched tracks which fields have been blurred — errors only show after blur or submit
@@ -66,12 +66,12 @@ export default function Login() {
   function validatePhone(value) {
     const digits = value.trim().replace(/\D/g, '')
     if (!/^(97|98)\d{8}$/.test(digits))
-      return e.errPhone
+      return errorText.errPhone
     return ''
   }
 
   function validatePassword(value) {
-    if (!value) return e.errPasswordRequired
+    if (!value) return errorText.errPasswordRequired
     return ''
   }
 
@@ -128,7 +128,7 @@ export default function Login() {
       login(res.data.access_token, res.data.user)
       navigate(getRedirectTarget(location), { replace: true })
     } catch (err) {
-      const msg = mapServerError(err, e, lang)
+      const msg = mapServerError(err, errorText, lang)
       setServerError(msg)
       setAnnouncement(msg)
     } finally {

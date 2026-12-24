@@ -29,50 +29,50 @@ function getRedirectTarget(location) {
 
 const RESEND_COOLDOWN = 60 // seconds
 
-function mapServerError(err, e, lang) {
-  if (!err.response) return e.errConnection
+function mapServerError(err, errorText, lang) {
+  if (!err.response) return errorText.errConnection
   const { status, data } = err.response
   if (status === 400) {
     const detail = typeof data?.detail === 'string' ? data.detail.toLowerCase() : ''
     if (detail.includes('already exists') || detail.includes('already registered')) {
-      return e.errExists
+      return errorText.errExists
     }
   }
   if (status === 429) {
     if (lang === 'ne') {
       const detail = typeof data?.detail === 'string' ? data.detail : ''
-      return detail.toLowerCase().includes('seconds') ? e.errWait : e.errTooMany
+      return detail.toLowerCase().includes('seconds') ? errorText.errWait : errorText.errTooMany
     }
-    return typeof data?.detail === 'string' && data.detail ? data.detail : e.errTooMany
+    return typeof data?.detail === 'string' && data.detail ? data.detail : errorText.errTooMany
   }
-  return e.errGeneric
+  return errorText.errGeneric
 }
 
 // Map /otp/send errors to messages shown on the signup form.
-function mapSendError(err, e, lang) {
-  if (!err?.response) return e.errConnection
+function mapSendError(err, errorText, lang) {
+  if (!err?.response) return errorText.errConnection
   const { status, data } = err.response
   const detail = typeof data?.detail === 'string' ? data.detail : ''
   if (status === 400) {
     if (lang === 'ne') {
       if (detail.toLowerCase().includes('already exists') || detail.toLowerCase().includes('already registered')) {
-        return e.errExists
+        return errorText.errExists
       }
-      return e.errGeneric
+      return errorText.errGeneric
     }
-    return detail || e.errExists
+    return detail || errorText.errExists
   }
   if (status === 429) {
     if (lang === 'ne') {
-      return detail.toLowerCase().includes('seconds') ? e.errWait : e.errTooMany
+      return detail.toLowerCase().includes('seconds') ? errorText.errWait : errorText.errTooMany
     }
-    return detail || e.errTooMany
+    return detail || errorText.errTooMany
   }
   if (status === 502) {
-    return lang === 'ne' ? e.errSms : (detail || e.errSms)
+    return lang === 'ne' ? errorText.errSms : (detail || errorText.errSms)
   }
-  if (lang === 'ne') return e.errGeneric
-  return detail || e.errGeneric
+  if (lang === 'ne') return errorText.errGeneric
+  return detail || errorText.errGeneric
 }
 
 // ── main component ────────────────────────────────────────────────────────────
@@ -83,7 +83,7 @@ export default function Signup() {
   const location = useLocation()
   const { lang } = useSettings()
   const t = (AUTH_TEXT[lang] ?? AUTH_TEXT.en).signup
-  const e = (AUTH_TEXT[lang] ?? AUTH_TEXT.en).errors
+  const errorText = (AUTH_TEXT[lang] ?? AUTH_TEXT.en).errors
 
   // 'form' | 'code' — which panel is showing
   const [signupStep, setSignupStep] = useState('form')
@@ -112,22 +112,22 @@ export default function Signup() {
   // ── field validators ────────────────────────────────────────────────────────
 
   function validateName(v) {
-    if (v.trim().length < 2) return e.errName
+    if (v.trim().length < 2) return errorText.errName
     return ''
   }
   function validatePhone(v) {
     const digits = v.trim().replace(/\D/g, '')
     if (!/^(97|98)\d{8}$/.test(digits))
-      return e.errPhone
+      return errorText.errPhone
     return ''
   }
   function validatePassword(v) {
-    if (!v) return e.errPasswordRequired
-    if (v.length < 8) return e.errPasswordShort
+    if (!v) return errorText.errPasswordRequired
+    if (v.length < 8) return errorText.errPasswordShort
     return ''
   }
   function validateCheckbox() {
-    if (!agreed) return e.errAgree
+    if (!agreed) return errorText.errAgree
     return ''
   }
 
@@ -238,7 +238,7 @@ export default function Signup() {
       setCodeCooldown(RESEND_COOLDOWN)
       setSignupStep('code')
     } catch (err) {
-      const msg = mapSendError(err, e, lang)
+      const msg = mapSendError(err, errorText, lang)
       setServerError(msg)
       setAnnouncement(msg)
     } finally {
@@ -268,18 +268,22 @@ export default function Signup() {
           typeof err.response.data?.detail === 'string'
             ? err.response.data.detail
             : ''
-        const isVerifyErr = detail.toLowerCase().includes('verification')
+        const detailLower = detail.toLowerCase()
+        const isExistsErr = detailLower.includes('already registered') || detailLower.includes('already exists')
+        const isVerifyErr = detailLower.includes('verification')
         let msg
         if (lang === 'ne') {
-          msg = isVerifyErr ? e.errVerify : e.errGeneric
+          if (isExistsErr) msg = errorText.errExists
+          else if (isVerifyErr) msg = errorText.errVerify
+          else msg = errorText.errGeneric
         } else {
-          msg = detail || e.errVerify
+          msg = detail || errorText.errVerify
         }
         setSignupStep('form')
         setServerError(msg)
         setAnnouncement(msg)
       } else {
-        const msg = mapServerError(err, e, lang)
+        const msg = mapServerError(err, errorText, lang)
         setSignupStep('form')
         setServerError(msg)
         setAnnouncement(msg)
