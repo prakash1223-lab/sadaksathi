@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
   ChevronLeft, MoreVertical, CheckCircle, X, ChevronRight,
-  ThumbsUp, Send, AlertTriangle, Award, Loader2, CornerDownRight,
+  ThumbsUp, Send, AlertTriangle, Award, Loader2, CornerDownRight, Check,
 } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import FlagSheet from '../components/FlagSheet'
@@ -365,7 +365,7 @@ export default function PostDetail() {
   // ── Loading / error states ────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="min-h-screen bg-sadak-bg" style={{ fontFamily: "'Inter',system-ui,sans-serif" }}>
+      <div className="min-h-screen bg-sadak-bg">
         <TopBar />
         <div className="flex items-center justify-center py-20">
           <span className="text-sadak-muted text-sm">{t('loading')}</span>
@@ -376,7 +376,7 @@ export default function PostDetail() {
 
   if (error === '404' || (post && post.is_hidden && !post.is_mine && !user?.is_admin)) {
     return (
-      <div className="min-h-screen bg-sadak-bg" style={{ fontFamily: "'Inter',system-ui,sans-serif" }}>
+      <div className="min-h-screen bg-sadak-bg">
         <TopBar />
         <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
           <p className="text-sadak-ink font-semibold mb-3">{t('postNotAvailable')}</p>
@@ -388,7 +388,7 @@ export default function PostDetail() {
 
   if (error === 'network') {
     return (
-      <div className="min-h-screen bg-sadak-bg" style={{ fontFamily: "'Inter',system-ui,sans-serif" }}>
+      <div className="min-h-screen bg-sadak-bg">
         <TopBar />
         <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
           <p className="text-sadak-ink font-semibold mb-3">{t('connectionError')}</p>
@@ -422,7 +422,7 @@ export default function PostDetail() {
   const visibleCount = visibleSuggestions.length
 
   return (
-    <div className="min-h-screen bg-sadak-bg" style={{ fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div className="min-h-screen bg-sadak-bg">
       {/* Photo overlay */}
       {photoOverlay !== null && photos.length > 0 && (
         <PhotoOverlay
@@ -440,8 +440,10 @@ export default function PostDetail() {
         targetId={flagTarget.id}
       />
 
-      {/* Top bar — desktop */}
-      <TopBar />
+      {/* Top bar — hidden on phone since page has its own header */}
+      <div className="hidden md:contents">
+        <TopBar />
+      </div>
 
       {/* Mobile sticky header */}
       <div className="md:hidden sticky top-0 z-30 bg-sadak-card border-b border-sadak-border">
@@ -483,26 +485,45 @@ export default function PostDetail() {
           : 'calc(170px + env(safe-area-inset-bottom, 0px))' }}
       >
 
-        {/* Post card */}
-        <div className="bg-sadak-card border border-sadak-border rounded-2xl overflow-hidden">
-          <div className="p-4 space-y-3">
+        {/* ── Post card ── */}
+        <div className="bg-sadak-card border border-sadak-border rounded-[20px] overflow-hidden">
+          <div className="p-4" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
 
-            {/* Author row */}
+            {/* Author row with topic chip at top right */}
             <div className="flex items-center gap-2.5">
               <AuthorLink publicId={post.author?.public_id}>
-                <Avatar url={post.author?.avatar_url} initials={initials(post.author?.avatar_initials || post.author?.name)} size={36} tabIndex={-1} aria-hidden />
+                <Avatar
+                  url={post.author?.avatar_url}
+                  initials={initials(post.author?.avatar_initials || post.author?.name)}
+                  size={40}
+                  tabIndex={-1}
+                  aria-hidden
+                />
               </AuthorLink>
-              <div className="min-w-0">
-                <AuthorLink publicId={post.author?.public_id} className="text-sm font-semibold text-sadak-ink leading-tight truncate block">
+              <div className="min-w-0 flex-1">
+                <AuthorLink
+                  publicId={post.author?.public_id}
+                  className="leading-tight truncate block text-sadak-ink"
+                  style={{ fontSize: '15px', fontWeight: 700 }}
+                >
                   {post.author?.name}
                 </AuthorLink>
-                <p className="text-xs text-sadak-muted mt-0.5">
-                  {post.time_ago} · {post.area_name}
+                <p className="text-sadak-muted mt-0.5" style={{ fontSize: '12px' }}>
+                  {timeAgo(post.created_at, lang)} · {post.area_name}
                 </p>
               </div>
+              {/* Topic chip — top right of author row */}
+              {post.topic && TOPIC_KEYS[post.topic] && (
+                <span
+                  className="shrink-0 rounded-full bg-sadak-tint text-sadak-brand px-3 py-0.5"
+                  style={{ fontSize: '12px', fontWeight: 700 }}
+                >
+                  {t(TOPIC_KEYS[post.topic])}
+                </span>
+              )}
               {/* Desktop 3-dots on post card */}
               {user && (
-                <div className="ml-auto hidden md:block">
+                <div className="hidden md:block shrink-0">
                   <DotsMenu>
                     {(close) => (
                       <>
@@ -526,7 +547,7 @@ export default function PostDetail() {
             {/* Solved chip */}
             {post.is_solved && (
               <div
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border self-start"
                 style={{
                   background: 'var(--color-status-fixed-bg, #F0FDF4)',
                   color: 'var(--color-status-fixed, #15803D)',
@@ -553,7 +574,10 @@ export default function PostDetail() {
             )}
 
             {/* Post text */}
-            <p className="text-sm text-sadak-ink" style={{ whiteSpace: 'pre-line' }}>
+            <p
+              className="text-sadak-ink"
+              style={{ fontSize: '16px', lineHeight: '1.6', whiteSpace: 'pre-line' }}
+            >
               {post.text}
             </p>
 
@@ -580,47 +604,54 @@ export default function PostDetail() {
               </div>
             )}
 
-            {/* Topic tag */}
-            {post.topic && TOPIC_KEYS[post.topic] && (
+            {/* Area chip — below photo */}
+            {post.area_name && (
               <div>
-                <span className="inline-block bg-sadak-tint text-sadak-brand border border-sadak-border rounded-full px-3 py-0.5 text-xs font-medium">
-                  {t(TOPIC_KEYS[post.topic])}
+                <span
+                  className="inline-block border border-sadak-border rounded-full px-3 py-0.5 text-sadak-muted"
+                  style={{ fontSize: '12px' }}
+                >
+                  {post.area_name}
                 </span>
+              </div>
+            )}
+
+            {/* Owner button — inside the post card at the bottom */}
+            {post.is_mine && (
+              <div className="space-y-1.5 pt-1">
+                <button
+                  onClick={handleToggleSolved}
+                  className="w-full flex items-center justify-center gap-2 font-bold rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 border"
+                  style={{
+                    minHeight: '48px',
+                    background: 'var(--color-status-fixed-bg, #F0FDF4)',
+                    color: 'var(--color-status-fixed, #15803D)',
+                    borderColor: 'var(--color-status-fixed, #15803D)',
+                  }}
+                >
+                  <Check size={16} />
+                  {post.is_solved ? t('markAsNotSolved') : t('markAsSolved')}
+                </button>
+                <p className="text-sadak-muted text-center" style={{ fontSize: '12px' }}>
+                  {t('onlyYouNote')}
+                </p>
               </div>
             )}
           </div>
         </div>
 
-        {/* Owner controls */}
-        {post.is_mine && (
-          <div className="space-y-1.5">
-            <button
-              onClick={handleToggleSolved}
-              className="w-full min-h-[44px] flex items-center justify-center gap-2 font-semibold text-sm rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40"
-              style={{
-                background: 'var(--color-status-fixed, #15803D)',
-                color: 'var(--color-status-fixed-bg, #F0FDF4)',
-              }}
-            >
-              <CheckCircle size={16} />
-              {post.is_solved ? t('markAsNotSolved') : t('markAsSolved')}
-            </button>
-            <p className="text-xs text-sadak-muted text-center">{t('onlyYouNote')}</p>
-          </div>
-        )}
-
         {/* Suggestions section */}
         <div className="space-y-3">
 
-          {/* Heading + sort */}
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h2 className="text-base font-bold text-sadak-ink">
-              {(visibleCount === 1
-                ? t('suggestionCountOne')
-                : t('suggestionCount')
-              ).replace('{n}', visibleCount)}
+          {/* Heading + count, then sort buttons on own row */}
+          <div className="space-y-2">
+            <h2 className="text-sadak-ink" style={{ fontSize: '18px', fontWeight: 800 }}>
+              {t('suggestionsHeading')}{' '}
+              <span className="text-sadak-muted" style={{ fontWeight: 400 }}>
+                {visibleCount}
+              </span>
             </h2>
-            <div className="flex gap-1.5">
+            <div className="flex gap-2">
               {[
                 { key: 'helpful', label: t('mostHelpful') },
                 { key: 'newest',  label: t('newest') },
@@ -629,11 +660,12 @@ export default function PostDetail() {
                   key={key}
                   onClick={() => handleSortChange(key)}
                   className={[
-                    'px-3 py-1.5 rounded-full text-xs font-semibold border transition-all min-h-[36px]',
+                    'px-[18px] rounded-full font-semibold border transition-all',
                     sort === key
-                      ? 'bg-sadak-brand text-white border-sadak-brand'
-                      : 'border-sadak-border text-sadak-muted hover:border-sadak-brand hover:text-sadak-brand',
+                      ? 'bg-[#111111] text-white dark:bg-[#F3F1ED] dark:text-[#121110] border-transparent'
+                      : 'bg-sadak-card border-sadak-border text-sadak-ink hover:border-sadak-brand hover:text-sadak-brand',
                   ].join(' ')}
+                  style={{ minHeight: '40px' }}
                 >
                   {label}
                 </button>
@@ -686,49 +718,57 @@ export default function PostDetail() {
             <p className="text-sm text-sadak-muted text-center py-6">{t('noSuggestionsYet')}</p>
           )}
 
-          {/* Suggestion list */}
-          <div className="flex flex-col gap-3">
-            {listSuggestions.map(sugg => (
-              <SuggestionRow
-                key={sugg.id}
-                sugg={sugg}
-                post={post}
-                user={user}
-                t={t}
-                onHelpful={() => handleHelpful(sugg)}
-                onDeleteSugg={() => handleDeleteSuggestion(sugg)}
-                onFlag={() => { setFlagTarget({ type: 'suggestion', id: sugg.id }); setFlagOpen(true) }}
-                onMarkBest={() => handleSetBest(sugg.id)}
-                votingIds={votingIds}
-                bestingIds={bestingIds}
-                replyingTo={replyingTo}
-                onReply={(s) => {
-                  if (!user) { navigate('/login'); return }
-                  if (replyingTo?.id === s.id) {
-                    setReplyingTo(null)
-                  } else {
-                    setReplyingTo({ id: s.id, name: s.author?.name || '' })
-                    setTimeout(() => textareaRef.current?.focus(), 50)
-                  }
-                }}
-                onDeleteReply={async (reply) => {
-                  if (!window.confirm(t('deleteReply') + '?')) return
-                  try {
-                    await deleteSuggestion(reply.id)
-                    await loadSuggestions(sort)
-                  } catch {
-                    showGlobalToast(t('couldNotSend'), 'error')
-                  }
-                }}
-                onFlagReply={(reply) => { setFlagTarget({ type: 'suggestion', id: reply.id }); setFlagOpen(true) }}
-                navigate={navigate}
-                lang={lang}
-              />
-            ))}
-          </div>
+          {/* Regular suggestions — ONE shared card */}
+          {listSuggestions.length > 0 && (
+            <div className="bg-sadak-card border border-sadak-border rounded-[20px] overflow-hidden">
+              {listSuggestions.map((sugg, idx) => (
+                <div key={sugg.id}>
+                  {idx > 0 && <div className="border-t border-sadak-border mx-4" />}
+                  <SuggestionRow
+                    sugg={sugg}
+                    post={post}
+                    user={user}
+                    t={t}
+                    onHelpful={() => handleHelpful(sugg)}
+                    onDeleteSugg={() => handleDeleteSuggestion(sugg)}
+                    onFlag={() => { setFlagTarget({ type: 'suggestion', id: sugg.id }); setFlagOpen(true) }}
+                    onMarkBest={() => handleSetBest(sugg.id)}
+                    votingIds={votingIds}
+                    bestingIds={bestingIds}
+                    replyingTo={replyingTo}
+                    onReply={(s) => {
+                      if (!user) { navigate('/login'); return }
+                      if (replyingTo?.id === s.id) {
+                        setReplyingTo(null)
+                      } else {
+                        setReplyingTo({ id: s.id, name: s.author?.name || '' })
+                        setTimeout(() => textareaRef.current?.focus(), 50)
+                      }
+                    }}
+                    onDeleteReply={async (reply) => {
+                      if (!window.confirm(t('deleteReply') + '?')) return
+                      try {
+                        await deleteSuggestion(reply.id)
+                        await loadSuggestions(sort)
+                      } catch {
+                        showGlobalToast(t('couldNotSend'), 'error')
+                      }
+                    }}
+                    onFlagReply={(reply) => { setFlagTarget({ type: 'suggestion', id: reply.id }); setFlagOpen(true) }}
+                    navigate={navigate}
+                    lang={lang}
+                    insideSharedCard
+                  />
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Kindness note */}
-          <div className="text-xs text-sadak-muted bg-sadak-tint border border-sadak-border rounded-xl px-4 py-3">
+          <div
+            className="text-sadak-muted bg-sadak-tint rounded-xl px-4 py-3"
+            style={{ fontSize: '13px' }}
+          >
             {t('kindnessNote')}
           </div>
         </div>
@@ -779,20 +819,24 @@ export default function PostDetail() {
                   value={replyText}
                   onChange={e => setReplyText(e.target.value.slice(0, 500))}
                   maxLength={500}
-                  rows={2}
+                  rows={1}
                   placeholder={replyingTo ? t('writeReply') : t('writeSuggestion')}
                   className={[
-                    'w-full border rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 bg-sadak-bg text-sadak-ink placeholder:text-sadak-muted transition-all',
+                    'w-full border px-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 bg-sadak-bg text-sadak-ink placeholder:text-sadak-muted transition-all',
                     replyingTo ? 'border-sadak-brand' : 'border-sadak-border focus:border-sadak-brand',
                   ].join(' ')}
+                  style={{ height: '48px', borderRadius: '14px', paddingTop: '14px', paddingBottom: '14px' }}
                 />
-                <p className="text-xs text-sadak-muted text-right mt-0.5">{replyText.length} / 500</p>
+                {replyText.length > 400 && (
+                  <p className="text-xs text-sadak-muted text-right mt-0.5">{replyText.length} / 500</p>
+                )}
               </div>
               <button
                 onClick={handleSendSuggestion}
                 disabled={!replyText.trim() || sendingReply}
                 aria-label="Send"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-sadak-brand text-white rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 shrink-0 self-start"
+                className="flex items-center justify-center bg-sadak-brand text-white rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 shrink-0"
+                style={{ width: '48px', height: '48px' }}
               >
                 {sendingReply ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
               </button>
@@ -812,6 +856,7 @@ function SuggestionRow({
   votingIds, bestingIds,
   replyingTo, onReply, onDeleteReply, onFlagReply,
   navigate, lang,
+  insideSharedCard = false,
 }) {
   const isVoting = !!votingIds[sugg.id]
   const isBesting = !!bestingIds[sugg.id]
@@ -827,31 +872,117 @@ function SuggestionRow({
   const shownReplies = expanded ? replies : replies.slice(0, 2)
   const hiddenCount = replies.length - 2
 
-  return (
-    <div className={[
-      'border rounded-xl p-4 space-y-2 transition-all',
-      isBest ? 'bg-sadak-tint border-sadak-brand' : 'bg-sadak-card border-sadak-border',
-      sugg.is_hidden ? 'opacity-60' : '',
-      isReplyingToThis ? 'outline outline-2 outline-sadak-brand outline-offset-[6px] rounded-xl' : '',
-    ].join(' ')}>
-      {/* Best label */}
-      {isBest && (
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-sadak-brand">
+  // Best suggestion: its own tinted card with rounded-2xl
+  if (isBest) {
+    return (
+      <div
+        className={[
+          'border rounded-2xl p-4 bg-sadak-tint border-sadak-brand transition-all',
+          sugg.is_hidden ? 'opacity-60' : '',
+          isReplyingToThis ? 'outline outline-2 outline-sadak-brand outline-offset-[6px]' : '',
+        ].join(' ')}
+      >
+        {/* Best label */}
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-sadak-brand mb-3">
           <CheckCircle size={14} />
           <span>{t('bestSuggestion')} · {t('chosenByPoster')}</span>
         </div>
-      )}
 
+        <SuggestionContent
+          sugg={sugg}
+          post={post}
+          user={user}
+          t={t}
+          isBest={isBest}
+          isVoting={isVoting}
+          isBesting={isBesting}
+          isReplyingToThis={isReplyingToThis}
+          canMarkBest={canMarkBest}
+          onHelpful={onHelpful}
+          onReply={onReply}
+          onMarkBest={onMarkBest}
+          onRemoveBest={onRemoveBest}
+          onDeleteSugg={onDeleteSugg}
+          onFlag={onFlag}
+          shownReplies={shownReplies}
+          replies={replies}
+          expanded={expanded}
+          hiddenCount={hiddenCount}
+          setExpanded={setExpanded}
+          onDeleteReply={onDeleteReply}
+          onFlagReply={onFlagReply}
+          lang={lang}
+        />
+      </div>
+    )
+  }
+
+  // Regular suggestion — rendered inside the shared card (no own card wrapper)
+  return (
+    <div
+      className={[
+        'p-4 transition-all',
+        sugg.is_hidden ? 'opacity-60' : '',
+        isReplyingToThis ? 'outline outline-2 outline-sadak-brand outline-offset-[-2px] rounded-xl' : '',
+      ].join(' ')}
+    >
+      <SuggestionContent
+        sugg={sugg}
+        post={post}
+        user={user}
+        t={t}
+        isBest={isBest}
+        isVoting={isVoting}
+        isBesting={isBesting}
+        isReplyingToThis={isReplyingToThis}
+        canMarkBest={canMarkBest}
+        onHelpful={onHelpful}
+        onReply={onReply}
+        onMarkBest={onMarkBest}
+        onRemoveBest={onRemoveBest}
+        onDeleteSugg={onDeleteSugg}
+        onFlag={onFlag}
+        shownReplies={shownReplies}
+        replies={replies}
+        expanded={expanded}
+        hiddenCount={hiddenCount}
+        setExpanded={setExpanded}
+        onDeleteReply={onDeleteReply}
+        onFlagReply={onFlagReply}
+        lang={lang}
+      />
+    </div>
+  )
+}
+
+// ── Suggestion content (shared between best and regular) ──────────────────────
+function SuggestionContent({
+  sugg, post, user, t, isBest,
+  isVoting, isBesting, isReplyingToThis, canMarkBest,
+  onHelpful, onReply, onMarkBest, onRemoveBest,
+  onDeleteSugg, onFlag,
+  shownReplies, replies, expanded, hiddenCount, setExpanded,
+  onDeleteReply, onFlagReply,
+  lang,
+}) {
+  return (
+    <div className="space-y-2">
       {/* Author row */}
       <div className="flex items-center gap-2">
         <AuthorLink publicId={sugg.author?.public_id}>
-          <Avatar url={sugg.author?.avatar_url} initials={initials(sugg.author?.avatar_initials || sugg.author?.name)} size={36} tabIndex={-1} aria-hidden />
+          <Avatar
+            url={sugg.author?.avatar_url}
+            initials={initials(sugg.author?.avatar_initials || sugg.author?.name)}
+            size={36}
+            tabIndex={-1}
+            aria-hidden
+          />
         </AuthorLink>
         <div className="min-w-0 flex-1">
           <AuthorLink publicId={sugg.author?.public_id} className="text-xs font-semibold text-sadak-ink">
             {sugg.author?.name}
           </AuthorLink>
-          <span className="text-xs text-sadak-muted ml-1.5">{sugg.time_ago}</span>
+          <span className="text-xs text-sadak-muted ml-1.5">{timeAgo(sugg.created_at, lang)}</span>
         </div>
         {user && (
           <DotsMenu>
@@ -879,7 +1010,10 @@ function SuggestionRow({
       )}
 
       {/* Text */}
-      <p className={['text-sm text-sadak-ink', sugg.is_hidden ? 'text-sadak-muted' : ''].join(' ')} style={{ whiteSpace: 'pre-line' }}>
+      <p
+        className={['text-sadak-ink', sugg.is_hidden ? 'text-sadak-muted' : ''].join(' ')}
+        style={{ fontSize: '14px', whiteSpace: 'pre-line' }}
+      >
         {sugg.text}
       </p>
 
@@ -890,12 +1024,13 @@ function SuggestionRow({
           onClick={() => !sugg.is_mine && onHelpful()}
           disabled={sugg.is_mine || isVoting}
           className={[
-            'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all min-h-[36px]',
+            'flex items-center gap-1.5 px-3 border transition-all font-bold',
             sugg.i_voted
               ? 'bg-sadak-tint text-sadak-brand border-sadak-brand'
-              : 'border-sadak-border text-sadak-muted hover:border-sadak-brand hover:text-sadak-brand hover:bg-sadak-tint',
+              : 'border-sadak-border text-sadak-ink hover:border-sadak-brand hover:text-sadak-brand hover:bg-sadak-tint',
             (sugg.is_mine || isVoting) ? 'opacity-50 cursor-default' : '',
           ].join(' ')}
+          style={{ minHeight: '44px', borderRadius: '12px', fontSize: '13px' }}
         >
           <ThumbsUp size={12} />
           {t('suggestionHelpful')} · {sugg.helpful_count}
@@ -906,11 +1041,12 @@ function SuggestionRow({
           <button
             onClick={() => onReply(sugg)}
             className={[
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all min-h-[36px]',
+              'flex items-center gap-1.5 px-3 border transition-all font-bold',
               isReplyingToThis
                 ? 'bg-sadak-tint text-sadak-brand border-sadak-brand'
-                : 'border-sadak-border text-sadak-muted hover:border-sadak-brand hover:text-sadak-brand hover:bg-sadak-tint',
+                : 'border-sadak-border text-sadak-ink hover:border-sadak-brand hover:text-sadak-brand hover:bg-sadak-tint',
             ].join(' ')}
+            style={{ minHeight: '44px', borderRadius: '12px', fontSize: '13px' }}
           >
             <CornerDownRight size={12} />
             {t('replyButton')}
@@ -922,7 +1058,8 @@ function SuggestionRow({
           <button
             onClick={onMarkBest}
             disabled={isBesting}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-sadak-border text-sadak-muted hover:border-sadak-brand hover:text-sadak-brand hover:bg-sadak-tint transition-all min-h-[36px] disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 border border-sadak-border text-sadak-ink hover:border-sadak-brand hover:text-sadak-brand hover:bg-sadak-tint transition-all font-bold disabled:opacity-50"
+            style={{ minHeight: '44px', borderRadius: '12px', fontSize: '13px' }}
           >
             <Award size={12} />
             {t('markAsBest')}
@@ -933,7 +1070,7 @@ function SuggestionRow({
         {isBest && post.is_mine && onRemoveBest && (
           <button
             onClick={onRemoveBest}
-            className="text-xs text-sadak-brand font-semibold hover:underline min-h-[36px] flex items-center"
+            className="text-xs text-sadak-brand font-semibold hover:underline min-h-[44px] flex items-center"
           >
             {t('removeBest')}
           </button>

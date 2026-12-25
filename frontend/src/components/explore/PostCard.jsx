@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useSettings } from '../../context/SettingsContext'
 import { t } from '../../i18n'
 import { getPhotoUrl } from '../../utils/photo'
+import { timeAgo } from '../../utils/time'
 import FlagSheet from '../FlagSheet'
 import Avatar from '../Avatar'
 import AuthorLink from '../AuthorLink'
@@ -80,7 +81,7 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
               {post.author?.name || t('aCitizen', lang)}
             </AuthorLink>
             <span className="text-xs text-sadak-muted">
-              {post.time_ago}
+              {timeAgo(post.created_at, lang)}
               {post.area_name ? ` · ${post.area_name}` : ''}
             </span>
           </div>
