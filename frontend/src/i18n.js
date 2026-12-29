@@ -300,6 +300,8 @@ export const STRINGS = {
   municipalityPlaceholder: { en: 'Select municipality',                                   ne: 'नगरपालिका छान्नुहोस्' },
   wardRequired:        { en: 'Ward (required)',                                            ne: 'वडा (आवश्यक)' },
   wardPlaceholder:     { en: 'Select ward',                                               ne: 'वडा छान्नुहोस्' },
+  wardNotFound:        { en: 'This place is not in our ward list. Choose below.',          ne: 'यो ठाउँ हाम्रो वडा सूचीमा छैन। तल छान्नुहोस्।' },
+  findingLocation:     { en: 'Finding your location...',                                  ne: 'तपाईंको स्थान खोज्दै...' },
 
   // ── Explore v3 — PostDetail ──────────────────────────────────────────────────
   postPageTitle:          { en: 'Post',                                   ne: 'पोस्ट' },

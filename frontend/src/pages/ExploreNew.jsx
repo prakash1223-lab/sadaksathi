@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { X, MapPin, Image, AlertTriangle, Loader2 } from 'lucide-react'
+import { X, MapPin, Image, AlertTriangle, Loader2, ChevronDown } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
 import { reverseGeocode } from '../api/geo'
@@ -48,15 +48,17 @@ export default function ExploreNew() {
   const [submitting,    setSubmitting]    = useState(false)
   const [gettingLoc,    setGettingLoc]    = useState(false)
 
-  const [geojsonData,    setGeojsonData]    = useState(null)
-  const [pinLat,         setPinLat]         = useState(null)
-  const [pinLng,         setPinLng]         = useState(null)
-  const [municipality,   setMunicipality]   = useState(null)
-  const [ward,           setWard]           = useState(null)
-  const [mapHintVisible, setMapHintVisible] = useState(false)
-  const [mapCenter,      setMapCenter]      = useState([27.7172, 85.3240])
+  const [geojsonData,  setGeojsonData]  = useState(null)
+  const [pinLat,       setPinLat]       = useState(null)
+  const [pinLng,       setPinLng]       = useState(null)
+  const [municipality, setMunicipality] = useState(null)
+  const [ward,         setWard]         = useState(null)
+  // null = no pin yet, 'found' = findWard succeeded, 'notfound' = findWard returned null
+  const [mapHint,      setMapHint]      = useState(null)
+  const [mapCenter,    setMapCenter]    = useState([27.7172, 85.3240])
   const userTypedArea = useRef(false)
   const geocodeGenRef = useRef(0)
+  const userChoseMunicipalityOrWard = useRef(false)
 
   const fileInputRef = useRef(null)
   // Keep a ref in sync with previews so the unmount cleanup can revoke all URLs
@@ -85,8 +87,8 @@ export default function ExploreNew() {
     setGettingLoc(true)
     setLocationError(false)
     navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const { latitude, longitude, accuracy } = pos.coords
+      (pos) => {
+        const { latitude, longitude } = pos.coords
         const roundedLat = parseFloat(latitude.toFixed(5))
         const roundedLng = parseFloat(longitude.toFixed(5))
         setPinLat(roundedLat)
@@ -94,27 +96,36 @@ export default function ExploreNew() {
         setLat(roundedLat)
         setLng(roundedLng)
         setMapCenter([roundedLat, roundedLng])
-        setMapHintVisible(true)
+        userChoseMunicipalityOrWard.current = false
         if (geojsonData) {
           const result = findWard(roundedLat, roundedLng, geojsonData)
           if (result) {
             setMunicipality(result.municipality)
             setWard(result.ward)
+            setMapHint('found')
+          } else {
+            setMunicipality(null)
+            setWard(null)
+            setMapHint('notfound')
           }
+        } else {
+          setMunicipality(null)
+          setWard(null)
+          setMapHint('notfound')
         }
-        const gen = ++geocodeGenRef.current
-        try {
-          const res = await reverseGeocode({ lat: roundedLat, lng: roundedLng })
-          if (geocodeGenRef.current !== gen) return
-          if (!userTypedArea.current) {
-            const { area_name, area_name_ne } = res.data
-            const display = (lang === 'ne' && area_name_ne) ? area_name_ne : area_name
-            setAreaName(display || '')
-          }
-        } catch {
-          // geocode failed — ignore
-        }
+        // Clear the locating indicator immediately — do not wait for geocode
         setGettingLoc(false)
+        const gen = ++geocodeGenRef.current
+        reverseGeocode({ lat: roundedLat, lng: roundedLng })
+          .then(res => {
+            if (geocodeGenRef.current !== gen) return
+            if (!userTypedArea.current) {
+              const { area_name, area_name_ne } = res.data
+              const display = (lang === 'ne' && area_name_ne) ? area_name_ne : area_name
+              setAreaName(display || '')
+            }
+          })
+          .catch(() => {})
       },
       () => {
         setLocationError(true)
@@ -133,13 +144,22 @@ export default function ExploreNew() {
     setLat(roundedLat)
     setLng(roundedLng)
     setMapCenter([roundedLat, roundedLng])
-    setMapHintVisible(true)
+    userChoseMunicipalityOrWard.current = false
     if (geojsonData) {
       const result = findWard(roundedLat, roundedLng, geojsonData)
       if (result) {
         setMunicipality(result.municipality)
         setWard(result.ward)
+        setMapHint('found')
+      } else {
+        setMunicipality(null)
+        setWard(null)
+        setMapHint('notfound')
       }
+    } else {
+      setMunicipality(null)
+      setWard(null)
+      setMapHint('notfound')
     }
     const gen = ++geocodeGenRef.current
     reverseGeocode({ lat: roundedLat, lng: roundedLng })
@@ -153,6 +173,16 @@ export default function ExploreNew() {
       })
       .catch(() => {})
   }, [geojsonData, lang])
+
+  // ── onMoveEnd threshold (Fix 2) ───────────────────────────────────────────
+  const handleMoveEnd = useCallback((coords) => {
+    // Ignore if no pin has been set yet
+    if (pinLat === null || pinLng === null) return
+    const [mLat, mLng] = coords
+    // Only treat as a drag if centre moved more than 0.00005 from the pin
+    if (Math.abs(mLat - pinLat) <= 0.00005 && Math.abs(mLng - pinLng) <= 0.00005) return
+    handleMapDrag(coords)
+  }, [pinLat, pinLng, handleMapDrag])
 
   // ── GeoJSON fetch on mount ─────────────────────────────────────────────────
   useEffect(() => {
@@ -326,12 +356,15 @@ export default function ExploreNew() {
               <MapPanel
                 center={mapCenter}
                 accuracy={null}
-                onMoveEnd={() => {}}
+                onMoveEnd={handleMoveEnd}
                 onUserDrag={handleMapDrag}
                 onLocate={handleMapLocate}
                 dragHint={t('dragMapHint')}
               />
             </div>
+            {gettingLoc && (
+              <p className="text-xs text-sadak-muted mt-1.5">{t('findingLocation')}</p>
+            )}
             {locationError && (
               <p className="text-xs mt-1.5" style={{color: 'var(--color-status-open)'}}>
                 {t('locationDeniedPost')}
@@ -344,24 +377,25 @@ export default function ExploreNew() {
             <label className="block text-sm font-semibold text-sadak-ink mb-1.5">
               {t('municipalityRequired')}
             </label>
-            {mapHintVisible && (
-              <p className="text-xs text-sadak-muted mb-1.5">{t('mapFillHint')}</p>
-            )}
-            <select
-              value={municipality || ''}
-              onChange={e => {
-                setMunicipality(e.target.value || null)
-                setWard(null)
-              }}
-              className="w-full border border-sadak-border rounded-xl px-3 py-2.5 text-sm bg-sadak-bg text-sadak-ink focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 focus:border-sadak-brand transition-all appearance-none"
-            >
-              <option value="">{t('municipalityPlaceholder')}</option>
-              {MUNICIPALITIES.map(m => (
-                <option key={m.en} value={m.en}>
-                  {lang === 'ne' ? m.ne : m.en}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                value={municipality || ''}
+                onChange={e => {
+                  setMunicipality(e.target.value || null)
+                  setWard(null)
+                  userChoseMunicipalityOrWard.current = true
+                }}
+                className="w-full border border-sadak-border rounded-xl px-3 py-2.5 text-sm bg-sadak-bg text-sadak-ink focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 focus:border-sadak-brand transition-all appearance-none"
+              >
+                <option value="">{t('municipalityPlaceholder')}</option>
+                {MUNICIPALITIES.map(m => (
+                  <option key={m.en} value={m.en}>
+                    {lang === 'ne' ? m.ne : m.en}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-sadak-muted pointer-events-none" />
+            </div>
           </div>
 
           {/* Ward select */}
@@ -369,20 +403,32 @@ export default function ExploreNew() {
             <label className="block text-sm font-semibold text-sadak-ink mb-1.5">
               {t('wardRequired')}
             </label>
-            <select
-              value={ward !== null ? String(ward) : ''}
-              onChange={e => setWard(e.target.value ? Number(e.target.value) : null)}
-              disabled={!municipality}
-              className="w-full border border-sadak-border rounded-xl px-3 py-2.5 text-sm bg-sadak-bg text-sadak-ink focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 focus:border-sadak-brand transition-all appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <option value="">{t('wardPlaceholder')}</option>
-              {municipality && MUNICIPALITIES.find(m => m.en === municipality)
-                ? Array.from({ length: MUNICIPALITIES.find(m => m.en === municipality).wards }, (_, i) => i + 1).map(n => (
-                    <option key={n} value={String(n)}>{n}</option>
-                  ))
-                : null
-              }
-            </select>
+            <div className="relative">
+              <select
+                value={ward !== null ? String(ward) : ''}
+                onChange={e => {
+                  setWard(e.target.value ? Number(e.target.value) : null)
+                  userChoseMunicipalityOrWard.current = true
+                }}
+                disabled={!municipality}
+                className="w-full border border-sadak-border rounded-xl px-3 py-2.5 text-sm bg-sadak-bg text-sadak-ink focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 focus:border-sadak-brand transition-all appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <option value="">{t('wardPlaceholder')}</option>
+                {municipality && MUNICIPALITIES.find(m => m.en === municipality)
+                  ? Array.from({ length: MUNICIPALITIES.find(m => m.en === municipality).wards }, (_, i) => i + 1).map(n => (
+                      <option key={n} value={String(n)}>{n}</option>
+                    ))
+                  : null
+                }
+              </select>
+              <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-sadak-muted pointer-events-none" />
+            </div>
+            {!userChoseMunicipalityOrWard.current && mapHint === 'found' && (
+              <p className="text-xs text-sadak-muted mt-1.5">{t('mapFillHint')}</p>
+            )}
+            {!userChoseMunicipalityOrWard.current && mapHint === 'notfound' && (
+              <p className="text-xs text-sadak-muted mt-1.5">{t('wardNotFound')}</p>
+            )}
           </div>
 
           {/* Area */}
