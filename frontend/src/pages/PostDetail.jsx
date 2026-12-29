@@ -817,7 +817,7 @@ export default function PostDetail() {
                   rows={1}
                   placeholder={replyingTo ? t('writeReply') : t('writeSuggestion')}
                   className={[
-                    'w-full border px-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 bg-sadak-bg text-sadak-ink placeholder:text-sadak-muted transition-all',
+                    'w-full border px-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 bg-sadak-bg text-sadak-ink placeholder:text-sadak-muted transition-colors',
                     replyingTo ? 'border-sadak-brand' : 'border-sadak-border focus:border-sadak-brand',
                   ].join(' ')}
                   style={{ minHeight: '48px', maxHeight: '120px', overflowY: 'auto', borderRadius: '14px', paddingTop: '14px', paddingBottom: '14px' }}
