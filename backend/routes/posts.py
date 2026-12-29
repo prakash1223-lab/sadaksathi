@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session, joinedload
 from core.database import get_db
 from core.limiter import ip_limiter, user_limiter
 from core.photo import process_photo
+from core.wards import MUNICIPALITY_WARDS, is_valid_ward
 from core.privacy import (
     author_label,
     avatar_url_for,
@@ -84,6 +85,8 @@ class PostOut(BaseModel):
     is_solved: bool = False
     suggestion_count: int = 0
     top_suggestion: Optional[TopSuggestionOut] = None
+    municipality: Optional[str] = None
+    ward: Optional[int] = None
 
 
 class PostDetailOut(PostOut):
@@ -269,6 +272,8 @@ def _serialize_post(db: Session, post, viewer, suggestion_counts=None) -> PostOu
         is_solved=bool(post.is_solved) if post.is_solved is not None else False,
         suggestion_count=counts.get(post.id, 0),
         top_suggestion=_top_suggestion(db, post, viewer),
+        municipality=post.municipality,
+        ward=post.ward,
     )
 
 
@@ -339,6 +344,8 @@ async def create_post(
     area_name: str = Form(...),
     latitude: Optional[float] = Form(None),
     longitude: Optional[float] = Form(None),
+    municipality: Optional[str] = Form(None),
+    ward: Optional[int] = Form(None),
     photos: Optional[List[UploadFile]] = File(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -374,6 +381,15 @@ async def create_post(
     if latitude is not None and longitude is not None:
         if not (-90 <= latitude <= 90) or not (-180 <= longitude <= 180):
             raise HTTPException(status_code=400, detail="Invalid location.")
+
+    # ── Municipality / ward validation ────────────────────────────────────────
+    # Both must be given together, or neither.
+    if (municipality is None) != (ward is None):
+        raise HTTPException(status_code=400, detail="Invalid ward.")
+    if municipality is not None and ward is not None:
+        if not is_valid_ward(municipality, ward):
+            raise HTTPException(status_code=400, detail="Invalid ward.")
+        municipality = municipality.strip()
 
     # ── Photos: exactly the report-photo validation/upload code path ──────────
     ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -438,6 +454,8 @@ async def create_post(
         photo_urls=json.dumps(uploaded_urls) if uploaded_urls else None,
         is_hidden=False,
         is_solved=False,
+        municipality=municipality,
+        ward=ward,
     )
     db.add(post)
     db.commit()
@@ -459,11 +477,23 @@ def list_posts(
     solved: Optional[bool] = Query(None),
     lat: Optional[float] = Query(None),
     lng: Optional[float] = Query(None),
+    municipality: Optional[str] = Query(None),
+    ward: Optional[int] = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(10, ge=1, le=50),
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_user),
 ):
+    # ── Municipality / ward validation ────────────────────────────────────────
+    if ward is not None and municipality is None:
+        raise HTTPException(status_code=400, detail="Invalid ward.")
+    if municipality is not None:
+        municipality = municipality.strip()
+        if municipality not in MUNICIPALITY_WARDS:
+            raise HTTPException(status_code=400, detail="Invalid ward.")
+        if ward is not None and not (1 <= ward <= MUNICIPALITY_WARDS[municipality]):
+            raise HTTPException(status_code=400, detail="Invalid ward.")
+
     dbq = db.query(Post).options(joinedload(Post.user))
     # Hidden posts are invisible except to their author and admins.
     dbq = filter_posts_visible(dbq, current_user)
@@ -480,6 +510,10 @@ def list_posts(
         )
     if solved is not None:
         dbq = dbq.filter(Post.is_solved == solved)
+    if municipality is not None:
+        dbq = dbq.filter(Post.municipality == municipality)
+        if ward is not None:
+            dbq = dbq.filter(Post.ward == ward)
 
     sort = (sort or "latest").lower()
     if sort not in ("latest", "popular", "nearby"):

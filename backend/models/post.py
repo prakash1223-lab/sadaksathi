@@ -28,6 +28,8 @@ class Post(Base):
     # Plain integer on purpose: NO foreign key (avoid circular dependency
     # between posts and suggestions tables).
     best_suggestion_id = Column(Integer, nullable=True)
+    municipality      = Column(String(50), nullable=True)
+    ward              = Column(Integer, nullable=True)
     created_at        = Column(DateTime(timezone=True), server_default=func.now())
 
     user         = relationship("User")
