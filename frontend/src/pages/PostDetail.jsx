@@ -171,6 +171,15 @@ export default function PostDetail() {
   const [replyingTo,     setReplyingTo]     = useState(null)
   const textareaRef = useRef(null)
 
+  // Auto-resize textarea: min 48px, max 120px
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = '48px'
+    const scrollH = el.scrollHeight
+    el.style.height = Math.min(Math.max(scrollH, 48), 120) + 'px'
+  }, [replyText])
+
   // Suggestion submitting trackers (by id)
   const [votingIds,      setVotingIds]      = useState({})
   const [bestingIds,     setBestingIds]     = useState({})
@@ -481,7 +490,7 @@ export default function PostDetail() {
       <div
         className="max-w-2xl mx-auto px-4 py-5 space-y-4"
         style={{ paddingBottom: replyingTo
-          ? 'calc(220px + env(safe-area-inset-bottom, 0px))'
+          ? 'calc(300px + env(safe-area-inset-bottom, 0px))'
           : 'calc(170px + env(safe-area-inset-bottom, 0px))' }}
       >
 
@@ -503,8 +512,7 @@ export default function PostDetail() {
               <div className="min-w-0 flex-1">
                 <AuthorLink
                   publicId={post.author?.public_id}
-                  className="leading-tight truncate block text-sadak-ink"
-                  style={{ fontSize: '15px', fontWeight: 700 }}
+                  className="text-[15px] font-bold leading-tight truncate block text-sadak-ink"
                 >
                   {post.author?.name}
                 </AuthorLink>
@@ -515,7 +523,7 @@ export default function PostDetail() {
               {/* Topic chip — top right of author row */}
               {post.topic && TOPIC_KEYS[post.topic] && (
                 <span
-                  className="shrink-0 rounded-full bg-sadak-tint text-sadak-brand px-3 py-0.5"
+                  className="shrink-0 rounded-full bg-sadak-tint text-sadak-brand dark:text-sadak-accent px-3 py-0.5"
                   style={{ fontSize: '12px', fontWeight: 700 }}
                 >
                   {t(TOPIC_KEYS[post.topic])}
@@ -575,7 +583,7 @@ export default function PostDetail() {
 
             {/* Post text */}
             <p
-              className="text-sadak-ink"
+              className="text-sadak-ink break-words min-w-0"
               style={{ fontSize: '16px', lineHeight: '1.6', whiteSpace: 'pre-line' }}
             >
               {post.text}
@@ -601,18 +609,6 @@ export default function PostDetail() {
                     onClick={() => setPhotoOverlay(i)}
                   />
                 ))}
-              </div>
-            )}
-
-            {/* Area chip — below photo */}
-            {post.area_name && (
-              <div>
-                <span
-                  className="inline-block border border-sadak-border rounded-full px-3 py-0.5 text-sadak-muted"
-                  style={{ fontSize: '12px' }}
-                >
-                  {post.area_name}
-                </span>
               </div>
             )}
 
@@ -757,7 +753,6 @@ export default function PostDetail() {
                     onFlagReply={(reply) => { setFlagTarget({ type: 'suggestion', id: reply.id }); setFlagOpen(true) }}
                     navigate={navigate}
                     lang={lang}
-                    insideSharedCard
                   />
                 </div>
               ))}
@@ -825,7 +820,7 @@ export default function PostDetail() {
                     'w-full border px-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 bg-sadak-bg text-sadak-ink placeholder:text-sadak-muted transition-all',
                     replyingTo ? 'border-sadak-brand' : 'border-sadak-border focus:border-sadak-brand',
                   ].join(' ')}
-                  style={{ height: '48px', borderRadius: '14px', paddingTop: '14px', paddingBottom: '14px' }}
+                  style={{ minHeight: '48px', maxHeight: '120px', overflowY: 'auto', borderRadius: '14px', paddingTop: '14px', paddingBottom: '14px' }}
                 />
                 {replyText.length > 400 && (
                   <p className="text-xs text-sadak-muted text-right mt-0.5">{replyText.length} / 500</p>
@@ -856,7 +851,6 @@ function SuggestionRow({
   votingIds, bestingIds,
   replyingTo, onReply, onDeleteReply, onFlagReply,
   navigate, lang,
-  insideSharedCard = false,
 }) {
   const isVoting = !!votingIds[sugg.id]
   const isBesting = !!bestingIds[sugg.id]
@@ -1011,7 +1005,7 @@ function SuggestionContent({
 
       {/* Text */}
       <p
-        className={['text-sadak-ink', sugg.is_hidden ? 'text-sadak-muted' : ''].join(' ')}
+        className={['text-sadak-ink break-words min-w-0', sugg.is_hidden ? 'text-sadak-muted' : ''].join(' ')}
         style={{ fontSize: '14px', whiteSpace: 'pre-line' }}
       >
         {sugg.text}
@@ -1115,7 +1109,7 @@ function SuggestionContent({
               {reply.is_hidden && (
                 <p className="text-xs font-medium ml-9" style={{ color: 'var(--color-status-open)' }}>{t('hidden_comment_label')}</p>
               )}
-              <p className={['text-sm ml-9', reply.is_hidden ? 'text-sadak-muted' : 'text-sadak-ink'].join(' ')} style={{ whiteSpace: 'pre-line' }}>
+              <p className={['text-sm ml-9 break-words min-w-0', reply.is_hidden ? 'text-sadak-muted' : 'text-sadak-ink'].join(' ')} style={{ whiteSpace: 'pre-line' }}>
                 {reply.text}
               </p>
             </div>
