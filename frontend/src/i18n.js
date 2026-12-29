@@ -292,6 +292,15 @@ export const STRINGS = {
   discardConfirm:         { en: 'Discard this post?',                     ne: 'यो पोस्ट हटाउने?' },
   couldNotPost:           { en: 'Could not post. Please try again.',      ne: 'पोस्ट गर्न सकिएन। फेरि प्रयास गर्नुस्।' },
 
+  // ── ExploreNew — map pin, municipality, ward ──────────────────────────────
+  mapPinLabel:         { en: 'Pin location on map',                                       ne: 'नक्सामा स्थान पिन गर्नुस्' },
+  dragMapHint:         { en: 'Drag the map to move the pin',                              ne: 'पिन सार्न नक्सा तान्नुहोस्' },
+  mapFillHint:         { en: 'Filled from the map. Change it if it is wrong.',             ne: 'नक्साबाट भरिएको। गलत भए सच्याउनुहोस्।' },
+  municipalityRequired:{ en: 'Municipality (required)',                                    ne: 'नगरपालिका (आवश्यक)' },
+  municipalityPlaceholder: { en: 'Select municipality',                                   ne: 'नगरपालिका छान्नुहोस्' },
+  wardRequired:        { en: 'Ward (required)',                                            ne: 'वडा (आवश्यक)' },
+  wardPlaceholder:     { en: 'Select ward',                                               ne: 'वडा छान्नुहोस्' },
+
   // ── Explore v3 — PostDetail ──────────────────────────────────────────────────
   postPageTitle:          { en: 'Post',                                   ne: 'पोस्ट' },
   postNotAvailable:       { en: 'This post is not available.',            ne: 'यो पोस्ट उपलब्ध छैन।' },

@@ -9,6 +9,8 @@ import { compressPhoto } from '../utils/compressPhoto'
 import { showGlobalToast } from '../utils/toast'
 import { t as tr } from '../i18n'
 import Avatar from '../components/Avatar'
+import MapPanel from './report-v2/MapPanel'
+import { MUNICIPALITIES, findWard } from '../utils/wards'
 
 const TOPICS = ['water', 'garbage', 'roads', 'electricity', 'noise', 'safety', 'other']
 
@@ -46,6 +48,16 @@ export default function ExploreNew() {
   const [submitting,    setSubmitting]    = useState(false)
   const [gettingLoc,    setGettingLoc]    = useState(false)
 
+  const [geojsonData,    setGeojsonData]    = useState(null)
+  const [pinLat,         setPinLat]         = useState(null)
+  const [pinLng,         setPinLng]         = useState(null)
+  const [municipality,   setMunicipality]   = useState(null)
+  const [ward,           setWard]           = useState(null)
+  const [mapHintVisible, setMapHintVisible] = useState(false)
+  const [mapCenter,      setMapCenter]      = useState([27.7172, 85.3240])
+  const userTypedArea = useRef(false)
+  const geocodeGenRef = useRef(0)
+
   const fileInputRef = useRef(null)
   // Keep a ref in sync with previews so the unmount cleanup can revoke all URLs
   const previewsRef = useRef([])
@@ -65,7 +77,7 @@ export default function ExploreNew() {
   }
 
   // ── Location ───────────────────────────────────────────────────────────────
-  const handleUseLocation = () => {
+  const handleMapLocate = useCallback(() => {
     if (!navigator.geolocation) {
       setLocationError(true)
       return
@@ -74,20 +86,33 @@ export default function ExploreNew() {
     setLocationError(false)
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const { latitude, longitude } = pos.coords
+        const { latitude, longitude, accuracy } = pos.coords
         const roundedLat = parseFloat(latitude.toFixed(5))
         const roundedLng = parseFloat(longitude.toFixed(5))
+        setPinLat(roundedLat)
+        setPinLng(roundedLng)
+        setLat(roundedLat)
+        setLng(roundedLng)
+        setMapCenter([roundedLat, roundedLng])
+        setMapHintVisible(true)
+        if (geojsonData) {
+          const result = findWard(roundedLat, roundedLng, geojsonData)
+          if (result) {
+            setMunicipality(result.municipality)
+            setWard(result.ward)
+          }
+        }
+        const gen = ++geocodeGenRef.current
         try {
           const res = await reverseGeocode({ lat: roundedLat, lng: roundedLng })
-          const { area_name, area_name_ne } = res.data
-          const display = (lang === 'ne' && area_name_ne) ? area_name_ne : area_name
-          setAreaName(display || '')
-          setLat(roundedLat)
-          setLng(roundedLng)
+          if (geocodeGenRef.current !== gen) return
+          if (!userTypedArea.current) {
+            const { area_name, area_name_ne } = res.data
+            const display = (lang === 'ne' && area_name_ne) ? area_name_ne : area_name
+            setAreaName(display || '')
+          }
         } catch {
-          // geocode failed — still store coords but no area name
-          setLat(roundedLat)
-          setLng(roundedLng)
+          // geocode failed — ignore
         }
         setGettingLoc(false)
       },
@@ -97,7 +122,45 @@ export default function ExploreNew() {
       },
       { timeout: 10000 }
     )
-  }
+  }, [geojsonData, lang])
+
+  const handleMapDrag = useCallback((coords) => {
+    const [dLat, dLng] = coords
+    const roundedLat = parseFloat(dLat.toFixed(5))
+    const roundedLng = parseFloat(dLng.toFixed(5))
+    setPinLat(roundedLat)
+    setPinLng(roundedLng)
+    setLat(roundedLat)
+    setLng(roundedLng)
+    setMapCenter([roundedLat, roundedLng])
+    setMapHintVisible(true)
+    if (geojsonData) {
+      const result = findWard(roundedLat, roundedLng, geojsonData)
+      if (result) {
+        setMunicipality(result.municipality)
+        setWard(result.ward)
+      }
+    }
+    const gen = ++geocodeGenRef.current
+    reverseGeocode({ lat: roundedLat, lng: roundedLng })
+      .then(res => {
+        if (geocodeGenRef.current !== gen) return
+        if (!userTypedArea.current) {
+          const { area_name, area_name_ne } = res.data
+          const display = (lang === 'ne' && area_name_ne) ? area_name_ne : area_name
+          setAreaName(display || '')
+        }
+      })
+      .catch(() => {})
+  }, [geojsonData, lang])
+
+  // ── GeoJSON fetch on mount ─────────────────────────────────────────────────
+  useEffect(() => {
+    fetch('/valley-wards.json')
+      .then(r => r.json())
+      .then(data => setGeojsonData(data))
+      .catch(() => {})
+  }, [])
 
   // ── Photos ─────────────────────────────────────────────────────────────────
   const handleFileChange = useCallback(async (e) => {
@@ -141,7 +204,7 @@ export default function ExploreNew() {
   }
 
   // ── Submit ─────────────────────────────────────────────────────────────────
-  const canPost = text.trim().length > 0 && topic && areaName.trim().length > 0
+  const canPost = text.trim().length > 0 && topic && areaName.trim().length > 0 && municipality !== null && ward !== null
 
   const handleSubmit = async () => {
     if (!canPost || submitting) return
@@ -155,6 +218,8 @@ export default function ExploreNew() {
         fd.append('latitude', lat)
         fd.append('longitude', lng)
       }
+      if (municipality) fd.append('municipality', municipality)
+      if (ward !== null) fd.append('ward', String(ward))
       photos.forEach(f => fd.append('photos', f))
 
       const res = await createPost(fd)
@@ -252,6 +317,74 @@ export default function ExploreNew() {
             </div>
           </div>
 
+          {/* Map pin */}
+          <div>
+            <label className="block text-sm font-semibold text-sadak-ink mb-1.5">
+              {t('mapPinLabel')}
+            </label>
+            <div className="relative z-0 isolate rounded-xl overflow-hidden" style={{height: '220px'}}>
+              <MapPanel
+                center={mapCenter}
+                accuracy={null}
+                onMoveEnd={() => {}}
+                onUserDrag={handleMapDrag}
+                onLocate={handleMapLocate}
+                dragHint={t('dragMapHint')}
+              />
+            </div>
+            {locationError && (
+              <p className="text-xs mt-1.5" style={{color: 'var(--color-status-open)'}}>
+                {t('locationDeniedPost')}
+              </p>
+            )}
+          </div>
+
+          {/* Municipality select */}
+          <div>
+            <label className="block text-sm font-semibold text-sadak-ink mb-1.5">
+              {t('municipalityRequired')}
+            </label>
+            {mapHintVisible && (
+              <p className="text-xs text-sadak-muted mb-1.5">{t('mapFillHint')}</p>
+            )}
+            <select
+              value={municipality || ''}
+              onChange={e => {
+                setMunicipality(e.target.value || null)
+                setWard(null)
+              }}
+              className="w-full border border-sadak-border rounded-xl px-3 py-2.5 text-sm bg-sadak-bg text-sadak-ink focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 focus:border-sadak-brand transition-all appearance-none"
+            >
+              <option value="">{t('municipalityPlaceholder')}</option>
+              {MUNICIPALITIES.map(m => (
+                <option key={m.en} value={m.en}>
+                  {lang === 'ne' ? m.ne : m.en}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Ward select */}
+          <div>
+            <label className="block text-sm font-semibold text-sadak-ink mb-1.5">
+              {t('wardRequired')}
+            </label>
+            <select
+              value={ward !== null ? String(ward) : ''}
+              onChange={e => setWard(e.target.value ? Number(e.target.value) : null)}
+              disabled={!municipality}
+              className="w-full border border-sadak-border rounded-xl px-3 py-2.5 text-sm bg-sadak-bg text-sadak-ink focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 focus:border-sadak-brand transition-all appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <option value="">{t('wardPlaceholder')}</option>
+              {municipality && MUNICIPALITIES.find(m => m.en === municipality)
+                ? Array.from({ length: MUNICIPALITIES.find(m => m.en === municipality).wards }, (_, i) => i + 1).map(n => (
+                    <option key={n} value={String(n)}>{n}</option>
+                  ))
+                : null
+              }
+            </select>
+          </div>
+
           {/* Area */}
           <div>
             <label className="block text-sm font-semibold text-sadak-ink mb-1.5">
@@ -264,26 +397,15 @@ export default function ExploreNew() {
               <input
                 type="text"
                 value={areaName}
-                onChange={e => setAreaName(e.target.value)}
+                onChange={e => {
+                  userTypedArea.current = true
+                  setAreaName(e.target.value)
+                }}
                 maxLength={120}
                 placeholder={t('areaPlaceholder')}
                 className="flex-1 px-2.5 py-2.5 text-sm bg-transparent focus:outline-none text-sadak-ink placeholder:text-sadak-muted min-w-0"
               />
-              <button
-                type="button"
-                onClick={handleUseLocation}
-                disabled={gettingLoc}
-                className="shrink-0 px-3 py-2.5 text-sm font-semibold text-sadak-brand hover:opacity-80 transition-opacity disabled:opacity-50 whitespace-nowrap"
-              >
-                {gettingLoc ? <Loader2 size={16} className="animate-spin" /> : t('useMyLocation')}
-              </button>
             </div>
-            {locationError && (
-              <p
-                className="text-xs mt-1.5"
-                style={{ color: 'var(--color-status-open)' }}
-              >{t('locationDeniedPost')}</p>
-            )}
           </div>
 
           {/* Photos */}
