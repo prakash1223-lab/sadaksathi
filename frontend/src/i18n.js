@@ -335,6 +335,20 @@ export const STRINGS = {
   notifSuggested:         { en: '{name} suggested a fix on your post',    ne: '{name} ले तपाईंको पोस्टमा सुझाव दियो' },
   notifAvatarRemoved:     { en: 'Your profile photo was removed by a moderator.', ne: 'तपाईंको प्रोफाइल फोटो मोडरेटरले हटाएको छ।' },
 
+  // ── Ward filter (Explore) ─────────────────────────────────────────────────
+  chooseWard:              { en: 'Choose your ward',                      ne: 'आफ्नो वडा छान्नुहोस्' },
+  findWardByLocation:      { en: 'Find my ward from my location',         ne: 'मेरो स्थानबाट वडा खोज्नुहोस्' },
+  findingWard:             { en: 'Finding your ward…',                    ne: 'वडा खोज्दैछ…' },
+  wardSheet:               { en: 'Ward filter',                           ne: 'वडा फिल्टर' },
+  selectMunicipality:      { en: 'Select municipality',                   ne: 'नगरपालिका छान्नुहोस्' },
+  allWards:                { en: 'All wards',                             ne: 'सबै वडा' },
+  selectWard:              { en: 'Select ward',                           ne: 'वडा छान्नुहोस्' },
+  showProblems:            { en: 'Show problems',                         ne: 'समस्याहरू देखाउनुहोस्' },
+  wardNotInList:           { en: 'Your location is outside our ward list. Choose manually below.', ne: 'तपाईंको स्थान हाम्रो वडा सूचीमा छैन। तल म्यानुअल रूपमा छान्नुहोस्।' },
+  wardLocationFailed:      { en: 'Could not get your location. Please choose manually.', ne: 'तपाईंको स्थान पाउन सकिएन। कृपया म्यानुअल रूपमा छान्नुहोस्।' },
+  noPostsInWard:           { en: 'No posts in this ward yet.',            ne: 'यस वडामा अहिलेसम्म कुनै पोस्ट छैन।' },
+  wardFilterPostsOnly:     { en: 'Ward filter shows posts only. Reports do not have wards yet.', ne: 'वडा फिल्टरले पोस्टहरू मात्र देखाउँछ। रिपोर्टहरूमा अहिलेसम्म वडा छैन।' },
+
   // ── Brand tagline ──────────────────────────────────────────────────────────
   taglineBrand:           { en: 'Our tole, our voice',                   ne: 'हाम्रो टोल, हाम्रो आवाज' },
 

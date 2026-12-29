@@ -1,12 +1,13 @@
-﻿import { useState, useEffect, useCallback } from 'react'
+﻿import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { Search, ChevronDown, X, MapPin, Loader2 } from 'lucide-react'
 import { getExploreReports } from '../api/explore'
 import { getPosts } from '../api/posts'
 import { upvoteReport } from '../api/reports'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
 import { t } from '../i18n'
+import { MUNICIPALITIES, findWard, wardLabel } from '../utils/wards'
 import ExploreCard from '../components/explore/ExploreCard'
 import ExploreComposer from '../components/explore/ExploreComposer'
 import PostCard from '../components/explore/PostCard'
@@ -43,6 +44,192 @@ const TOPICS = [
   { key: 'other',       label: 'topicOther' },
 ]
 
+// ── WardSheet ──────────────────────────────────────────────────────────────
+function WardSheet({ open, onClose, onApply, initialMuni, initialWard, lang }) {
+  const [muni, setMuni]           = useState(initialMuni || '')
+  const [ward, setWard]           = useState(initialWard || '')
+  const [geoStatus, setGeoStatus] = useState(null) // null | 'loading' | 'notfound' | 'failed'
+  const overlayRef = useRef(null)
+
+  // Sync when sheet reopens with an existing filter
+  useEffect(() => {
+    if (open) {
+      setMuni(initialMuni || '')
+      setWard(initialWard || '')
+      setGeoStatus(null)
+    }
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Close on Escape
+  useEffect(() => {
+    if (!open) return
+    const handler = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [open, onClose])
+
+  const handleFindByLocation = async () => {
+    setGeoStatus('loading')
+    let coords
+    try {
+      coords = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+          reject,
+          { timeout: 10000 }
+        )
+      })
+    } catch {
+      setGeoStatus('failed')
+      return
+    }
+    // Lazy-load wards data only now
+    let geojson
+    try {
+      const res = await fetch('/valley-wards.json')
+      geojson = await res.json()
+    } catch {
+      setGeoStatus('failed')
+      return
+    }
+    const result = findWard(coords.lat, coords.lng, geojson)
+    if (!result) {
+      setGeoStatus('notfound')
+      return
+    }
+    setGeoStatus(null)
+    setMuni(result.municipality)
+    setWard(String(result.ward))
+  }
+
+  const muniEntry  = MUNICIPALITIES.find(m => m.en === muni)
+  const wardCount  = muniEntry ? muniEntry.wards : 0
+
+  const handleApply = () => {
+    onApply({ muni, ward })
+    onClose()
+  }
+
+  if (!open) return null
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div
+        ref={overlayRef}
+        className="fixed inset-0 z-40 bg-black/40"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      {/* Sheet / dialog */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('wardSheet', lang)}
+        className={[
+          'fixed z-50 bg-sadak-card border border-sadak-border shadow-xl',
+          // Mobile: bottom sheet
+          'bottom-0 left-0 right-0 rounded-t-2xl',
+          // Desktop: centred dialog
+          'md:bottom-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:right-auto md:w-[400px] md:rounded-2xl',
+        ].join(' ')}
+      >
+        {/* Handle (mobile) */}
+        <div className="flex justify-center pt-3 pb-1 md:hidden">
+          <div className="w-10 h-1 rounded-full bg-sadak-border" />
+        </div>
+
+        <div className="px-5 pb-6 pt-2 md:pt-5 space-y-4">
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-sadak-text">{t('wardSheet', lang)}</h2>
+            <button
+              onClick={onClose}
+              aria-label={t('close', lang)}
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-sadak-muted hover:bg-sadak-tint transition-colors"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          {/* Find by location */}
+          <button
+            onClick={handleFindByLocation}
+            disabled={geoStatus === 'loading'}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-sadak-border text-sadak-text text-sm font-medium hover:bg-sadak-tint transition-colors disabled:opacity-60"
+          >
+            {geoStatus === 'loading'
+              ? <Loader2 size={16} className="animate-spin text-sadak-brand" />
+              : <MapPin size={16} className="text-sadak-brand" />
+            }
+            {geoStatus === 'loading'
+              ? t('findingWard', lang)
+              : t('findWardByLocation', lang)
+            }
+          </button>
+
+          {/* Geo error messages */}
+          {geoStatus === 'failed' && (
+            <p className="text-sm text-sadak-muted bg-sadak-tint rounded-xl px-3 py-2">
+              {t('wardLocationFailed', lang)}
+            </p>
+          )}
+          {geoStatus === 'notfound' && (
+            <p className="text-sm text-sadak-muted bg-sadak-tint rounded-xl px-3 py-2">
+              {t('wardNotInList', lang)}
+            </p>
+          )}
+
+          {/* Municipality select */}
+          <div className="relative">
+            <select
+              value={muni}
+              onChange={e => { setMuni(e.target.value); setWard('') }}
+              className="w-full appearance-none pl-3 pr-9 py-3 rounded-xl border border-sadak-border bg-sadak-card text-sadak-text text-sm focus:outline-none focus:ring-2 focus:ring-sadak-brand"
+            >
+              <option value="">{t('selectMunicipality', lang)}</option>
+              {MUNICIPALITIES.map(m => (
+                <option key={m.en} value={m.en}>
+                  {lang === 'ne' ? m.ne : m.en}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sadak-muted" />
+          </div>
+
+          {/* Ward select */}
+          <div className="relative">
+            <select
+              value={ward}
+              onChange={e => setWard(e.target.value)}
+              disabled={!muni}
+              className="w-full appearance-none pl-3 pr-9 py-3 rounded-xl border border-sadak-border bg-sadak-card text-sadak-text text-sm focus:outline-none focus:ring-2 focus:ring-sadak-brand disabled:opacity-50"
+            >
+              <option value="">{t('allWards', lang)}</option>
+              {muni && Array.from({ length: wardCount }, (_, i) => i + 1).map(w => (
+                <option key={w} value={String(w)}>
+                  {lang === 'ne' ? `वडा ${w}` : `Ward ${w}`}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sadak-muted" />
+          </div>
+
+          {/* Apply button */}
+          <button
+            onClick={handleApply}
+            disabled={!muni}
+            className="w-full py-3 rounded-xl bg-sadak-brand text-white text-sm font-semibold transition-opacity disabled:opacity-40 hover:opacity-90"
+          >
+            {t('showProblems', lang)}
+          </button>
+        </div>
+      </div>
+    </>
+  )
+}
+
 export default function Explore() {
   const { lang } = useSettings()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -55,6 +242,14 @@ export default function Explore() {
   const q        = searchParams.get('q')        || ''
   const type     = searchParams.get('type')     || 'all'
 
+  // Ward filter — read from URL; validate against known municipalities
+  const rawMuni = searchParams.get('muni') || ''
+  const rawWard = searchParams.get('ward') || ''
+  const validMuni = MUNICIPALITIES.some(m => m.en === rawMuni) ? rawMuni : ''
+  const validWard = (validMuni && rawWard && /^[0-9]+$/.test(rawWard)) ? rawWard : ''
+  const activeMuni = validMuni
+  const activeWard = validWard
+
   const [items, setItems]             = useState([])
   const [loading, setLoading]         = useState(true)
   const [error, setError]             = useState(null)
@@ -64,6 +259,7 @@ export default function Explore() {
   const [geoDenied, setGeoDenied]     = useState(false)
   const [geoLoading, setGeoLoading]   = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [wardSheetOpen, setWardSheetOpen] = useState(false)
 
   // Reset and re-fetch when tab/filters change
   useEffect(() => {
@@ -84,7 +280,7 @@ export default function Explore() {
         () => { setGeoDenied(true); setGeoLoading(false) }
       )
     }
-  }, [tab, category, topic, q, type]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tab, category, topic, q, type, activeMuni, activeWard]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchItems = useCallback(async (currentSkip, append) => {
     if (tab === 'nearby' && !geoPos) return
@@ -92,6 +288,9 @@ export default function Explore() {
     if (append) setLoadingMore(true)
     else setLoading(true)
     setError(null)
+
+    // When a ward filter is active, reports are never fetched
+    const wardFilterActive = !!activeMuni
 
     try {
       const baseReportParams = {
@@ -111,16 +310,24 @@ export default function Explore() {
         basePostParams.lat = geoPos.lat
         basePostParams.lng = geoPos.lng
       }
+      if (activeMuni) basePostParams.municipality = activeMuni
+      if (activeWard) basePostParams.ward = activeWard
 
       let newItems = []
       let newHasMore = false
 
       if (type === 'reports') {
-        if (category) baseReportParams.category = category
-        const res = await getExploreReports(baseReportParams)
-        const data = res.data
-        newHasMore = data.length === 10
-        newItems = data.map(r => ({ kind: 'report', data: r }))
+        if (wardFilterActive) {
+          // Reports have no ward — show nothing
+          newItems = []
+          newHasMore = false
+        } else {
+          if (category) baseReportParams.category = category
+          const res = await getExploreReports(baseReportParams)
+          const data = res.data
+          newHasMore = data.length === 10
+          newItems = data.map(r => ({ kind: 'report', data: r }))
+        }
       } else if (type === 'posts') {
         if (topic) basePostParams.topic = topic
         const res = await getPosts(basePostParams)
@@ -140,24 +347,31 @@ export default function Explore() {
         newHasMore = data.length === 10
         newItems = data.map(p => ({ kind: 'post', data: p }))
       } else {
-        // type === 'all' — fetch both
-        const [reportRes, postRes] = await Promise.all([
-          getExploreReports(baseReportParams),
-          getPosts(basePostParams),
-        ])
-        const reports = reportRes.data
-        const posts   = postRes.data
-        newHasMore = reports.length === 10 || posts.length === 10
-        const merged = [
-          ...reports.map(r => ({ kind: 'report', data: r })),
-          ...posts.map(p => ({ kind: 'post', data: p })),
-        ]
-        merged.sort((a, b) => {
-          const ta = new Date(a.data.created_at).getTime()
-          const tb = new Date(b.data.created_at).getTime()
-          return tb - ta
-        })
-        newItems = merged
+        // type === 'all' — when ward filter active, only fetch posts
+        if (wardFilterActive) {
+          const postRes = await getPosts(basePostParams)
+          const posts = postRes.data
+          newHasMore = posts.length === 10
+          newItems = posts.map(p => ({ kind: 'post', data: p }))
+        } else {
+          const [reportRes, postRes] = await Promise.all([
+            getExploreReports(baseReportParams),
+            getPosts(basePostParams),
+          ])
+          const reports = reportRes.data
+          const posts   = postRes.data
+          newHasMore = reports.length === 10 || posts.length === 10
+          const merged = [
+            ...reports.map(r => ({ kind: 'report', data: r })),
+            ...posts.map(p => ({ kind: 'post', data: p })),
+          ]
+          merged.sort((a, b) => {
+            const ta = new Date(a.data.created_at).getTime()
+            const tb = new Date(b.data.created_at).getTime()
+            return tb - ta
+          })
+          newItems = merged
+        }
       }
 
       setHasMore(newHasMore)
@@ -169,7 +383,7 @@ export default function Explore() {
       setLoading(false)
       setLoadingMore(false)
     }
-  }, [tab, category, topic, q, type, geoPos, geoDenied])
+  }, [tab, category, topic, q, type, geoPos, geoDenied, activeMuni, activeWard])
 
   useEffect(() => { fetchItems(skip, false) }, [fetchItems]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -196,6 +410,30 @@ export default function Explore() {
     if (val) p.set(key, val)
     else p.delete(key)
     if (key !== 'tab') p.delete('skip')
+    setSearchParams(p, { replace: true })
+  }
+
+  const applyWardFilter = ({ muni, ward }) => {
+    const p = new URLSearchParams(searchParams)
+    if (muni) {
+      p.set('muni', muni)
+    } else {
+      p.delete('muni')
+    }
+    if (ward) {
+      p.set('ward', ward)
+    } else {
+      p.delete('ward')
+    }
+    p.delete('skip')
+    setSearchParams(p, { replace: true })
+  }
+
+  const clearWardFilter = () => {
+    const p = new URLSearchParams(searchParams)
+    p.delete('muni')
+    p.delete('ward')
+    p.delete('skip')
     setSearchParams(p, { replace: true })
   }
 
@@ -228,6 +466,36 @@ export default function Explore() {
               />
             </div>
 
+            {/* Ward filter button */}
+            <div className="flex items-center gap-2 mb-4">
+              <button
+                onClick={() => setWardSheetOpen(true)}
+                className={[
+                  'flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium border transition-colors min-h-[40px]',
+                  activeMuni
+                    ? 'bg-sadak-brand text-white border-transparent'
+                    : 'bg-sadak-card border-sadak-border text-sadak-muted hover:border-sadak-brand hover:text-sadak-brand',
+                ].join(' ')}
+              >
+                <MapPin size={15} className={activeMuni ? 'text-white' : 'text-sadak-muted'} />
+                <span className="truncate max-w-[200px]">
+                  {activeMuni
+                    ? wardLabel(activeMuni, activeWard ? Number(activeWard) : null, lang)
+                    : t('chooseWard', lang)
+                  }
+                </span>
+              </button>
+              {activeMuni && (
+                <button
+                  onClick={clearWardFilter}
+                  aria-label={t('close', lang)}
+                  className="flex items-center justify-center min-w-[36px] min-h-[36px] rounded-xl border border-sadak-border text-sadak-muted hover:bg-sadak-tint transition-colors"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+
             {/* Composer */}
             <ExploreComposer />
 
@@ -258,6 +526,13 @@ export default function Explore() {
                 </button>
               ))}
             </div>
+
+            {/* Ward-filter note: shown when a ward is active and type is 'reports' */}
+            {activeMuni && type === 'reports' && (
+              <div className="text-sm text-sadak-muted bg-sadak-tint rounded-xl px-3 py-2.5 mb-3">
+                {t('wardFilterPostsOnly', lang)}
+              </div>
+            )}
 
             {/* Second chip row: topic or category */}
             {showTopicChips && (
@@ -316,9 +591,14 @@ export default function Explore() {
             )}
             {!loading && !error && items.length === 0 && !(tab === 'nearby' && (geoDenied || geoLoading)) && (
               <div className="text-center py-12 text-sadak-muted text-sm">
-                {type === 'reports'
-                  ? t('noReportsExplore', lang)
-                  : t('exploreEmptyPosts', lang)}
+                {activeMuni
+                  ? (type === 'reports'
+                      ? t('wardFilterPostsOnly', lang)
+                      : t('noPostsInWard', lang))
+                  : (type === 'reports'
+                      ? t('noReportsExplore', lang)
+                      : t('exploreEmptyPosts', lang))
+                }
               </div>
             )}
 
@@ -352,6 +632,16 @@ export default function Explore() {
           </div>
         </div>
       </div>
+
+      {/* Ward filter sheet */}
+      <WardSheet
+        open={wardSheetOpen}
+        onClose={() => setWardSheetOpen(false)}
+        onApply={applyWardFilter}
+        initialMuni={activeMuni}
+        initialWard={activeWard}
+        lang={lang}
+      />
     </div>
   )
 }

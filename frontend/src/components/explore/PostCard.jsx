@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../../context/AuthContext'
 import { useSettings } from '../../context/SettingsContext'
 import { t } from '../../i18n'
+import { wardLabel } from '../../utils/wards'
 import { getPhotoUrl } from '../../utils/photo'
 import { timeAgo } from '../../utils/time'
 import FlagSheet from '../FlagSheet'
@@ -83,6 +84,9 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
             <span className="text-xs text-sadak-muted">
               {timeAgo(post.created_at, lang)}
               {post.area_name ? ` · ${post.area_name}` : ''}
+              {post.municipality
+                ? ` · ${wardLabel(post.municipality, post.ward ?? null, lang)}`
+                : ''}
             </span>
           </div>
 

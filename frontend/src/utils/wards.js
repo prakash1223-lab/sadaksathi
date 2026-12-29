@@ -81,3 +81,28 @@ export function findWard(lat, lng, geojson) {
   }
   return null
 }
+
+/**
+ * Build a human-readable ward label.
+ *
+ * Examples:
+ *   wardLabel('Kathmandu', 7, 'en')  → 'Kathmandu, Ward 7'
+ *   wardLabel('Kathmandu', 7, 'ne')  → 'काठमाडौँ, वडा 7'
+ *   wardLabel('Kathmandu', null, 'en') → 'Kathmandu'
+ *   wardLabel('Kathmandu', 0, 'ne')  → 'काठमाडौँ'
+ *
+ * @param {string} municipality  - English municipality name (key in MUNICIPALITIES)
+ * @param {number|null|undefined} ward
+ * @param {'en'|'ne'} [lang]
+ * @returns {string}
+ */
+export function wardLabel(municipality, ward, lang = 'en') {
+  if (!municipality) return ''
+  const entry = MUNICIPALITIES.find(m => m.en === municipality)
+  const muniName = entry
+    ? (lang === 'ne' ? entry.ne : entry.en)
+    : municipality
+  if (!ward) return muniName
+  if (lang === 'ne') return `${muniName}, वडा ${ward}`
+  return `${muniName}, Ward ${ward}`
+}

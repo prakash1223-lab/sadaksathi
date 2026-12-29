@@ -16,6 +16,7 @@ import {
 import { getPhotoUrl } from '../utils/photo'
 import { timeAgo } from '../utils/time'
 import { showGlobalToast } from '../utils/toast'
+import { wardLabel } from '../utils/wards'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
 import { t as tr } from '../i18n'
@@ -518,6 +519,9 @@ export default function PostDetail() {
                 </AuthorLink>
                 <p className="text-sadak-muted mt-0.5" style={{ fontSize: '12px' }}>
                   {timeAgo(post.created_at, lang)} · {post.area_name}
+                  {post.municipality
+                    ? ` · ${wardLabel(post.municipality, post.ward ?? null, lang)}`
+                    : ''}
                 </p>
               </div>
               {/* Topic chip — top right of author row */}
