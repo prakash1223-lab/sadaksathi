@@ -11,7 +11,7 @@ import { useState, useRef } from 'react'
  * Layout rules:
  *   1 photo  — full width, aspect ratio clamped 0.8–1.91, object-cover.
  *              Uses 4:3 placeholder ratio while loading.
- *              md and up: max-height 600px.
+ *              md and up: max-height 600px (overflow-hidden clips the wrapper).
  *   2 photos — two equal columns, both 4:5, 2px gap.
  *   3 photos — first full width at 1.91:1, the other two as squares below, 2px gap.
  *
@@ -20,7 +20,7 @@ import { useState, useRef } from 'react'
  *
  * No rounded corners (the caller's card clips if it wants rounding).
  */
-export default function PostPhotos({ urls = [], alt = 'Photo', onPhotoClick }) {
+export default function PostPhotos({ urls = [], alt = 'Photo', onPhotoClick, onAllFailed }) {
   // Track which indices have hard-errored so we can hide them.
   const [errored, setErrored] = useState(() => new Set())
   // Track which indices have loaded so we know the natural ratio.
@@ -40,7 +40,10 @@ export default function PostPhotos({ urls = [], alt = 'Photo', onPhotoClick }) {
     .map((url, origIdx) => ({ url, origIdx }))
     .filter(({ origIdx }) => !errored.has(origIdx))
 
-  if (visible.length === 0) return null
+  if (visible.length === 0) {
+    onAllFailed?.()
+    return null
+  }
 
   const clickHandler = onPhotoClick
     ? (origIdx) => (e) => { e.stopPropagation(); onPhotoClick(origIdx) }
@@ -57,15 +60,14 @@ export default function PostPhotos({ urls = [], alt = 'Photo', onPhotoClick }) {
       ? Math.min(1.91, Math.max(0.8, ratio))
       : 4 / 3
 
-    // Pad-trick keeps the image at the right aspect ratio at any width, with
-    // a 600px cap on md+. We achieve the md cap via inline style + a wrapper
-    // that is at most 600px tall; the img is position:absolute inside.
-    const paddingPct = (1 / effectiveRatio) * 100
+    // CSS aspect-ratio drives the wrapper height naturally; the browser respects
+    // md:max-h-[600px] and clips the overflow, which works correctly with
+    // aspect-ratio (unlike the old padding-bottom percentage trick).
 
     return (
       <div
         className="w-full md:max-h-[600px] overflow-hidden"
-        style={{ position: 'relative', paddingBottom: `${paddingPct}%` }}
+        style={{ position: 'relative', aspectRatio: effectiveRatio }}
       >
         <img
           src={url}

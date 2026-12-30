@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { ThumbsUp, MessageCircle, Share2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -68,6 +69,8 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
 
   const isOwn = user && user.id === report.reporter_id
   const upvoteDisabled = isOwn || report.has_upvoted
+
+  const [photoFailed, setPhotoFailed] = useState(false)
 
   const handleCardClick = (e) => {
     // Don't navigate if user clicked a button/link inside the card
@@ -152,11 +155,12 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
       </div>{/* end padded header */}
 
       {/* Photo — edge to edge, with area label overlay */}
-      {report.photo_url && (
+      {report.photo_url && !photoFailed && (
         <div className="relative mb-0">
           <PostPhotos
             urls={[report.photo_url]}
             alt={report.area_name || 'Report photo'}
+            onAllFailed={() => setPhotoFailed(true)}
           />
           {areaDisplay && (
             <span className="absolute bottom-2 left-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full pointer-events-none">
