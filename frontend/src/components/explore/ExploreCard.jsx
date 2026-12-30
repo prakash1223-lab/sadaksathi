@@ -135,11 +135,12 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
             >
               {report.reporter?.name || t('aCitizen', lang)}
             </AuthorLink>
-            <span className="text-xs text-sadak-muted">{timeAgo(report.created_at, lang)}</span>
           </div>
-          {areaDisplay && (
-            <p className="text-xs text-sadak-muted truncate">{areaDisplay}</p>
-          )}
+          <p className="text-xs text-sadak-muted truncate">
+            {timeAgo(report.created_at, lang)}
+            {categoryLabel ? ` · ${categoryLabel}` : ''}
+            {areaDisplay ? ` · ${areaDisplay}` : ''}
+          </p>
         </div>
 
         {/* Status pill */}
@@ -154,33 +155,19 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
       )}
       </div>{/* end padded header */}
 
-      {/* Photo — edge to edge, with area label overlay */}
+      {/* Photo — edge to edge */}
       {report.photo_url && !photoFailed && (
-        <div className="relative mb-0">
+        <div className="mb-0">
           <PostPhotos
             urls={[report.photo_url]}
             alt={report.area_name || 'Report photo'}
             onAllFailed={() => setPhotoFailed(true)}
           />
-          {areaDisplay && (
-            <span className="absolute bottom-2 left-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full pointer-events-none">
-              {areaDisplay}
-            </span>
-          )}
         </div>
       )}
 
       {/* Padded footer */}
       <div className="px-4 pt-3 pb-4">
-      {/* Category chip */}
-      {categoryLabel && (
-        <div className="mb-3">
-          <span className="inline-block px-2.5 py-1 rounded-full text-xs font-medium bg-sadak-tint text-sadak-brand border border-sadak-border">
-            {categoryLabel}
-          </span>
-        </div>
-      )}
-
       {/* Footer row */}
       <div className="flex items-center gap-4 pt-1 border-t border-sadak-tint">
         {/* Upvote */}
@@ -212,8 +199,8 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
         {/* Share */}
         <button
           onClick={handleShare}
-          className="flex items-center gap-1.5 text-xs text-sadak-muted hover:text-sadak-brand transition-colors font-medium ml-auto"
-          aria-label="Share"
+          className="flex items-center gap-1.5 text-xs font-semibold ml-auto px-4 py-2 rounded-xl border border-sadak-brand text-sadak-brand hover:bg-sadak-brand hover:text-white transition-colors min-h-[44px]"
+          aria-label={t('share', lang)}
         >
           <Share2 size={15} />
           <span>{t('share', lang)}</span>

@@ -4,8 +4,6 @@ import {
   MoreVertical,
   Flag,
   Check,
-  CheckCircle,
-  ThumbsUp,
   MessageSquare,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -73,7 +71,7 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
         {/* Header */}
         <div className="flex items-start gap-3 mb-3">
           <AuthorLink publicId={post.author?.public_id} stopCardClick>
-            <Avatar url={post.author?.avatar_url} initials={post.author?.avatar_initials || '?'} size={40} tabIndex={-1} aria-hidden />
+            <Avatar url={post.author?.avatar_url} initials={post.author?.avatar_initials || '?'} size={36} tabIndex={-1} aria-hidden />
           </AuthorLink>
 
           <div className="flex-1 min-w-0">
@@ -84,61 +82,65 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
             >
               {post.author?.name || t('aCitizen', lang)}
             </AuthorLink>
-            <span className="text-xs text-sadak-muted">
+            <p className="text-xs text-sadak-muted truncate">
               {timeAgo(post.created_at, lang)}
               {post.area_name ? ` · ${post.area_name}` : ''}
               {post.municipality
                 ? ` · ${wardLabel(post.municipality, post.ward ?? null, lang)}`
                 : ''}
-            </span>
+            </p>
           </div>
 
-          {showMenu && (
-            <div className="relative shrink-0">
-              <button
-                onClick={handleMenuToggle}
-                className="p-2 rounded-full hover:bg-sadak-tint transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
-                aria-label="More options"
+          {/* Badges: topic + solved, then menu */}
+          <div className="flex items-start gap-1 shrink-0 flex-wrap justify-end">
+            {topicLabel && (
+              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-sadak-tint text-sadak-muted border border-sadak-border">
+                {topicLabel}
+              </span>
+            )}
+            {post.is_solved && (
+              <span
+                className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full"
+                style={{
+                  background: 'var(--color-status-fixed-bg, #F0FDF4)',
+                  color: 'var(--color-status-fixed, #15803D)',
+                }}
               >
-                <MoreVertical size={18} className="text-sadak-muted" />
-              </button>
-              {menuOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-10"
-                    onClick={(e) => { e.stopPropagation(); setMenuOpen(false) }}
-                    aria-hidden="true"
-                  />
-                  <div className="absolute right-0 top-10 z-20 bg-sadak-card border border-sadak-border rounded-xl shadow-md py-1 min-w-[180px]">
-                    <button
-                      onClick={handleFlagOpen}
-                      className="flex items-center gap-2 w-full px-4 py-3 text-sm text-sadak-text hover:bg-sadak-tint transition-colors min-h-[44px]"
-                    >
-                      <Flag size={15} className="text-sadak-muted" />
-                      {t('flag_menu_item', lang)}
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Solved chip */}
-        {post.is_solved && (
-          <div className="mb-2">
-            <span
-              className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full"
-              style={{
-                background: 'var(--color-status-fixed-bg, #F0FDF4)',
-                color: 'var(--color-status-fixed, #15803D)',
-              }}
-            >
-              <Check size={12} />
-              {t('postSolved', lang)}
-            </span>
+                <Check size={12} />
+                {t('postSolved', lang)}
+              </span>
+            )}
+            {showMenu && (
+              <div className="relative">
+                <button
+                  onClick={handleMenuToggle}
+                  className="rounded-full hover:bg-sadak-tint transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+                  aria-label="More options"
+                >
+                  <MoreVertical size={18} className="text-sadak-muted" />
+                </button>
+                {menuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-10"
+                      onClick={(e) => { e.stopPropagation(); setMenuOpen(false) }}
+                      aria-hidden="true"
+                    />
+                    <div className="absolute right-0 top-10 z-20 bg-sadak-card border border-sadak-border rounded-xl shadow-md py-1 min-w-[180px]">
+                      <button
+                        onClick={handleFlagOpen}
+                        className="flex items-center gap-2 w-full px-4 py-3 text-sm text-sadak-text hover:bg-sadak-tint transition-colors min-h-[44px]"
+                      >
+                        <Flag size={15} className="text-sadak-muted" />
+                        {t('flag_menu_item', lang)}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </div>
-        )}
+        </div>
 
         {/* Hidden notice */}
         {post.is_hidden && (
@@ -173,66 +175,33 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
 
         {/* Padded content below photos */}
         <div className="px-4 pt-3 pb-4">
-        {/* Topic chip */}
-        {topicLabel && (
-          <div className="mb-3">
-            <span className="inline-block px-2.5 py-1 rounded-full text-xs font-medium bg-sadak-tint text-sadak-brand border border-sadak-border">
-              {topicLabel}
-            </span>
-          </div>
-        )}
-
         {/* Top suggestion block */}
         {post.top_suggestion ? (
           <div className="bg-sadak-tint rounded-xl p-3 mb-3">
-            <div className="flex items-center gap-1.5 mb-1.5">
+            {/* Single label line: variant · name · N helpful */}
+            <p className="text-xs text-sadak-muted mb-1.5 truncate">
               {post.top_suggestion.is_best ? (
-                <>
-                  <CheckCircle size={14} className="text-sadak-brand shrink-0" />
-                  <span className="text-xs font-semibold text-sadak-brand">
-                    {t('bestSuggestion', lang)}
-                  </span>
-                </>
+                <span className="font-semibold text-sadak-brand">{t('bestSuggestion', lang)}</span>
               ) : post.top_suggestion.is_latest ? (
-                <>
-                  <MessageSquare size={14} className="text-sadak-muted shrink-0" />
-                  <span className="text-xs font-semibold text-sadak-muted">
-                    {t('latestSuggestion', lang)}
-                  </span>
-                </>
+                <span className="font-semibold">{t('latestSuggestion', lang)}</span>
               ) : (
-                <>
-                  <ThumbsUp size={14} className="text-sadak-muted shrink-0" />
-                  <span className="text-xs font-semibold text-sadak-muted">
-                    {t('topSuggestion', lang)}
-                  </span>
-                </>
+                <span className="font-semibold">{t('topSuggestion', lang)}</span>
               )}
-            </div>
-            <p className="text-sm text-sadak-text line-clamp-3 mb-1.5">
-              {post.top_suggestion.text}
-            </p>
-            <p className="text-xs text-sadak-muted">
+              {' · '}
               <AuthorLink
                 publicId={post.top_suggestion.author_public_id}
                 stopCardClick
-                className="text-xs text-sadak-muted"
+                className="text-xs text-sadak-muted hover:text-sadak-brand"
               >
                 {post.top_suggestion.author_name}
               </AuthorLink>
               {!post.top_suggestion.is_latest && (
-                <>
-                  {' · '}
-                  {t('suggestionHelpful', lang)}
-                  {' · '}
-                  {post.top_suggestion.helpful_count}
-                </>
+                <> · {post.top_suggestion.helpful_count} {t('suggestionHelpful', lang)}</>
               )}
             </p>
-          </div>
-        ) : post.suggestion_count === 0 ? (
-          <div className="border border-dashed border-sadak-border rounded-xl px-3 py-3 mb-3 text-center">
-            <p className="text-xs text-sadak-muted">{t('noSuggestionsYet', lang)}</p>
+            <p className="text-sm text-sadak-text line-clamp-3">
+              {post.top_suggestion.text}
+            </p>
           </div>
         ) : null}
 
@@ -255,7 +224,7 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
           <Link
             to={`/posts/${post.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="ml-auto flex items-center justify-center px-4 py-2.5 rounded-xl bg-sadak-text text-sadak-bg text-sm font-semibold min-h-[44px] hover:opacity-85 transition-opacity"
+            className="ml-auto flex items-center justify-center px-4 py-2 rounded-xl border border-sadak-brand text-sadak-brand text-sm font-semibold min-h-[44px] hover:bg-sadak-brand hover:text-white transition-colors"
           >
             {t('suggestButton', lang)}
           </Link>
