@@ -469,7 +469,7 @@ export default function Explore() {
           <div className="flex-1 min-w-0">
             {/* Search + ward button — single row */}
             <div className="flex items-center gap-2 mb-3">
-              <div className="relative flex-1 min-w-0">
+              <div className="relative min-w-[120px] flex-1">
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-sadak-muted pointer-events-none" />
                 <input
                   type="search"
@@ -482,17 +482,27 @@ export default function Explore() {
               </div>
               <button
                 onClick={() => setWardSheetOpen(true)}
+                aria-label={activeMuni
+                  ? wardLabel(activeMuni, activeWard ? Number(activeWard) : null, lang)
+                  : t('chooseWard', lang)
+                }
                 className={[
-                  'flex items-center gap-2 px-3 rounded-xl text-sm font-medium border transition-colors min-h-[44px] shrink-0',
+                  'flex items-center gap-2 px-3 rounded-xl text-sm font-medium border transition-colors min-h-[44px] shrink min-w-0',
                   activeMuni
                     ? 'bg-sadak-brand text-white border-transparent'
                     : 'bg-sadak-card border-sadak-border text-sadak-muted hover:border-sadak-brand hover:text-sadak-brand',
                 ].join(' ')}
               >
-                <MapPin size={15} className={activeMuni ? 'text-white' : 'text-sadak-muted'} />
-                <span className="truncate max-w-[140px]">
+                <MapPin size={15} className={`${activeMuni ? 'text-white' : 'text-sadak-muted'} shrink-0`} />
+                <span className="truncate">
                   {activeMuni
-                    ? wardLabel(activeMuni, activeWard ? Number(activeWard) : null, lang)
+                    ? (activeWard
+                        ? (lang === 'ne' ? `वडा ${activeWard}` : `Ward ${activeWard}`)
+                        : (() => {
+                            const entry = MUNICIPALITIES.find(m => m.en === activeMuni)
+                            return entry ? (lang === 'ne' ? entry.ne : entry.en) : activeMuni
+                          })()
+                      )
                     : t('chooseWard', lang)
                   }
                 </span>
@@ -520,7 +530,7 @@ export default function Explore() {
                   <select
                     value={tab}
                     onChange={e => setParam('tab', e.target.value)}
-                    aria-label={t('tabLatest', lang)}
+                    aria-label={t('sortByLabel', lang)}
                     className="appearance-none pl-2 pr-7 py-2 rounded-xl border border-sadak-border bg-sadak-card text-sadak-text text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sadak-brand cursor-pointer min-h-[44px]"
                   >
                     {TABS.map(tabKey => (

@@ -35,14 +35,15 @@ export default function ExploreComposer() {
           onClick={handleAction}
           className="flex-1 min-w-0 text-left px-3 py-2 rounded-xl border border-sadak-border bg-sadak-tint text-sadak-muted text-sm min-h-[44px] hover:bg-sadak-tint-2 transition-colors truncate"
         >
-          {t('composerPlaceholder', lang)}
+          <span className="sm:hidden">{t('composerPlaceholderShort', lang)}</span>
+          <span className="hidden sm:inline">{t('composerPlaceholder', lang)}</span>
         </button>
         <button
           onClick={handleAction}
-          aria-label="Add photo"
-          className="flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl border border-sadak-border bg-sadak-card hover:bg-sadak-tint transition-colors shrink-0"
+          aria-label={t('addPhotoLabel', lang)}
+          className="flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl bg-sadak-brand hover:opacity-90 transition-opacity shrink-0"
         >
-          <Camera size={18} className="text-sadak-brand" />
+          <Camera size={18} className="text-white" />
         </button>
       </div>
     </div>

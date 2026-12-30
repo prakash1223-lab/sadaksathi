@@ -228,7 +228,10 @@ export const STRINGS = {
   flag_error:               { en: 'Could not send. Try again.',       ne: 'पठाउन सकिएन। फेरि प्रयास गर्नुस्।' },
 
   // ── Explore v3 — Composer ─────────────────────────────────────────────────
-  composerPlaceholder: { en: 'What is the problem in your area?',                     ne: 'तपाईंको क्षेत्रमा के समस्या छ?' },
+  composerPlaceholder:      { en: 'What is the problem in your area?', ne: 'तपाईंको क्षेत्रमा के समस्या छ?' },
+  composerPlaceholderShort: { en: 'What is the problem?',              ne: 'के समस्या छ?' },
+  sortByLabel:              { en: 'Sort by',                           ne: 'क्रमबद्ध गर्नुहोस्' },
+  addPhotoLabel:            { en: 'Add photo',                         ne: 'फोटो थप्नुहोस्' },
   composerPhoto:       { en: 'Photo',                                                  ne: 'फोटो' },
   composerArea:        { en: 'Area',                                                   ne: 'क्षेत्र' },
   composerPost:        { en: 'Post',                                                   ne: 'पोस्ट गर्नुस्' },
