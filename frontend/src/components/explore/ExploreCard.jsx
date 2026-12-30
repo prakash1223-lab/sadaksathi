@@ -8,7 +8,7 @@ import Avatar from '../Avatar'
 import AuthorLink from '../AuthorLink'
 import PostPhotos from '../PostPhotos'
 
-// Map category keys to display labels (English and Nepali)
+// Map category keys to display labels
 const CAT_LABELS = {
   roads:                 { en: 'Roads',        ne: 'सडक' },
   streetlights_property: { en: 'Streetlights', ne: 'सडकबत्ती' },
@@ -17,35 +17,39 @@ const CAT_LABELS = {
   environment:           { en: 'Environment',  ne: 'वातावरण' },
 }
 
-function initials(name = '') {
-  const p = (name || '').trim().split(' ')
-  return p.length >= 2
-    ? (p[0][0] + p[p.length - 1][0]).toUpperCase()
-    : (name || '').slice(0, 2).toUpperCase() || '?'
+function reporterInitials(name = '') {
+  const parts = (name || '').trim().split(' ').filter(Boolean)
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+  return (name || '').slice(0, 2).toUpperCase() || '?'
 }
 
-// Status badge — dark mode uses CSS variables for colored backgrounds
+// Status badge — uses CSS variables so dark mode works
 function StatusBadge({ status, lang = 'en' }) {
   if (status === 'in_progress') {
     return (
-      <span className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
-        style={{ background: 'var(--color-status-progress-bg, #FFF8E1)', color: 'var(--color-status-progress-text, #7A5200)' }}>
+      <span
+        className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
+        style={{ background: 'var(--color-status-progress-bg, #FFF8E1)', color: 'var(--color-status-progress-text, #7A5200)' }}
+      >
         {lang === 'ne' ? 'प्रक्रियामा' : 'In progress'}
       </span>
     )
   }
   if (status === 'fixed') {
     return (
-      <span className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
-        style={{ background: 'var(--color-status-fixed-bg, #F0FDF4)', color: 'var(--color-status-fixed, #15803D)' }}>
+      <span
+        className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
+        style={{ background: 'var(--color-status-fixed-bg, #F0FDF4)', color: 'var(--color-status-fixed, #15803D)' }}
+      >
         {lang === 'ne' ? 'समाधान' : 'Fixed'}
       </span>
     )
   }
-  // open / pending
   return (
-    <span className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
-      style={{ background: 'var(--color-status-open-bg, #FDE7E5)', color: 'var(--color-status-open, #B42318)' }}>
+    <span
+      className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
+      style={{ background: 'var(--color-status-open-bg, #FBEAE9)', color: 'var(--color-status-open, #B42318)' }}
+    >
       {lang === 'ne' ? 'खुला' : 'Open'}
     </span>
   )
@@ -71,9 +75,9 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
   const upvoteDisabled = isOwn || report.has_upvoted
 
   const [photoFailed, setPhotoFailed] = useState(false)
+  const [expanded, setExpanded]       = useState(false)
 
   const handleCardClick = (e) => {
-    // Don't navigate if user clicked a button/link inside the card
     if (e.target.closest('button, a')) return
     navigate(`/reports/${report.id}`)
   }
@@ -94,9 +98,7 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
     const url = `${window.location.origin}/reports/${report.id}`
     const title = report.title || 'Tole Sathi Report'
     if (navigator.share) {
-      try {
-        await navigator.share({ title, url })
-      } catch {}
+      try { await navigator.share({ title, url }) } catch {}
     } else {
       try {
         await navigator.clipboard.writeText(url)
@@ -111,102 +113,165 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
     }
   }
 
+  // Text size rules: no photo and ≤100 chars → 22px, otherwise 15px
+  const hasPhoto = report.photo_url && !photoFailed
+  const descText = report.description || ''
+  const isShortNoPhoto = !hasPhoto && descText.length <= 100
+  const textSizeClass  = isShortNoPhoto ? 'text-[22px] leading-snug' : 'text-[15px] leading-relaxed'
+  const needsClamp = descText.length > 0 && !isShortNoPhoto
+
+  const upvoteCount   = report.upvotes ?? 0
+  const commentCount  = report.comment_count ?? 0
+
   return (
     <div
-      className="bg-sadak-card rounded-2xl border border-sadak-border shadow-sm mb-3 cursor-pointer hover:shadow-md transition-shadow overflow-hidden"
+      className={[
+        'bg-sadak-card cursor-pointer overflow-hidden',
+        // Mobile: full-width, no rounding, only top + bottom border
+        'border-t border-b border-sadak-border',
+        // md+: rounded bordered card
+        'md:rounded-2xl md:border md:shadow-sm md:hover:shadow-md md:transition-shadow',
+      ].join(' ')}
       onClick={handleCardClick}
       role="article"
     >
-      {/* Padded header + description */}
+      {/* ── Padded header + description ── */}
       <div className="px-4 pt-4">
-      {/* Header row */}
-      <div className="flex items-start gap-3 mb-3">
-        {/* Avatar */}
-        <AuthorLink publicId={report.reporter?.public_id} stopCardClick>
-          <Avatar url={report.reporter?.avatar_url} initials={initials(report.reporter?.name)} size={36} variant="brand" tabIndex={-1} aria-hidden />
-        </AuthorLink>
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
+        {/* Header row */}
+        <div className="flex items-start gap-3 mb-1">
+          {/* 40px avatar */}
+          <AuthorLink publicId={report.reporter?.public_id} stopCardClick>
+            <Avatar
+              url={report.reporter?.avatar_url}
+              initials={reporterInitials(report.reporter?.name)}
+              size={40}
+              variant="brand"
+              tabIndex={-1}
+              aria-hidden
+            />
+          </AuthorLink>
+
+          <div className="flex-1 min-w-0">
+            {/* Bold 15px name */}
             <AuthorLink
               publicId={report.reporter?.public_id}
               stopCardClick
-              className="font-semibold text-sm text-sadak-text"
+              className="font-bold text-[15px] text-sadak-text block leading-tight"
             >
               {report.reporter?.name || t('aCitizen', lang)}
             </AuthorLink>
+            {/* Meta: time · category · area */}
+            <p className="text-xs text-sadak-muted mt-0.5 leading-snug">
+              {[
+                timeAgo(report.created_at, lang),
+                categoryLabel,
+                areaDisplay,
+              ].filter(Boolean).join(' · ')}
+            </p>
           </div>
-          <p className="text-xs text-sadak-muted line-clamp-2">
-            {timeAgo(report.created_at, lang)}
-            {categoryLabel ? ` · ${categoryLabel}` : ''}
-            {areaDisplay ? ` · ${areaDisplay}` : ''}
-          </p>
+
+          {/* Status pill */}
+          <StatusBadge status={report.status} lang={lang} />
         </div>
 
-        {/* Status pill */}
-        <StatusBadge status={report.status} lang={lang} />
+        {/* Description */}
+        {descText && (
+          <div className="mb-3 mt-2">
+            <p
+              className={[
+                textSizeClass,
+                'text-sadak-text whitespace-pre-line',
+                needsClamp && !expanded ? 'line-clamp-5' : '',
+              ].join(' ')}
+            >
+              {descText}
+            </p>
+            {needsClamp && !expanded && (
+              <button
+                onClick={(e) => { e.stopPropagation(); setExpanded(true) }}
+                className="mt-0.5 text-[15px] text-sadak-brand font-medium hover:underline min-h-[44px] flex items-center"
+              >
+                {t('seeMore', lang)}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Description */}
-      {report.description && (
-        <p className="text-sm text-sadak-text mb-3 line-clamp-3 leading-relaxed">
-          {report.description}
-        </p>
-      )}
-      </div>{/* end padded header */}
-
-      {/* Photo — edge to edge */}
+      {/* ── Photo — edge to edge ── */}
       {report.photo_url && !photoFailed && (
-        <div className="mb-0">
-          <PostPhotos
-            urls={[report.photo_url]}
-            alt={report.area_name || 'Report photo'}
-            onAllFailed={() => setPhotoFailed(true)}
-          />
-        </div>
+        <PostPhotos
+          urls={[report.photo_url]}
+          alt={report.area_name || 'Report photo'}
+          onAllFailed={() => setPhotoFailed(true)}
+        />
       )}
 
-      {/* Padded footer */}
-      <div className="px-4 pt-3 pb-4">
-      {/* Footer row */}
-      <div className="flex items-center gap-4 pt-1 border-t border-sadak-tint">
-        {/* Upvote */}
-        <button
-          onClick={handleUpvote}
-          disabled={upvoteDisabled}
-          className={`flex items-center gap-1.5 text-xs font-medium transition-colors ${
-            report.has_upvoted
-              ? 'text-sadak-brand'
-              : 'text-sadak-muted hover:text-sadak-brand'
-          } ${upvoteDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-          aria-label="Upvote"
-        >
-          <ThumbsUp size={15} className={report.has_upvoted ? 'fill-sadak-brand' : ''} />
-          <span>{report.upvotes ?? 0}</span>
-        </button>
+      {/* ── Padded footer ── */}
+      <div className="px-4 pt-3 pb-3">
 
-        {/* Comment count — links to report detail */}
-        <Link
-          to={`/reports/${report.id}`}
-          onClick={(e) => e.stopPropagation()}
-          className="flex items-center gap-1.5 text-xs text-sadak-muted hover:text-sadak-brand transition-colors font-medium"
-          aria-label="Comments"
-        >
-          <MessageCircle size={15} />
-          <span>{report.comment_count ?? 0}</span>
-        </Link>
+        {/* Counts line: helpful on left, comments on right */}
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs text-sadak-muted">
+            {upvoteCount > 0 && (
+              <>
+                {upvoteCount}{' '}
+                {t(upvoteCount === 1 ? 'helpfulCountOne' : 'helpfulCount', lang).replace('{n}', upvoteCount).replace(/^\d+\s/, '')}
+              </>
+            )}
+          </span>
+          {commentCount > 0 && (
+            <span className="text-xs text-sadak-muted">
+              {t('commentCount', lang).replace('{n}', commentCount)}
+            </span>
+          )}
+        </div>
 
-        {/* Share */}
-        <button
-          onClick={handleShare}
-          className="flex items-center gap-1.5 text-xs font-semibold ml-auto px-4 py-2 rounded-xl border border-sadak-brand text-sadak-brand hover:bg-sadak-brand hover:text-white transition-colors min-h-[44px]"
-          aria-label={t('share', lang)}
-        >
-          <Share2 size={15} />
-          <span>{t('share', lang)}</span>
-        </button>
+        {/* Divider */}
+        <div className="border-t border-sadak-border mb-1" />
+
+        {/* Button row: Helpful | Comment | Share — equal width */}
+        <div className="flex items-stretch">
+          {/* Helpful (upvote) */}
+          <button
+            onClick={handleUpvote}
+            disabled={upvoteDisabled}
+            className={[
+              'flex-1 flex items-center justify-center gap-2 py-2 text-[15px] font-medium rounded-xl transition-colors min-h-[44px]',
+              report.has_upvoted
+                ? 'text-sadak-brand'
+                : 'text-sadak-muted hover:bg-sadak-tint hover:text-sadak-brand',
+              upvoteDisabled && !report.has_upvoted ? 'opacity-50 cursor-not-allowed' : '',
+            ].join(' ')}
+            aria-label={t('helpfulButton', lang)}
+          >
+            <ThumbsUp size={18} className={report.has_upvoted ? 'fill-sadak-brand' : ''} />
+            <span>{t('helpfulButton', lang)}</span>
+          </button>
+
+          {/* Comment — links to report detail */}
+          <Link
+            to={`/reports/${report.id}`}
+            onClick={(e) => e.stopPropagation()}
+            className="flex-1 flex items-center justify-center gap-2 py-2 text-[15px] font-medium text-sadak-muted hover:bg-sadak-tint hover:text-sadak-brand rounded-xl transition-colors min-h-[44px]"
+            aria-label={t('commentButton', lang)}
+          >
+            <MessageCircle size={18} />
+            <span>{t('commentButton', lang)}</span>
+          </Link>
+
+          {/* Share */}
+          <button
+            onClick={handleShare}
+            className="flex-1 flex items-center justify-center gap-2 py-2 text-[15px] font-medium text-sadak-muted hover:bg-sadak-tint hover:text-sadak-brand rounded-xl transition-colors min-h-[44px]"
+            aria-label={t('share', lang)}
+          >
+            <Share2 size={18} />
+            <span>{t('share', lang)}</span>
+          </button>
+        </div>
       </div>
-      </div>{/* end padded footer */}
     </div>
   )
 }

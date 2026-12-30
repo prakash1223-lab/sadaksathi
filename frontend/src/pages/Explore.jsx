@@ -630,18 +630,22 @@ export default function Explore() {
               </div>
             )}
 
-            {items.map((item, idx) =>
-              item.kind === 'post' ? (
-                <PostCard key={`post-${item.data.id}`} post={item.data} lang={lang} />
-              ) : (
-                <ExploreCard
-                  key={`report-${item.data.id}`}
-                  report={item.data}
-                  lang={lang}
-                  onUpvote={handleUpvote}
-                />
-              )
-            )}
+            {/* On mobile: negative horizontal margin so cards bleed to screen edge.
+                On md+: no negative margin, cards render with their own rounded/bordered style. */}
+            <div className="-mx-4 md:mx-0 flex flex-col gap-2 md:gap-3">
+              {items.map((item) =>
+                item.kind === 'post' ? (
+                  <PostCard key={`post-${item.data.id}`} post={item.data} lang={lang} />
+                ) : (
+                  <ExploreCard
+                    key={`report-${item.data.id}`}
+                    report={item.data}
+                    lang={lang}
+                    onUpvote={handleUpvote}
+                  />
+                )
+              )}
+            </div>
 
             {hasMore && !loadingMore && (
               <button onClick={handleLoadMore}

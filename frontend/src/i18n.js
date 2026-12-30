@@ -381,6 +381,14 @@ export const STRINGS = {
   publicProfileOnPost:        { en: 'On: {text}',                       ne: 'पोस्टमा: {text}' },
   publicProfileHelpful:       { en: 'Helpful · {n}',                    ne: 'उपयोगी · {n}' },
 
+  // ── Explore FB-style card actions ─────────────────────────────────────────
+  seeMore:            { en: 'See more',          ne: 'थप हेर्नुहोस्' },
+  sharePost:          { en: 'Share',             ne: 'साझा गर्नुस्' },
+  helpfulButton:      { en: 'Helpful',           ne: 'उपयोगी' },
+  commentButton:      { en: 'Comment',           ne: 'टिप्पणी' },
+  helpfulCount:       { en: '{n} helpful',       ne: '{n} उपयोगी' },
+  helpfulCountOne:    { en: '{n} helpful',       ne: '{n} उपयोगी' },
+
 }
 
 /**
