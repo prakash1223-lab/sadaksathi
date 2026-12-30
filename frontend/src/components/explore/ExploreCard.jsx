@@ -131,12 +131,12 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
             <AuthorLink
               publicId={report.reporter?.public_id}
               stopCardClick
-              className="font-semibold text-sm text-sadak-text truncate"
+              className="font-semibold text-sm text-sadak-text"
             >
               {report.reporter?.name || t('aCitizen', lang)}
             </AuthorLink>
           </div>
-          <p className="text-xs text-sadak-muted truncate">
+          <p className="text-xs text-sadak-muted line-clamp-2">
             {timeAgo(report.created_at, lang)}
             {categoryLabel ? ` · ${categoryLabel}` : ''}
             {areaDisplay ? ` · ${areaDisplay}` : ''}

@@ -69,7 +69,7 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
         {/* Padded content above photos */}
         <div className="px-4 pt-4">
         {/* Header */}
-        <div className="flex items-start gap-3 mb-3">
+        <div className="flex items-start gap-3 mb-1">
           <AuthorLink publicId={post.author?.public_id} stopCardClick>
             <Avatar url={post.author?.avatar_url} initials={post.author?.avatar_initials || '?'} size={36} tabIndex={-1} aria-hidden />
           </AuthorLink>
@@ -78,11 +78,11 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
             <AuthorLink
               publicId={post.author?.public_id}
               stopCardClick
-              className="font-semibold text-sm text-sadak-text truncate block"
+              className="font-semibold text-sm text-sadak-text block"
             >
               {post.author?.name || t('aCitizen', lang)}
             </AuthorLink>
-            <p className="text-xs text-sadak-muted truncate">
+            <p className="text-xs text-sadak-muted line-clamp-2">
               {timeAgo(post.created_at, lang)}
               {post.area_name ? ` · ${post.area_name}` : ''}
               {post.municipality
@@ -91,25 +91,31 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
             </p>
           </div>
 
-          {/* Badges: topic + solved, then menu */}
-          <div className="flex items-start gap-1 shrink-0 flex-wrap justify-end">
-            {topicLabel && (
-              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-sadak-tint text-sadak-muted border border-sadak-border">
-                {topicLabel}
-              </span>
+          {/* Right column: sm+ shows badges + menu in a row; all sizes keep menu here */}
+          <div className="flex items-start shrink-0">
+            {/* Badges — hidden on mobile, shown inline from sm up */}
+            {(topicLabel || post.is_solved) && (
+              <div className="hidden sm:flex items-start gap-1 flex-wrap justify-end mr-1">
+                {topicLabel && (
+                  <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-sadak-tint text-sadak-muted border border-sadak-border">
+                    {topicLabel}
+                  </span>
+                )}
+                {post.is_solved && (
+                  <span
+                    className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full"
+                    style={{
+                      background: 'var(--color-status-fixed-bg, #F0FDF4)',
+                      color: 'var(--color-status-fixed, #15803D)',
+                    }}
+                  >
+                    <Check size={12} />
+                    {t('postSolved', lang)}
+                  </span>
+                )}
+              </div>
             )}
-            {post.is_solved && (
-              <span
-                className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full"
-                style={{
-                  background: 'var(--color-status-fixed-bg, #F0FDF4)',
-                  color: 'var(--color-status-fixed, #15803D)',
-                }}
-              >
-                <Check size={12} />
-                {t('postSolved', lang)}
-              </span>
-            )}
+            {/* Menu — always top-right */}
             {showMenu && (
               <div className="relative">
                 <button
@@ -141,6 +147,29 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
             )}
           </div>
         </div>
+
+        {/* Badges row — mobile only, shown below header */}
+        {(topicLabel || post.is_solved) && (
+          <div className="flex sm:hidden flex-wrap gap-1 mb-2">
+            {topicLabel && (
+              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-sadak-tint text-sadak-muted border border-sadak-border">
+                {topicLabel}
+              </span>
+            )}
+            {post.is_solved && (
+              <span
+                className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full"
+                style={{
+                  background: 'var(--color-status-fixed-bg, #F0FDF4)',
+                  color: 'var(--color-status-fixed, #15803D)',
+                }}
+              >
+                <Check size={12} />
+                {t('postSolved', lang)}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Hidden notice */}
         {post.is_hidden && (
