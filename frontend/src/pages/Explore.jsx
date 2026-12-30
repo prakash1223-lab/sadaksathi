@@ -80,6 +80,8 @@ function WardSheet({ open, onClose, onApply, initialMuni, initialWard, lang }) {
         )
       })
     } catch {
+      setMuni('')
+      setWard('')
       setGeoStatus('failed')
       return
     }
@@ -89,11 +91,15 @@ function WardSheet({ open, onClose, onApply, initialMuni, initialWard, lang }) {
       const res = await fetch('/valley-wards.json')
       geojson = await res.json()
     } catch {
+      setMuni('')
+      setWard('')
       setGeoStatus('failed')
       return
     }
     const result = findWard(coords.lat, coords.lng, geojson)
     if (!result) {
+      setMuni('')
+      setWard('')
       setGeoStatus('notfound')
       return
     }
@@ -117,7 +123,7 @@ function WardSheet({ open, onClose, onApply, initialMuni, initialWard, lang }) {
       {/* Backdrop */}
       <div
         ref={overlayRef}
-        className="fixed inset-0 z-40 bg-black/40"
+        className="fixed inset-0 z-[1200] bg-black/40"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -128,11 +134,13 @@ function WardSheet({ open, onClose, onApply, initialMuni, initialWard, lang }) {
         aria-modal="true"
         aria-label={t('wardSheet', lang)}
         className={[
-          'fixed z-50 bg-sadak-card border border-sadak-border shadow-xl',
-          // Mobile: bottom sheet
+          'fixed z-[1201] bg-sadak-card border border-sadak-border shadow-xl',
+          // Mobile: bottom sheet with max-height and scroll
           'bottom-0 left-0 right-0 rounded-t-2xl',
+          'max-h-[85vh] overflow-y-auto',
           // Desktop: centred dialog
           'md:bottom-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:right-auto md:w-[400px] md:rounded-2xl',
+          'md:max-h-[90vh]',
         ].join(' ')}
       >
         {/* Handle (mobile) */}
@@ -140,7 +148,10 @@ function WardSheet({ open, onClose, onApply, initialMuni, initialWard, lang }) {
           <div className="w-10 h-1 rounded-full bg-sadak-border" />
         </div>
 
-        <div className="px-5 pb-6 pt-2 md:pt-5 space-y-4">
+        <div
+          className="px-5 pt-2 md:pt-5 space-y-4"
+          style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom, 0px))' }}
+        >
           {/* Header */}
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-sadak-text">{t('wardSheet', lang)}</h2>
@@ -246,7 +257,10 @@ export default function Explore() {
   const rawMuni = searchParams.get('muni') || ''
   const rawWard = searchParams.get('ward') || ''
   const validMuni = MUNICIPALITIES.some(m => m.en === rawMuni) ? rawMuni : ''
-  const validWard = (validMuni && rawWard && /^[0-9]+$/.test(rawWard)) ? rawWard : ''
+  const muniEntry = MUNICIPALITIES.find(m => m.en === validMuni)
+  const muniWardCount = muniEntry ? muniEntry.wards : 0
+  const parsedWard = validMuni && rawWard && /^[0-9]+$/.test(rawWard) ? parseInt(rawWard, 10) : 0
+  const validWard = (parsedWard >= 1 && parsedWard <= muniWardCount) ? String(parsedWard) : ''
   const activeMuni = validMuni
   const activeWard = validWard
 
@@ -589,12 +603,10 @@ export default function Explore() {
                 </button>
               </div>
             )}
-            {!loading && !error && items.length === 0 && !(tab === 'nearby' && (geoDenied || geoLoading)) && (
+            {!loading && !error && items.length === 0 && !(tab === 'nearby' && (geoDenied || geoLoading)) && !(activeMuni && type === 'reports') && (
               <div className="text-center py-12 text-sadak-muted text-sm">
                 {activeMuni
-                  ? (type === 'reports'
-                      ? t('wardFilterPostsOnly', lang)
-                      : t('noPostsInWard', lang))
+                  ? t('noPostsInWard', lang)
                   : (type === 'reports'
                       ? t('noReportsExplore', lang)
                       : t('exploreEmptyPosts', lang))
