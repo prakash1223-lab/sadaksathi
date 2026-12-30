@@ -458,7 +458,7 @@ export default function Explore() {
   return (
     <div className="min-h-screen bg-sadak-page">
       <TopBar />
-      <div className="max-w-6xl mx-auto px-4 py-6 pb-24 md:pb-8">
+      <div className="max-w-[944px] mx-auto px-4 py-6 pb-24 md:pb-8">
         {/* Header */}
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-sadak-text">{t('exploreTitle', lang)}</h1>
