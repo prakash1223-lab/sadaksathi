@@ -335,6 +335,7 @@ export const STRINGS = {
   writeReply:             { en: 'Write a reply',                          ne: 'जवाफ लेख्नुहोस्' },
   cancelReply:            { en: 'Cancel',                                 ne: 'रद्द गर्नुहोस्' },
   showMoreReplies:        { en: 'Show {n} more replies',                  ne: 'थप {n} जवाफ हेर्नुहोस्' },
+  showOneMoreReply:       { en: 'Show 1 more reply',                       ne: '१ थप जवाफ देखाउनुहोस्' },
   deleteReply:            { en: 'Delete reply',                           ne: 'जवाफ मेटाउनुहोस्' },
   notifReplied:           { en: '{name} replied to your suggestion',      ne: '{name} ले तपाईंको सुझावमा जवाफ दियो' },
   notifSuggested:         { en: '{name} suggested a fix on your post',    ne: '{name} ले तपाईंको पोस्टमा सुझाव दियो' },

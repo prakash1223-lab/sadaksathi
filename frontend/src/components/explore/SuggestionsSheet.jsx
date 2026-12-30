@@ -17,10 +17,10 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import ReactDOM from 'react-dom'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import {
   X, ThumbsUp, CornerDownRight, Send, Loader2,
-  MoreVertical, CheckCircle, AlertTriangle,
+  MoreVertical, AlertTriangle,
 } from 'lucide-react'
 import Avatar from '../Avatar'
 import AuthorLink from '../AuthorLink'
@@ -68,7 +68,7 @@ function SheetDotsMenu({ children }) {
   }, [open])
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative shrink-0">
       <button
         onClick={(e) => { e.stopPropagation(); setOpen(o => !o) }}
         aria-label="More options"
@@ -242,64 +242,82 @@ function FlagModal({ open, targetType, targetId, onClose, lang, t }) {
   )
 }
 
-// ── Reply row ─────────────────────────────────────────────────────────────────
+// ── Reply row (Facebook style) ────────────────────────────────────────────────
 function ReplyRow({ reply, t, lang, user, onDeleteReply, onFlagReply }) {
   return (
-    <div className={['space-y-1', reply.is_hidden ? 'opacity-60' : ''].join(' ')}>
-      <div className="flex items-center gap-2">
-        <AuthorLink publicId={reply.author_public_id}>
-          <Avatar
-            url={reply.author_avatar_url}
-            initials={initials(reply.author_name)}
-            size={28}
-            tabIndex={-1}
-            aria-hidden
-          />
-        </AuthorLink>
-        <AuthorLink
-          publicId={reply.author_public_id}
-          className="text-xs font-semibold text-sadak-ink leading-tight"
-        >
-          {reply.author_name}
-        </AuthorLink>
-        <span className="text-xs text-sadak-muted">· {timeAgo(reply.created_at, lang)}</span>
-        <div className="ml-auto">
+    <div className={['flex items-start gap-2 px-3 pt-1.5', reply.is_hidden ? 'opacity-60' : ''].join(' ')}>
+      {/* Avatar 28px */}
+      <AuthorLink publicId={reply.author_public_id} className="shrink-0">
+        <Avatar
+          url={reply.author_avatar_url}
+          initials={initials(reply.author_name)}
+          size={28}
+          tabIndex={-1}
+          aria-hidden
+        />
+      </AuthorLink>
+
+      {/* Column: bubble + action row */}
+      <div className="min-w-0 flex-1">
+        {/* Bubble */}
+        <div className="bg-sadak-tint rounded-[18px] px-3 py-2 w-fit max-w-full">
+          <AuthorLink
+            publicId={reply.author_public_id}
+            className="font-bold text-[13px] text-sadak-ink leading-tight"
+          >
+            {reply.author_name}
+          </AuthorLink>
+          {reply.is_hidden && (
+            <p className="text-[13px] font-medium" style={{ color: 'var(--color-status-open)' }}>
+              {t('hidden_comment_label')}
+            </p>
+          )}
+          <p
+            className={[
+              'text-[14px] leading-[1.4] break-words',
+              reply.is_hidden ? 'text-sadak-muted' : 'text-sadak-ink',
+            ].join(' ')}
+            style={{ whiteSpace: 'pre-line' }}
+          >
+            {reply.text}
+          </p>
+        </div>
+
+        {/* Action row */}
+        <div className="flex items-center gap-1 px-1.5 mt-0.5">
+          <span className="text-xs text-sadak-muted">{timeAgo(reply.created_at, lang)}</span>
           {user && (
-            <SheetDotsMenu>
-              {(close) => (
-                reply.is_mine ? (
-                  <SheetMenuItem destructive onClick={() => { close(); onDeleteReply(reply) }}>
-                    {t('deleteReply')}
-                  </SheetMenuItem>
-                ) : (
-                  <SheetMenuItem onClick={() => { close(); onFlagReply(reply) }}>
-                    {t('flag_menu_item')}
-                  </SheetMenuItem>
-                )
-              )}
-            </SheetDotsMenu>
+            <button
+              onClick={() => reply.is_mine ? onDeleteReply(reply) : onFlagReply(reply)}
+              className="text-xs font-bold text-sadak-muted hover:text-sadak-brand min-h-[44px] px-1.5 transition-colors"
+            >
+              {reply.is_mine ? t('deleteReply') : t('flag_menu_item')}
+            </button>
           )}
         </div>
       </div>
-      {reply.is_hidden && (
-        <p className="text-xs font-medium ml-9" style={{ color: 'var(--color-status-open)' }}>
-          {t('hidden_comment_label')}
-        </p>
+
+      {/* Three-dot button */}
+      {user && (
+        <SheetDotsMenu>
+          {(close) => (
+            reply.is_mine ? (
+              <SheetMenuItem destructive onClick={() => { close(); onDeleteReply(reply) }}>
+                {t('deleteReply')}
+              </SheetMenuItem>
+            ) : (
+              <SheetMenuItem onClick={() => { close(); onFlagReply(reply) }}>
+                {t('flag_menu_item')}
+              </SheetMenuItem>
+            )
+          )}
+        </SheetDotsMenu>
       )}
-      <p
-        className={[
-          'text-sm ml-9 break-words min-w-0',
-          reply.is_hidden ? 'text-sadak-muted' : 'text-sadak-ink',
-        ].join(' ')}
-        style={{ whiteSpace: 'pre-line' }}
-      >
-        {reply.text}
-      </p>
     </div>
   )
 }
 
-// ── Suggestion row ────────────────────────────────────────────────────────────
+// ── Suggestion row (Facebook style) ──────────────────────────────────────────
 function SuggRow({
   sugg, isBest, user, t, lang,
   onHelpful, onReply, onDeleteSugg, onFlag,
@@ -314,24 +332,11 @@ function SuggRow({
   const hiddenCount = replies.length - 2
 
   return (
-    <div
-      className={[
-        'p-4',
-        sugg.is_hidden ? 'opacity-60' : '',
-        isReplyingToThis ? 'outline outline-2 outline-sadak-brand outline-offset-[-2px] rounded-xl' : '',
-      ].join(' ')}
-    >
-      {/* Best label */}
-      {isBest && (
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-sadak-brand mb-2">
-          <CheckCircle size={13} />
-          <span>{t('bestSuggestion')} · {t('chosenByPoster')}</span>
-        </div>
-      )}
-
-      {/* Author row */}
-      <div className="flex items-center gap-2 mb-2">
-        <AuthorLink publicId={sugg.author?.public_id}>
+    <div className={sugg.is_hidden ? 'opacity-60' : ''}>
+      {/* Main suggestion row: [avatar] [column] [three-dot] */}
+      <div className="flex items-start gap-2 px-3 pt-1.5">
+        {/* Avatar 36px */}
+        <AuthorLink publicId={sugg.author?.public_id} className="shrink-0">
           <Avatar
             url={sugg.author?.avatar_url}
             initials={initials(sugg.author?.avatar_initials || sugg.author?.name)}
@@ -340,11 +345,83 @@ function SuggRow({
             aria-hidden
           />
         </AuthorLink>
+
+        {/* Column: bubble + action row */}
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-1.5">
-            {/* Name + text in grey bubble */}
+          {/* Bubble */}
+          <div className="bg-sadak-tint rounded-[18px] px-3 py-2 w-fit max-w-full">
+            <div className="flex items-baseline gap-1 flex-wrap">
+              <AuthorLink
+                publicId={sugg.author?.public_id}
+                className="font-bold text-[13px] text-sadak-ink leading-tight"
+              >
+                {sugg.author?.name}
+              </AuthorLink>
+              {isBest && (
+                <span className="text-[13px] font-semibold" style={{ color: 'var(--color-brand)' }}>
+                  · {t('bestSuggestion')}
+                </span>
+              )}
+            </div>
+            {sugg.is_hidden && (
+              <p className="text-[13px] font-medium" style={{ color: 'var(--color-status-open)' }}>
+                {t('hidden_comment_label')}
+              </p>
+            )}
+            <p
+              className={[
+                'text-[14px] leading-[1.4] break-words',
+                sugg.is_hidden ? 'text-sadak-muted' : 'text-sadak-ink',
+              ].join(' ')}
+              style={{ whiteSpace: 'pre-line' }}
+            >
+              {sugg.text}
+            </p>
+          </div>
+
+          {/* Action row */}
+          <div className="flex items-center gap-1 px-1.5 mt-0.5">
+            <span className="text-xs text-sadak-muted">{timeAgo(sugg.created_at, lang)}</span>
+
+            {/* Helpful — hidden on own suggestion */}
+            {!sugg.is_mine && (
+              <button
+                onClick={() => onHelpful()}
+                disabled={isVoting}
+                className={[
+                  'text-xs font-bold min-h-[44px] px-1.5 transition-colors',
+                  sugg.i_voted ? 'text-sadak-brand' : 'text-sadak-muted hover:text-sadak-brand',
+                  isVoting ? 'opacity-50 cursor-default' : '',
+                ].join(' ')}
+              >
+                {t('suggestionHelpful')}
+              </button>
+            )}
+
+            {/* Reply */}
+            {!sugg.is_hidden && (
+              <button
+                onClick={() => onReply(sugg)}
+                className={[
+                  'text-xs font-bold min-h-[44px] px-1.5 transition-colors',
+                  isReplyingToThis ? 'text-sadak-brand' : 'text-sadak-muted hover:text-sadak-brand',
+                ].join(' ')}
+              >
+                {t('replyButton')}
+              </button>
+            )}
+
+            {/* Helpful count — right side, no "Helpful" word */}
+            {sugg.helpful_count > 0 && (
+              <div className="ml-auto flex items-center gap-1">
+                <ThumbsUp size={12} className="text-sadak-muted" />
+                <span className="text-xs text-sadak-muted">{sugg.helpful_count}</span>
+              </div>
+            )}
           </div>
         </div>
+
+        {/* Three-dot button */}
         {user && (
           <SheetDotsMenu>
             {(close) => (
@@ -365,79 +442,9 @@ function SuggRow({
         )}
       </div>
 
-      {/* Grey bubble with name + text */}
-      <div className="bg-sadak-tint rounded-2xl px-3 py-2 mb-2">
-        <AuthorLink
-          publicId={sugg.author?.public_id}
-          className="font-semibold text-[13px] text-sadak-ink block leading-tight mb-0.5"
-        >
-          {sugg.author?.name}
-        </AuthorLink>
-        {sugg.is_hidden && (
-          <p className="text-xs font-medium mb-0.5" style={{ color: 'var(--color-status-open)' }}>
-            {t('hidden_comment_label')}
-          </p>
-        )}
-        <p
-          className={[
-            'break-words min-w-0',
-            sugg.is_hidden ? 'text-sadak-muted' : 'text-sadak-ink',
-          ].join(' ')}
-          style={{ fontSize: '14px', whiteSpace: 'pre-line' }}
-        >
-          {sugg.text}
-        </p>
-      </div>
-
-      {/* Under the bubble: time, Helpful, Reply, helpful count */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-xs text-sadak-muted">{timeAgo(sugg.created_at, lang)}</span>
-
-        {/* Helpful */}
-        <button
-          onClick={() => !sugg.is_mine && onHelpful()}
-          disabled={sugg.is_mine || isVoting}
-          className={[
-            'flex items-center gap-1 px-3 border font-semibold transition-all',
-            sugg.i_voted
-              ? 'bg-sadak-tint text-sadak-brand border-sadak-brand'
-              : 'border-sadak-border text-sadak-ink hover:border-sadak-brand hover:text-sadak-brand hover:bg-sadak-tint',
-            (sugg.is_mine || isVoting) ? 'opacity-50 cursor-default' : '',
-          ].join(' ')}
-          style={{ minHeight: '44px', borderRadius: '12px', fontSize: '13px' }}
-        >
-          <ThumbsUp size={12} />
-          {t('suggestionHelpful')}
-        </button>
-
-        {/* Reply */}
-        {!sugg.is_hidden && (
-          <button
-            onClick={() => onReply(sugg)}
-            className={[
-              'flex items-center gap-1 px-3 border font-semibold transition-all',
-              isReplyingToThis
-                ? 'bg-sadak-tint text-sadak-brand border-sadak-brand'
-                : 'border-sadak-border text-sadak-ink hover:border-sadak-brand hover:text-sadak-brand hover:bg-sadak-tint',
-            ].join(' ')}
-            style={{ minHeight: '44px', borderRadius: '12px', fontSize: '13px' }}
-          >
-            <CornerDownRight size={12} />
-            {t('replyButton')}
-          </button>
-        )}
-
-        {/* Helpful count */}
-        {sugg.helpful_count > 0 && (
-          <span className="text-xs text-sadak-muted ml-auto">
-            {sugg.helpful_count} {t('suggestionHelpful')}
-          </span>
-        )}
-      </div>
-
-      {/* Replies */}
+      {/* Replies — indented, avatar 28px, pl-14 */}
       {replies.length > 0 && (
-        <div className="ml-[46px] border-l-2 border-sadak-tint-2 pl-3 mt-3 space-y-3">
+        <div className="pl-14 mt-1">
           {shownReplies.map((reply) => (
             <ReplyRow
               key={reply.id}
@@ -452,10 +459,12 @@ function SuggRow({
           {!expanded && hiddenCount > 0 && (
             <button
               onClick={() => setExpanded(true)}
-              className="flex items-center gap-1.5 text-xs font-semibold text-sadak-brand min-h-[36px]"
+              className="flex items-center gap-1.5 text-xs font-semibold text-sadak-brand min-h-[44px] px-3"
             >
               <CornerDownRight size={12} />
-              {t('showMoreReplies').replace('{n}', hiddenCount)}
+              {hiddenCount === 1
+                ? t('showOneMoreReply')
+                : t('showMoreReplies').replace('{n}', hiddenCount)}
             </button>
           )}
         </div>
@@ -467,23 +476,42 @@ function SuggRow({
 // ── Main export ───────────────────────────────────────────────────────────────
 /**
  * @param {object} props
- * @param {boolean}  props.open          — whether the sheet is visible
+ * @param {boolean}  props.open          — trigger to navigate (open the sheet)
  * @param {string}   props.postId        — post id to load suggestions for
- * @param {number}   props.bestId        — post.best_suggestion_id (may be null)
+ * @param {number}   [props.bestId]      — accepted but not used for the Best label (use s.is_best)
  * @param {function} props.onClose       — called when the user closes the sheet (X or backdrop)
  * @param {function} props.onCountChange — called with the new suggestion count after add/delete
  */
 export default function SuggestionsSheet({
   open,
   postId,
-  bestId,
   onClose,
   onCountChange,
 }) {
   const navigate   = useNavigate()
+  const location   = useLocation()
   const { user }   = useAuth()
   const { lang }   = useSettings()
   const t = useCallback((key) => tr(key, lang), [lang])
+
+  // The sheet is open when location.state?.suggestionsSheet === postId
+  const isOpen = location.state?.suggestionsSheet === postId
+
+  // When the `open` prop transitions to true, push a history entry
+  useEffect(() => {
+    if (open && postId) {
+      navigate(
+        location.pathname + location.search + '#suggestions-' + postId,
+        { state: { suggestionsSheet: postId }, replace: false },
+      )
+    }
+  }, [open, postId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Close via navigate(-1) and notify parent to reset open prop
+  const closeSheet = useCallback(() => {
+    onClose?.()
+    navigate(-1)
+  }, [navigate, onClose])
 
   // ── Sheet state ────────────────────────────────────────────────────────────
   const [suggestions, setSuggestions]   = useState([])
@@ -536,58 +564,28 @@ export default function SuggestionsSheet({
 
   // Load when sheet opens
   useEffect(() => {
-    if (open && postId) {
+    if (isOpen && postId) {
       load()
     }
-  }, [open, postId]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── History management ─────────────────────────────────────────────────────
-  // Push a history entry when the sheet opens so the Back button closes it.
-  // X and backdrop close must NOT push or pop history.
-  useEffect(() => {
-    if (!open) return
-    // Push a marker entry
-    const marker = `#suggestions-${postId}`
-    window.history.pushState({ suggestionsSheet: postId }, '', window.location.pathname + marker)
-
-    const handlePopState = (e) => {
-      // User pressed Back — close sheet and stay on the page (hash is already gone)
-      onClose()
-    }
-    window.addEventListener('popstate', handlePopState)
-    return () => {
-      window.removeEventListener('popstate', handlePopState)
-    }
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── Close handlers ─────────────────────────────────────────────────────────
-  // For X and backdrop: use history.replaceState to remove the marker entry
-  // so there's no extra entry left in the history stack.
-  const closeNoHistory = useCallback(() => {
-    // Remove the marker from the URL without adding a new entry
-    if (window.location.hash.startsWith('#suggestions-')) {
-      window.history.replaceState(null, '', window.location.pathname)
-    }
-    onClose()
-  }, [onClose])
+  }, [isOpen, postId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Body scroll lock ───────────────────────────────────────────────────────
   useEffect(() => {
-    if (!open) return
+    if (!isOpen) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = prev }
-  }, [open])
+  }, [isOpen])
 
   // ── Keyboard: Escape closes ────────────────────────────────────────────────
   useEffect(() => {
-    if (!open) return
+    if (!isOpen) return
     const handler = (e) => {
-      if (e.key === 'Escape' && !flagOpen) closeNoHistory()
+      if (e.key === 'Escape' && !flagOpen) closeSheet()
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [open, flagOpen, closeNoHistory])
+  }, [isOpen, flagOpen, closeSheet])
 
   // ── Helpful vote ───────────────────────────────────────────────────────────
   const handleHelpful = async (sugg) => {
@@ -677,7 +675,7 @@ export default function SuggestionsSheet({
           setReplyingTo(null)
         } else {
           showGlobalToast(t('postGone'), 'error')
-          closeNoHistory()
+          closeSheet()
         }
       } else {
         showGlobalToast(t('couldNotSend'), 'error')
@@ -698,14 +696,16 @@ export default function SuggestionsSheet({
     }
   }
 
-  if (!open) return null
+  if (!isOpen) return null
 
   // ── Visible suggestions ────────────────────────────────────────────────────
   const visibleSuggestions = suggestions.filter(s =>
     !s.is_hidden || s.is_mine || user?.is_admin,
   )
-  const bestSugg = bestId ? visibleSuggestions.find(s => s.id === bestId) : null
-  const listSuggs = visibleSuggestions.filter(s => s.id !== bestId)
+
+  // Sort: is_best first, then the rest
+  const bestSugg = visibleSuggestions.find(s => s.is_best === true) || null
+  const listSuggs = visibleSuggestions.filter(s => !s.is_best)
 
   // ── Sheet markup ───────────────────────────────────────────────────────────
   const sheetContent = (
@@ -713,7 +713,7 @@ export default function SuggestionsSheet({
       {/* Backdrop */}
       <div
         className="fixed inset-0 z-[1200] bg-black/50"
-        onClick={closeNoHistory}
+        onClick={closeSheet}
         aria-hidden="true"
       />
 
@@ -738,7 +738,7 @@ export default function SuggestionsSheet({
         <div className="flex items-center justify-between px-4 py-3 border-b border-sadak-border shrink-0">
           <h2 className="text-base font-bold text-sadak-ink">{t('suggestionsHeading')}</h2>
           <button
-            onClick={closeNoHistory}
+            onClick={closeSheet}
             aria-label={t('close')}
             className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-sadak-tint transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40"
           >
@@ -783,52 +783,44 @@ export default function SuggestionsSheet({
             </p>
           )}
 
-          {/* Best suggestion */}
+          {/* Best suggestion first */}
           {!loading && !error && bestSugg && (
-            <div className="mx-4 mt-4 border border-sadak-brand rounded-2xl bg-sadak-tint overflow-hidden">
-              <SuggRow
-                sugg={bestSugg}
-                isBest
-                user={user}
-                t={t}
-                lang={lang}
-                onHelpful={() => handleHelpful(bestSugg)}
-                onReply={handleReplyToggle}
-                onDeleteSugg={() => handleDeleteSugg(bestSugg)}
-                onFlag={() => { setFlagTarget({ type: 'suggestion', id: bestSugg.id }); setFlagOpen(true) }}
-                votingIds={votingIds}
-                replyingTo={replyingTo}
-                onDeleteReply={handleDeleteReply}
-                onFlagReply={(r) => { setFlagTarget({ type: 'suggestion', id: r.id }); setFlagOpen(true) }}
-              />
-            </div>
+            <SuggRow
+              sugg={bestSugg}
+              isBest
+              user={user}
+              t={t}
+              lang={lang}
+              onHelpful={() => handleHelpful(bestSugg)}
+              onReply={handleReplyToggle}
+              onDeleteSugg={() => handleDeleteSugg(bestSugg)}
+              onFlag={() => { setFlagTarget({ type: 'suggestion', id: bestSugg.id }); setFlagOpen(true) }}
+              votingIds={votingIds}
+              replyingTo={replyingTo}
+              onDeleteReply={handleDeleteReply}
+              onFlagReply={(r) => { setFlagTarget({ type: 'suggestion', id: r.id }); setFlagOpen(true) }}
+            />
           )}
 
           {/* Regular suggestions */}
-          {!loading && !error && listSuggs.length > 0 && (
-            <div className="mx-4 mt-4 mb-2 bg-sadak-card border border-sadak-border rounded-2xl overflow-hidden">
-              {listSuggs.map((sugg, idx) => (
-                <div key={sugg.id}>
-                  {idx > 0 && <div className="border-t border-sadak-border mx-4" />}
-                  <SuggRow
-                    sugg={sugg}
-                    isBest={false}
-                    user={user}
-                    t={t}
-                    lang={lang}
-                    onHelpful={() => handleHelpful(sugg)}
-                    onReply={handleReplyToggle}
-                    onDeleteSugg={() => handleDeleteSugg(sugg)}
-                    onFlag={() => { setFlagTarget({ type: 'suggestion', id: sugg.id }); setFlagOpen(true) }}
-                    votingIds={votingIds}
-                    replyingTo={replyingTo}
-                    onDeleteReply={handleDeleteReply}
-                    onFlagReply={(r) => { setFlagTarget({ type: 'suggestion', id: r.id }); setFlagOpen(true) }}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
+          {!loading && !error && listSuggs.map((sugg) => (
+            <SuggRow
+              key={sugg.id}
+              sugg={sugg}
+              isBest={false}
+              user={user}
+              t={t}
+              lang={lang}
+              onHelpful={() => handleHelpful(sugg)}
+              onReply={handleReplyToggle}
+              onDeleteSugg={() => handleDeleteSugg(sugg)}
+              onFlag={() => { setFlagTarget({ type: 'suggestion', id: sugg.id }); setFlagOpen(true) }}
+              votingIds={votingIds}
+              replyingTo={replyingTo}
+              onDeleteReply={handleDeleteReply}
+              onFlagReply={(r) => { setFlagTarget({ type: 'suggestion', id: r.id }); setFlagOpen(true) }}
+            />
+          ))}
 
           {/* Kindness note */}
           {!loading && !error && (
@@ -848,7 +840,7 @@ export default function SuggestionsSheet({
         >
           {!user ? (
             <button
-              onClick={() => { closeNoHistory(); navigate('/login') }}
+              onClick={() => navigate('/login')}
               className="w-full min-h-[48px] bg-sadak-tint border border-sadak-border text-sadak-brand font-semibold text-sm rounded-xl mb-1 hover:bg-sadak-brand hover:text-white transition-colors"
             >
               {t('logInToSuggest')}
@@ -886,7 +878,7 @@ export default function SuggestionsSheet({
               )}
 
               <div className="flex items-end gap-2">
-                {/* My avatar */}
+                {/* My avatar 36px */}
                 <div className="shrink-0 mb-1">
                   <Avatar
                     url={user.avatar_url}
@@ -894,7 +886,7 @@ export default function SuggestionsSheet({
                     size={36}
                   />
                 </div>
-                {/* Textarea */}
+                {/* Input pill */}
                 <div className="flex-1 flex flex-col">
                   <textarea
                     ref={textareaRef}
@@ -904,33 +896,31 @@ export default function SuggestionsSheet({
                     rows={1}
                     placeholder={replyingTo ? t('writeReply') : t('writeSuggestion')}
                     className={[
-                      'w-full border px-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 bg-sadak-bg text-sadak-ink placeholder:text-sadak-muted transition-colors',
-                      replyingTo ? 'border-sadak-brand' : 'border-sadak-border focus:border-sadak-brand',
+                      'rounded-full h-[44px] bg-sadak-tint border-0 focus:ring-2 focus:ring-sadak-brand/40 px-4 text-sm text-sadak-ink placeholder:text-sadak-muted flex-1 resize-none focus:outline-none transition-colors',
+                      replyingTo ? 'ring-2 ring-sadak-brand/40' : '',
                     ].join(' ')}
                     style={{
-                      minHeight: '48px',
+                      minHeight: '44px',
                       maxHeight: '120px',
                       overflowY: 'auto',
-                      borderRadius: '14px',
-                      paddingTop: '14px',
-                      paddingBottom: '14px',
+                      paddingTop: '12px',
+                      paddingBottom: '12px',
                     }}
                   />
                   {text.length > 400 && (
                     <p className="text-xs text-sadak-muted text-right mt-0.5">{text.length} / 500</p>
                   )}
                 </div>
-                {/* Send button */}
+                {/* Send button 44px round brand */}
                 <button
                   onClick={handleSend}
                   disabled={!text.trim() || sending}
                   aria-label={t('post')}
-                  className="flex items-center justify-center bg-sadak-brand text-white rounded-full hover:opacity-90 disabled:opacity-50 transition-opacity focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 shrink-0 mb-1"
-                  style={{ width: '44px', height: '44px' }}
+                  className="w-[44px] h-[44px] rounded-full bg-sadak-brand flex items-center justify-center shrink-0 hover:opacity-90 disabled:opacity-50 transition-opacity focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 mb-1"
                 >
                   {sending
-                    ? <Loader2 size={18} className="animate-spin" />
-                    : <Send size={18} />}
+                    ? <Loader2 size={18} className="animate-spin text-white" />
+                    : <Send size={18} className="text-white" />}
                 </button>
               </div>
             </div>
