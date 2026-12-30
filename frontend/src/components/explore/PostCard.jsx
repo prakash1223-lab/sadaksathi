@@ -19,6 +19,7 @@ import FlagSheet from '../FlagSheet'
 import Avatar from '../Avatar'
 import AuthorLink from '../AuthorLink'
 import PostPhotos from '../PostPhotos'
+import SuggestionsSheet from './SuggestionsSheet'
 
 const TOPIC_KEYS = {
   water:       'topicWater',
@@ -93,15 +94,24 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
   const { lang: settingsLang } = useSettings()
   const lang = langProp || settingsLang
 
-  const [menuOpen, setMenuOpen]   = useState(false)
-  const [flagOpen, setFlagOpen]   = useState(false)
-  const [expanded, setExpanded]   = useState(false)
+  const [menuOpen,       setMenuOpen]       = useState(false)
+  const [flagOpen,       setFlagOpen]       = useState(false)
+  const [expanded,       setExpanded]       = useState(false)
+  const [sheetOpen,      setSheetOpen]      = useState(false)
+  const [suggCount,      setSuggCount]      = useState(post.suggestion_count ?? 0)
+  const [bestId,         setBestId]         = useState(post.best_suggestion_id ?? null)
 
   // Measure whether the paragraph is actually cut by line-clamp-5.
   // Re-checks on resize and when lang changes (Nepali text may render taller).
   const [textRef, isClamped] = useTextClamp([lang])
 
   const showMenu = isLoggedIn && !post.is_mine
+
+  const openSheet = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setSheetOpen(true)
+  }
 
   const handleCardClick = (e) => {
     if (e.target.closest('button, a')) return
@@ -153,8 +163,6 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
   // Short-no-photo text is never clamped. For everything else the hook
   // measures the actual rendered paragraph height.
   const showSeeMore = !isShortNoPhoto && isClamped && !expanded
-
-  const suggCount = post.suggestion_count ?? 0
 
   return (
     <>
@@ -332,11 +340,14 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
 
           {/* Counts line */}
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-sadak-muted">
+            <button
+              onClick={openSheet}
+              className="text-xs text-sadak-muted hover:text-sadak-brand hover:underline transition-colors min-h-[36px] text-left"
+            >
               {suggCount === 1
                 ? t('suggestionCountOne', lang).replace('{n}', suggCount)
                 : t('suggestionCount', lang).replace('{n}', suggCount)}
-            </span>
+            </button>
           </div>
 
           {/* Divider */}
@@ -344,14 +355,13 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
 
           {/* Button row: Suggest | Share */}
           <div className="flex items-stretch">
-            <Link
-              to={`/posts/${post.id}`}
-              onClick={(e) => e.stopPropagation()}
+            <button
+              onClick={openSheet}
               className="flex-1 flex items-center justify-center gap-2 py-2 text-[15px] font-medium text-sadak-muted hover:bg-sadak-tint hover:text-sadak-brand rounded-xl transition-colors min-h-[44px]"
             >
               <Lightbulb size={18} />
               <span>{t('suggestButton', lang)}</span>
-            </Link>
+            </button>
             <button
               onClick={handleShare}
               className="flex-1 flex items-center justify-center gap-2 py-2 text-[15px] font-medium text-sadak-muted hover:bg-sadak-tint hover:text-sadak-brand rounded-xl transition-colors min-h-[44px]"
@@ -363,7 +373,14 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
 
           {/* Top/Best/Latest suggestion — Facebook comment style */}
           {post.top_suggestion && (
-            <div className="mt-3 flex items-start gap-2">
+            <div
+              className="mt-3 flex items-start gap-2 cursor-pointer hover:opacity-80 transition-opacity"
+              onClick={openSheet}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') openSheet(e) }}
+              aria-label={t('suggestionsHeading')}
+            >
               {/* 32px avatar */}
               <AuthorLink publicId={post.top_suggestion.author_public_id} stopCardClick className="shrink-0 mt-0.5">
                 <Avatar
@@ -423,6 +440,14 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
         targetType="post"
         targetId={post.id}
         onDone={onChanged}
+      />
+
+      <SuggestionsSheet
+        open={sheetOpen}
+        postId={post.id}
+        bestId={bestId}
+        onClose={() => setSheetOpen(false)}
+        onCountChange={(count) => setSuggCount(count)}
       />
     </>
   )
