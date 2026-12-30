@@ -148,6 +148,7 @@ export const STRINGS = {
   exploreTitle:          { en: 'Explore',                                      ne: 'अन्वेषण' },
   exploreSubtitle:       { en: 'Ask your neighbours. Share what you see.',      ne: 'छिमेकीहरूलाई सोध्नुस्। आफूले देखेको कुरा साझा गर्नुस्।' },
   exploreSearch:         { en: 'Search by area, road or category',             ne: 'क्षेत्र, सडक वा श्रेणी खोज्नुस्' },
+  exploreSearchPlaceholder: { en: 'Search',                                    ne: 'खोज्नुहोस्' },
   exploreReportBtn:      { en: 'Report an issue',                              ne: 'समस्या रिपोर्ट गर्नुस्' },
   tabLatest:             { en: 'Latest',                                       ne: 'नयाँ' },
   tabNearby:             { en: 'Nearby',                                       ne: 'नजिकैको' },

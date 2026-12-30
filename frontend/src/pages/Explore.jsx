@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { Search, ChevronDown, X, MapPin, Loader2 } from 'lucide-react'
+import { Search, ChevronDown, X, MapPin, Loader2, ArrowUpDown } from 'lucide-react'
 import { getExploreReports } from '../api/explore'
 import { getPosts } from '../api/posts'
 import { upvoteReport } from '../api/reports'
@@ -458,41 +458,39 @@ export default function Explore() {
   return (
     <div className="min-h-screen bg-sadak-page">
       <TopBar />
-      <div className="max-w-[944px] mx-auto px-4 py-6 pb-24 md:pb-8">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-sadak-text">{t('exploreTitle', lang)}</h1>
-          <p className="text-sadak-muted text-sm mt-1">{t('exploreSubtitle', lang)}</p>
+      <div className="max-w-[944px] mx-auto px-4 pt-3 pb-24 md:pb-8">
+        {/* Header — visually hidden, kept for screen readers */}
+        <div className="mb-2">
+          <h1 className="sr-only">{t('exploreTitle', lang)}</h1>
         </div>
 
         <div className="flex flex-col md:flex-row gap-6">
           {/* Left column */}
           <div className="flex-1 min-w-0">
-            {/* Search */}
-            <div className="relative mb-4">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-sadak-muted" />
-              <input
-                type="search"
-                placeholder={t('exploreSearch', lang)}
-                value={q}
-                onChange={e => setParam('q', e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 border border-sadak-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sadak-brand bg-sadak-card text-sadak-text placeholder:text-sadak-muted"
-              />
-            </div>
-
-            {/* Ward filter button */}
-            <div className="flex items-center gap-2 mb-4">
+            {/* Search + ward button — single row */}
+            <div className="flex items-center gap-2 mb-3">
+              <div className="relative flex-1 min-w-0">
+                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-sadak-muted pointer-events-none" />
+                <input
+                  type="search"
+                  aria-label={t('exploreSearchPlaceholder', lang)}
+                  placeholder={t('exploreSearchPlaceholder', lang)}
+                  value={q}
+                  onChange={e => setParam('q', e.target.value)}
+                  className="w-full pl-9 pr-3 py-2.5 border border-sadak-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sadak-brand bg-sadak-card text-sadak-text placeholder:text-sadak-muted min-h-[44px]"
+                />
+              </div>
               <button
                 onClick={() => setWardSheetOpen(true)}
                 className={[
-                  'flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium border transition-colors min-h-[40px]',
+                  'flex items-center gap-2 px-3 rounded-xl text-sm font-medium border transition-colors min-h-[44px] shrink-0',
                   activeMuni
                     ? 'bg-sadak-brand text-white border-transparent'
                     : 'bg-sadak-card border-sadak-border text-sadak-muted hover:border-sadak-brand hover:text-sadak-brand',
                 ].join(' ')}
               >
                 <MapPin size={15} className={activeMuni ? 'text-white' : 'text-sadak-muted'} />
-                <span className="truncate max-w-[200px]">
+                <span className="truncate max-w-[140px]">
                   {activeMuni
                     ? wardLabel(activeMuni, activeWard ? Number(activeWard) : null, lang)
                     : t('chooseWard', lang)
@@ -503,7 +501,7 @@ export default function Explore() {
                 <button
                   onClick={clearWardFilter}
                   aria-label={t('close', lang)}
-                  className="flex items-center justify-center min-w-[36px] min-h-[36px] rounded-xl border border-sadak-border text-sadak-muted hover:bg-sadak-tint transition-colors"
+                  className="flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl border border-sadak-border text-sadak-muted hover:bg-sadak-tint transition-colors shrink-0"
                 >
                   <X size={15} />
                 </button>
@@ -513,25 +511,33 @@ export default function Explore() {
             {/* Composer */}
             <ExploreComposer />
 
-            {/* Tabs */}
-            <div className="flex gap-1 mb-4 border-b border-sadak-border">
-              {TABS.map(tabKey => (
-                <button key={tabKey} onClick={() => setParam('tab', tabKey)}
-                  className={`px-4 py-2 text-sm font-medium transition-colors ${
-                    tab === tabKey
-                      ? 'text-sadak-brand border-b-2 border-sadak-brand'
-                      : 'text-sadak-muted hover:text-sadak-text'
-                  }`}>
-                  {t('tab' + tabKey.charAt(0).toUpperCase() + tabKey.slice(1), lang)}
-                </button>
-              ))}
-            </div>
-
-            {/* Type filter chip row */}
-            <div className="flex gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar">
+            {/* Sort control + type filter chips — single scrollable row */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar">
+              {/* Sort select */}
+              <div className="flex items-center gap-1.5 shrink-0 min-h-[44px]">
+                <ArrowUpDown size={15} className="text-sadak-muted shrink-0" aria-hidden="true" />
+                <div className="relative">
+                  <select
+                    value={tab}
+                    onChange={e => setParam('tab', e.target.value)}
+                    aria-label={t('tabLatest', lang)}
+                    className="appearance-none pl-2 pr-7 py-2 rounded-xl border border-sadak-border bg-sadak-card text-sadak-text text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sadak-brand cursor-pointer min-h-[44px]"
+                  >
+                    {TABS.map(tabKey => (
+                      <option key={tabKey} value={tabKey}>
+                        {t('tab' + tabKey.charAt(0).toUpperCase() + tabKey.slice(1), lang)}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={14} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-sadak-muted" />
+                </div>
+              </div>
+              {/* Divider */}
+              <div className="border-l border-sadak-border h-6 shrink-0" aria-hidden="true" />
+              {/* Type filter chips */}
               {TYPE_FILTERS.map(tf => (
                 <button key={tf.key} onClick={() => setParam('type', tf.key)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors min-h-[44px] shrink-0 ${
                     type === tf.key
                       ? 'bg-sadak-brand text-white'
                       : 'bg-sadak-card border border-sadak-border text-sadak-muted hover:border-sadak-brand hover:text-sadak-brand'
