@@ -17,6 +17,7 @@ import { timeAgo } from '../../utils/time'
 import FlagSheet from '../FlagSheet'
 import Avatar from '../Avatar'
 import AuthorLink from '../AuthorLink'
+import PostPhotos from '../PostPhotos'
 
 const TOPIC_KEYS = {
   water:       'topicWater',
@@ -63,10 +64,12 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
   return (
     <>
       <div
-        className="bg-sadak-card rounded-2xl border border-sadak-border shadow-sm p-4 mb-3 cursor-pointer hover:shadow-md transition-shadow"
+        className="bg-sadak-card rounded-2xl border border-sadak-border shadow-sm mb-3 cursor-pointer hover:shadow-md transition-shadow overflow-hidden"
         onClick={handleCardClick}
         role="article"
       >
+        {/* Padded content above photos */}
+        <div className="px-4 pt-4">
         {/* Header */}
         <div className="flex items-start gap-3 mb-3">
           <AuthorLink publicId={post.author?.public_id} stopCardClick>
@@ -156,35 +159,20 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
             {post.text}
           </p>
         )}
+        </div>{/* end padded top section */}
 
-        {/* Photos */}
-        {photos.length === 1 && (
-          <div className="rounded-xl overflow-hidden mb-3 bg-sadak-tint">
-            <img
-              src={getPhotoUrl(photos[0])}
+        {/* Photos — edge to edge */}
+        {photos.length > 0 && (
+          <div className="mb-0">
+            <PostPhotos
+              urls={photos.map(getPhotoUrl)}
               alt="Post photo"
-              className="w-full max-h-[260px] object-cover"
-              loading="lazy"
-              onError={(e) => { e.currentTarget.parentElement.style.display = 'none' }}
             />
           </div>
         )}
-        {photos.length >= 2 && (
-          <div className={`grid gap-2 mb-3 ${photos.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
-            {photos.slice(0, 3).map((url, i) => (
-              <div key={i} className="rounded-xl overflow-hidden bg-sadak-tint aspect-square">
-                <img
-                  src={getPhotoUrl(url)}
-                  alt={`Post photo ${i + 1}`}
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                  onError={(e) => { e.currentTarget.parentElement.style.display = 'none' }}
-                />
-              </div>
-            ))}
-          </div>
-        )}
 
+        {/* Padded content below photos */}
+        <div className="px-4 pt-3 pb-4">
         {/* Topic chip */}
         {topicLabel && (
           <div className="mb-3">
@@ -272,6 +260,7 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
             {t('suggestButton', lang)}
           </Link>
         </div>
+        </div>{/* end padded bottom section */}
       </div>
 
       <FlagSheet

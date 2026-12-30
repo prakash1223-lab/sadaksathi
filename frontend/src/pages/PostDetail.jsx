@@ -8,6 +8,7 @@ import TopBar from '../components/TopBar'
 import FlagSheet from '../components/FlagSheet'
 import Avatar from '../components/Avatar'
 import AuthorLink from '../components/AuthorLink'
+import PostPhotos from '../components/PostPhotos'
 import {
   getPost, getSuggestions, addSuggestion, deleteSuggestion,
   deletePost, voteHelpful, unvoteHelpful, setBestSuggestion,
@@ -497,6 +498,7 @@ export default function PostDetail() {
 
         {/* ── Post card ── */}
         <div className="bg-sadak-card border border-sadak-border rounded-[20px] overflow-hidden">
+          {/* Padded header area */}
           <div className="p-4" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
 
             {/* Author row with topic chip at top right */}
@@ -593,30 +595,19 @@ export default function PostDetail() {
               {post.text}
             </p>
 
-            {/* Photos */}
-            {photos.length === 1 && (
-              <img
-                src={getPhotoUrl(photos[0])}
-                alt="Post photo"
-                className="w-full rounded-xl object-cover max-h-80 cursor-pointer"
-                onClick={() => setPhotoOverlay(0)}
-              />
-            )}
-            {photos.length >= 2 && (
-              <div className="grid grid-cols-2 gap-1.5">
-                {photos.map((url, i) => (
-                  <img
-                    key={i}
-                    src={getPhotoUrl(url)}
-                    alt={`Post photo ${i + 1}`}
-                    className="w-full rounded-xl object-cover h-40 cursor-pointer"
-                    onClick={() => setPhotoOverlay(i)}
-                  />
-                ))}
-              </div>
-            )}
+          </div>{/* end padded header area */}
 
-            {/* Owner button — inside the post card at the bottom */}
+          {/* Photos — edge to edge inside the card */}
+          {photos.length > 0 && (
+            <PostPhotos
+              urls={photos.map(getPhotoUrl)}
+              alt="Post photo"
+              onPhotoClick={(i) => setPhotoOverlay(i)}
+            />
+          )}
+
+          {/* Padded bottom area */}
+          <div className="p-4" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {post.is_mine && (
               <div className="space-y-1.5 pt-1">
                 <button

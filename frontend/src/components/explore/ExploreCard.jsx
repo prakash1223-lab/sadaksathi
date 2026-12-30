@@ -5,6 +5,7 @@ import { t } from '../../i18n'
 import { timeAgo } from '../../utils/time'
 import Avatar from '../Avatar'
 import AuthorLink from '../AuthorLink'
+import PostPhotos from '../PostPhotos'
 
 // Map category keys to display labels (English and Nepali)
 const CAT_LABELS = {
@@ -109,10 +110,12 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
 
   return (
     <div
-      className="bg-sadak-card rounded-2xl border border-sadak-border shadow-sm p-4 mb-3 cursor-pointer hover:shadow-md transition-shadow"
+      className="bg-sadak-card rounded-2xl border border-sadak-border shadow-sm mb-3 cursor-pointer hover:shadow-md transition-shadow overflow-hidden"
       onClick={handleCardClick}
       role="article"
     >
+      {/* Padded header + description */}
+      <div className="px-4 pt-4">
       {/* Header row */}
       <div className="flex items-start gap-3 mb-3">
         {/* Avatar */}
@@ -146,25 +149,25 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
           {report.description}
         </p>
       )}
+      </div>{/* end padded header */}
 
-      {/* Photo */}
+      {/* Photo — edge to edge, with area label overlay */}
       {report.photo_url && (
-        <div className="relative rounded-xl overflow-hidden mb-3 bg-sadak-tint">
-          <img
-            src={report.photo_url}
+        <div className="relative mb-0">
+          <PostPhotos
+            urls={[report.photo_url]}
             alt={report.area_name || 'Report photo'}
-            className="w-full h-48 md:h-[360px] object-cover"
-            loading="lazy"
-            onError={(e) => { e.currentTarget.parentElement.style.display = 'none' }}
           />
           {areaDisplay && (
-            <span className="absolute bottom-2 left-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full">
+            <span className="absolute bottom-2 left-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full pointer-events-none">
               {areaDisplay}
             </span>
           )}
         </div>
       )}
 
+      {/* Padded footer */}
+      <div className="px-4 pt-3 pb-4">
       {/* Category chip */}
       {categoryLabel && (
         <div className="mb-3">
@@ -212,6 +215,7 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
           <span>{t('share', lang)}</span>
         </button>
       </div>
+      </div>{/* end padded footer */}
     </div>
   )
 }
