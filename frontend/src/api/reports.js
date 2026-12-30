@@ -43,9 +43,10 @@ export const analyzeReportPhoto = (file) => {
 }
 
 // ── Comments ──────────────────────────────────────────────────────────────────
-export const getComments  = (reportId)          => api.get(`/reports/${reportId}/comments/me`)
-export const addComment   = (reportId, content) => api.post(`/reports/${reportId}/comments`, { content })
-export const deleteComment = (commentId)        => api.delete(`/comments/${commentId}`)
+export const getComments       = (reportId)          => api.get(`/reports/${reportId}/comments/me`)
+export const getPublicComments = (reportId)          => api.get(`/reports/${reportId}/comments`)
+export const addComment        = (reportId, content) => api.post(`/reports/${reportId}/comments`, { content })
+export const deleteComment     = (commentId)         => api.delete(`/comments/${commentId}`)
 
 // ── Reviews ───────────────────────────────────────────────────────────────────
 export const getReviews  = (reportId)       => api.get(`/reports/${reportId}/reviews`)

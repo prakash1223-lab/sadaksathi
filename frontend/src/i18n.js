@@ -392,6 +392,16 @@ export const STRINGS = {
   helpfulCount:       { en: '{n} helpful',       ne: '{n} उपयोगी' },
   helpfulCountOne:    { en: '{n} helpful',       ne: '{n} उपयोगी' },
 
+  // ── CommentsSheet ──────────────────────────────────────────────────────────
+  commentsHeading:         { en: 'Comments',                             ne: 'टिप्पणीहरू' },
+  noCommentsYetSheet:      { en: 'No comments yet. Be the first!',       ne: 'अहिलेसम्म कुनै टिप्पणी छैन। पहिलो हुनुस्!' },
+  writeComment:            { en: 'Write a comment…',                    ne: 'टिप्पणी लेख्नुस्…' },
+  logInToComment:          { en: 'Log in to write a comment',            ne: 'टिप्पणी लेख्न लगइन गर्नुस्' },
+  deleteCommentConfirm:    { en: 'Delete this comment?',                 ne: 'यो टिप्पणी मेटाउने?' },
+  commentDeleted:          { en: 'Comment deleted.',                     ne: 'टिप्पणी मेटाइयो।' },
+  deleteCommentButton:     { en: 'Delete',                               ne: 'मेटाउनुस्' },
+  reportGone:              { en: 'This report is no longer available.',  ne: 'यो रिपोर्ट अब उपलब्ध छैन।' },
+
 }
 
 /**

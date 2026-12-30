@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTextClamp } from './useTextClamp'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { ThumbsUp, MessageCircle, Share2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { t } from '../../i18n'
@@ -8,6 +8,7 @@ import { timeAgo } from '../../utils/time'
 import Avatar from '../Avatar'
 import AuthorLink from '../AuthorLink'
 import PostPhotos from '../PostPhotos'
+import CommentsSheet from './CommentsSheet'
 
 // Map category keys to display labels
 const CAT_LABELS = {
@@ -77,6 +78,8 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
 
   const [photoFailed, setPhotoFailed] = useState(false)
   const [expanded, setExpanded]       = useState(false)
+  const [commentsOpen, setCommentsOpen] = useState(false)
+  const [localCommentCount, setLocalCommentCount] = useState(null)
 
   // Measure whether the paragraph is actually cut by line-clamp-5.
   const [textRef, isClamped] = useTextClamp([lang])
@@ -125,7 +128,12 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
   const showSeeMore = !isShortNoPhoto && isClamped && !expanded
 
   const upvoteCount   = report.upvotes ?? 0
-  const commentCount  = report.comment_count ?? 0
+  const commentCount  = localCommentCount ?? (report.comment_count ?? 0)
+
+  const handleOpenComments = (e) => {
+    e.stopPropagation()
+    setCommentsOpen(true)
+  }
 
   return (
     <div
@@ -227,11 +235,14 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
             )}
           </span>
           {commentCount > 0 && (
-            <span className="text-xs text-sadak-muted">
+            <button
+              onClick={handleOpenComments}
+              className="text-xs text-sadak-muted hover:underline"
+            >
               {commentCount === 1
                 ? t('commentCountOne', lang).replace('{n}', commentCount)
                 : t('commentCount', lang).replace('{n}', commentCount)}
-            </span>
+            </button>
           )}
         </div>
 
@@ -257,16 +268,15 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
             <span>{t('helpfulButton', lang)}</span>
           </button>
 
-          {/* Comment — links to report detail */}
-          <Link
-            to={`/reports/${report.id}`}
-            onClick={(e) => e.stopPropagation()}
+          {/* Comment — opens CommentsSheet */}
+          <button
+            onClick={handleOpenComments}
             className="flex-1 flex items-center justify-center gap-2 py-2 text-[15px] font-medium text-sadak-muted hover:bg-sadak-tint hover:text-sadak-brand rounded-xl transition-colors min-h-[44px]"
             aria-label={t('commentButton', lang)}
           >
             <MessageCircle size={18} />
             <span>{t('commentButton', lang)}</span>
-          </Link>
+          </button>
 
           {/* Share */}
           <button
@@ -279,6 +289,14 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
           </button>
         </div>
       </div>
+
+      {/* CommentsSheet — portalled, keyed to this report */}
+      <CommentsSheet
+        open={commentsOpen}
+        reportId={String(report.id)}
+        onClose={() => setCommentsOpen(false)}
+        onCountChange={(n) => setLocalCommentCount(n)}
+      />
     </div>
   )
 }

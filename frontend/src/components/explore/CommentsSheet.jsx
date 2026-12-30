@@ -1,0 +1,432 @@
+/**
+ * CommentsSheet.jsx
+ *
+ * Facebook-style comments panel for a Report, opened from ExploreCard.
+ * - Phone:   bottom sheet, 90dvh
+ * - md+:     centred modal, ~560px wide
+ *
+ * Rendered via ReactDOM.createPortal so it never sits inside the card's
+ * clickable element.
+ *
+ * Z-index ladder (same as SuggestionsSheet):
+ *   BottomNav / "+" FAB    z-[1100]
+ *   CommentsSheet          z-[1200]   (above BottomNav)
+ *   Internal DotsMenu      z-[1300]   (above sheet)
+ *   Internal FlagModal     z-[1300]   (above sheet)
+ */
+
+import { useState, useEffect, useRef, useCallback } from 'react'
+import ReactDOM from 'react-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { X, Send, Loader2, AlertTriangle } from 'lucide-react'
+import Avatar from '../Avatar'
+import AuthorLink from '../AuthorLink'
+import { getComments, getPublicComments, addComment, deleteComment } from '../../api/reports'
+import { timeAgo } from '../../utils/time'
+import { showGlobalToast } from '../../utils/toast'
+import { useAuth } from '../../context/AuthContext'
+import { useSettings } from '../../context/SettingsContext'
+import { t as tr } from '../../i18n'
+import { SheetDotsMenu, SheetMenuItem, FlagModal } from './sheetParts'
+
+function initials(s = '') {
+  if (!s) return '?'
+  const parts = s.trim().split(' ')
+  return parts.length >= 2
+    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+    : s.slice(0, 2).toUpperCase()
+}
+
+// ── Comment row ───────────────────────────────────────────────────────────────
+function CommentRow({ comment, t, lang, user, onDelete, onFlag }) {
+  return (
+    <div className="flex items-start gap-2 px-3 pt-1.5">
+      {/* Avatar 36px */}
+      <AuthorLink publicId={comment.user?.public_id} className="shrink-0">
+        <Avatar
+          url={comment.user?.avatar_url}
+          initials={comment.user?.avatar_initials || initials(comment.user?.name)}
+          size={36}
+          tabIndex={-1}
+          aria-hidden
+        />
+      </AuthorLink>
+
+      {/* Column: bubble + action row */}
+      <div className="min-w-0 flex-1">
+        {/* Bubble */}
+        <div className="bg-sadak-tint rounded-[18px] px-3 py-2 w-fit max-w-full">
+          <AuthorLink
+            publicId={comment.user?.public_id}
+            className="font-bold text-[13px] text-sadak-ink leading-tight"
+          >
+            {comment.user?.name}
+          </AuthorLink>
+          <p
+            className="text-[14px] leading-[1.4] break-words text-sadak-ink"
+            style={{ whiteSpace: 'pre-line' }}
+          >
+            {comment.content}
+          </p>
+        </div>
+
+        {/* Action row */}
+        <div className="flex items-center gap-2 px-1.5 mt-0.5">
+          <span className="text-xs text-sadak-muted">{timeAgo(comment.created_at, lang)}</span>
+          {comment.is_mine && (
+            <button
+              onClick={() => onDelete(comment)}
+              className="text-xs font-semibold text-sadak-muted hover:text-red-500 transition-colors min-h-[44px] px-1"
+            >
+              {t('deleteCommentButton')}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Three-dot menu — only for other people's comments, logged-in only */}
+      {user && !comment.is_mine && (
+        <SheetDotsMenu>
+          {(close) => (
+            <SheetMenuItem onClick={() => { close(); onFlag(comment) }}>
+              {t('flag_menu_item')}
+            </SheetMenuItem>
+          )}
+        </SheetDotsMenu>
+      )}
+    </div>
+  )
+}
+
+// ── Main export ───────────────────────────────────────────────────────────────
+/**
+ * @param {object}   props
+ * @param {boolean}  props.open          — trigger to navigate (open the sheet)
+ * @param {string}   props.reportId      — report id to load comments for
+ * @param {function} props.onClose       — called when user closes the sheet
+ * @param {function} props.onCountChange — called with the new comment count after add/delete
+ */
+export default function CommentsSheet({ open, reportId, onClose, onCountChange }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { user } = useAuth()
+  const { lang } = useSettings()
+  const t = useCallback((key) => tr(key, lang), [lang])
+
+  // The sheet is open when location.state?.commentsSheet === reportId
+  const isOpen = location.state?.commentsSheet === reportId
+
+  // When `open` prop transitions to true, push a history entry
+  useEffect(() => {
+    if (open && reportId) {
+      navigate(
+        location.pathname + location.search + '#comments-' + reportId,
+        { state: { commentsSheet: reportId }, replace: false },
+      )
+    }
+  }, [open, reportId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Close via navigate(-1) and notify parent to reset open prop
+  const closeSheet = useCallback(() => {
+    onClose?.()
+    navigate(-1)
+  }, [navigate, onClose])
+
+  // ── Sheet state ────────────────────────────────────────────────────────────
+  const [comments, setComments]   = useState([])
+  const [loading, setLoading]     = useState(false)
+  const [error, setError]         = useState(null)   // null | 'network'
+
+  // Input
+  const [text, setText]           = useState('')
+  const [sending, setSending]     = useState(false)
+  const textareaRef               = useRef(null)
+  const bottomRef                 = useRef(null)
+
+  // Flag modal
+  const [flagOpen, setFlagOpen]   = useState(false)
+  const [flagTarget, setFlagTarget] = useState({ type: '', id: null })
+
+  // ── Auto-resize textarea ───────────────────────────────────────────────────
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = '48px'
+    el.style.height = Math.min(Math.max(el.scrollHeight, 48), 120) + 'px'
+  }, [text])
+
+  // ── Load comments ──────────────────────────────────────────────────────────
+  const load = useCallback(async () => {
+    if (!reportId) return
+    setLoading(true)
+    setError(null)
+    try {
+      // Logged-in: use /comments/me which includes is_mine flag
+      // Logged-out: use public endpoint GET /reports/{id}/comments
+      const res = user
+        ? await getComments(reportId)
+        : await getPublicComments(reportId)
+      // oldest first
+      const sorted = [...(res.data ?? [])].sort(
+        (a, b) => new Date(a.created_at) - new Date(b.created_at),
+      )
+      setComments(sorted)
+    } catch {
+      setError('network')
+    } finally {
+      setLoading(false)
+    }
+  }, [reportId, user])
+
+  // Load when sheet opens
+  useEffect(() => {
+    if (isOpen && reportId) {
+      load()
+    }
+  }, [isOpen, reportId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Body scroll lock ───────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!isOpen) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [isOpen])
+
+  // ── Keyboard: Escape closes ────────────────────────────────────────────────
+  useEffect(() => {
+    if (!isOpen) return
+    const handler = (e) => {
+      if (e.key === 'Escape' && !flagOpen) closeSheet()
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [isOpen, flagOpen, closeSheet])
+
+  // ── Delete comment ─────────────────────────────────────────────────────────
+  const handleDelete = async (comment) => {
+    if (!window.confirm(t('deleteCommentConfirm'))) return
+    try {
+      await deleteComment(comment.id)
+      const updated = comments.filter(c => c.id !== comment.id)
+      setComments(updated)
+      onCountChange?.(updated.length)
+      showGlobalToast(t('commentDeleted'), 'success')
+    } catch {
+      showGlobalToast(t('couldNotSend'), 'error')
+    }
+  }
+
+  // ── Send comment ───────────────────────────────────────────────────────────
+  const handleSend = async () => {
+    if (!text.trim() || sending) return
+    setSending(true)
+    try {
+      const res = await addComment(reportId, text.trim())
+      const newComment = res.data
+      const updated = [...comments, newComment]
+      setComments(updated)
+      onCountChange?.(updated.length)
+      setText('')
+      // Scroll new comment into view
+      setTimeout(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+      }, 50)
+    } catch (err) {
+      const status = err.response?.status
+      if (status === 400) {
+        showGlobalToast(
+          err.response?.data?.detail || err.response?.data?.message || t('couldNotSend'),
+          'error',
+        )
+      } else if (status === 404) {
+        showGlobalToast(t('reportGone'), 'error')
+        closeSheet()
+      } else {
+        // 429 is handled globally by the API client; all other errors keep the text
+        showGlobalToast(t('couldNotSend'), 'error')
+      }
+    } finally {
+      setSending(false)
+    }
+  }
+
+  if (!isOpen) return null
+
+  // ── Sheet markup ───────────────────────────────────────────────────────────
+  const sheetContent = (
+    <>
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 z-[1200] bg-black/50"
+        onClick={closeSheet}
+        aria-hidden="true"
+      />
+
+      {/* Panel */}
+      <div
+        className={[
+          'fixed z-[1200] flex flex-col bg-sadak-card',
+          // Phone: bottom sheet 90dvh
+          'bottom-0 left-0 right-0 rounded-t-2xl',
+          'h-[90dvh]',
+          // md+: centred modal
+          'md:bottom-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2',
+          'md:w-full md:max-w-[560px] md:h-auto md:max-h-[90dvh]',
+          'md:rounded-2xl',
+        ].join(' ')}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('commentsHeading')}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* ── Header ── */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-sadak-border shrink-0">
+          <h2 className="text-base font-bold text-sadak-ink">{t('commentsHeading')}</h2>
+          <button
+            onClick={closeSheet}
+            aria-label={t('close')}
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-sadak-tint transition-colors focus:outline-none focus:ring-2 focus:ring-sadak-brand/40"
+          >
+            <X size={20} className="text-sadak-muted" />
+          </button>
+        </div>
+
+        {/* ── Scrollable list ── */}
+        <div
+          className="flex-1 overflow-y-auto"
+          style={{
+            paddingBottom: user
+              ? 'calc(80px + env(safe-area-inset-bottom, 0px))'
+              : 'calc(68px + env(safe-area-inset-bottom, 0px))',
+          }}
+        >
+          {/* Loading */}
+          {loading && (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 size={22} className="animate-spin text-sadak-muted" />
+            </div>
+          )}
+
+          {/* Error */}
+          {!loading && error && (
+            <div className="flex flex-col items-center justify-center py-10 px-4 text-center gap-3">
+              <AlertTriangle size={24} className="text-sadak-muted" />
+              <p className="text-sadak-ink font-semibold text-sm">{t('connectionError')}</p>
+              <button
+                onClick={load}
+                className="bg-sadak-brand text-white font-semibold px-5 py-2.5 rounded-xl text-sm min-h-[44px]"
+              >
+                {t('retry')}
+              </button>
+            </div>
+          )}
+
+          {/* Empty */}
+          {!loading && !error && comments.length === 0 && (
+            <p className="text-sm text-sadak-muted text-center py-10 px-4">
+              {t('noCommentsYetSheet')}
+            </p>
+          )}
+
+          {/* Comment rows — oldest first */}
+          {!loading && !error && comments.map((comment) => (
+            <CommentRow
+              key={comment.id}
+              comment={comment}
+              t={t}
+              lang={lang}
+              user={user}
+              onDelete={handleDelete}
+              onFlag={(c) => { setFlagTarget({ type: 'comment', id: c.id }); setFlagOpen(true) }}
+            />
+          ))}
+
+          {/* Scroll anchor */}
+          <div ref={bottomRef} />
+
+          {/* Kindness note */}
+          {!loading && !error && (
+            <div
+              className="text-sadak-muted bg-sadak-tint rounded-xl px-4 py-3 mx-4 mt-2 mb-4"
+              style={{ fontSize: '13px' }}
+            >
+              {t('kindnessNote')}
+            </div>
+          )}
+        </div>
+
+        {/* ── Fixed input area ── */}
+        <div
+          className="shrink-0 border-t border-sadak-border bg-sadak-card px-4 pt-3"
+          style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 12px), 12px)' }}
+        >
+          {!user ? (
+            <button
+              onClick={() => navigate('/login')}
+              className="w-full min-h-[48px] bg-sadak-tint border border-sadak-border text-sadak-brand font-semibold text-sm rounded-xl mb-1 hover:bg-sadak-brand hover:text-white transition-colors"
+            >
+              {t('logInToComment')}
+            </button>
+          ) : (
+            <div className="flex items-end gap-2 pb-1">
+              {/* My avatar 36px */}
+              <div className="shrink-0 mb-1">
+                <Avatar
+                  url={user.avatar_url}
+                  initials={initials(user.name)}
+                  size={36}
+                />
+              </div>
+              {/* Input pill */}
+              <div className="flex-1 flex flex-col">
+                <textarea
+                  ref={textareaRef}
+                  value={text}
+                  onChange={(e) => setText(e.target.value.slice(0, 500))}
+                  maxLength={500}
+                  rows={1}
+                  placeholder={t('writeComment')}
+                  className="rounded-full h-[44px] bg-sadak-tint border-0 focus:ring-2 focus:ring-sadak-brand/40 px-4 text-sm text-sadak-ink placeholder:text-sadak-muted flex-1 resize-none focus:outline-none transition-colors"
+                  style={{
+                    minHeight: '44px',
+                    maxHeight: '120px',
+                    overflowY: 'auto',
+                    paddingTop: '12px',
+                    paddingBottom: '12px',
+                  }}
+                />
+                {text.length > 400 && (
+                  <p className="text-xs text-sadak-muted text-right mt-0.5">{text.length} / 500</p>
+                )}
+              </div>
+              {/* Send button 44px round brand */}
+              <button
+                onClick={handleSend}
+                disabled={!text.trim() || sending}
+                aria-label={t('post')}
+                className="w-[44px] h-[44px] rounded-full bg-sadak-brand flex items-center justify-center shrink-0 hover:opacity-90 disabled:opacity-50 transition-opacity focus:outline-none focus:ring-2 focus:ring-sadak-brand/40 mb-1"
+              >
+                {sending
+                  ? <Loader2 size={18} className="animate-spin text-white" />
+                  : <Send size={18} className="text-white" />}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Flag modal — z-[1300] sits above the sheet */}
+      <FlagModal
+        open={flagOpen}
+        targetType={flagTarget.type}
+        targetId={flagTarget.id}
+        onClose={() => setFlagOpen(false)}
+        lang={lang}
+        t={t}
+      />
+    </>
+  )
+
+  return ReactDOM.createPortal(sheetContent, document.body)
+}
