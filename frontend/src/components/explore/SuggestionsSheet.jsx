@@ -359,7 +359,7 @@ function SuggRow({
               </AuthorLink>
               {isBest && (
                 <span className="text-[13px] font-semibold" style={{ color: 'var(--color-brand)' }}>
-                  · {t('bestSuggestion')}
+                  · {t('bestLabel')}
                 </span>
               )}
             </div>

@@ -260,6 +260,7 @@ export const STRINGS = {
   // ── Explore v3 — PostCard ──────────────────────────────────────────────────
   postSolved:        { en: 'Solved',                                                                              ne: 'समाधान' },
   bestSuggestion:    { en: 'Best suggestion',                                                                     ne: 'सर्वोत्तम सुझाव' },
+  bestLabel:         { en: 'Best',                                                                                ne: 'Best' },
   topSuggestion:     { en: 'Top suggestion',                                                                      ne: 'शीर्ष सुझाव' },
   latestSuggestion:  { en: 'Latest suggestion',                                                                   ne: 'नवीनतम सुझाव' },
   suggestionHelpful: { en: 'Helpful',                                                                             ne: 'उपयोगी' },
