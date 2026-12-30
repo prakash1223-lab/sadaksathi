@@ -283,17 +283,9 @@ function ReplyRow({ reply, t, lang, user, onDeleteReply, onFlagReply }) {
           </p>
         </div>
 
-        {/* Action row */}
+        {/* Action row — time only; Report/Delete are in the three-dot menu */}
         <div className="flex items-center gap-1 px-1.5 mt-0.5">
           <span className="text-xs text-sadak-muted">{timeAgo(reply.created_at, lang)}</span>
-          {user && (
-            <button
-              onClick={() => reply.is_mine ? onDeleteReply(reply) : onFlagReply(reply)}
-              className="text-xs font-bold text-sadak-muted hover:text-sadak-brand min-h-[44px] px-1.5 transition-colors"
-            >
-              {reply.is_mine ? t('deleteReply') : t('flag_menu_item')}
-            </button>
-          )}
         </div>
       </div>
 
