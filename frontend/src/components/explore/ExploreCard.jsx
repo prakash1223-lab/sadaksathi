@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTextClamp } from './useTextClamp'
 import { useNavigate, Link } from 'react-router-dom'
 import { ThumbsUp, MessageCircle, Share2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -77,6 +78,9 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
   const [photoFailed, setPhotoFailed] = useState(false)
   const [expanded, setExpanded]       = useState(false)
 
+  // Measure whether the paragraph is actually cut by line-clamp-5.
+  const [textRef, isClamped] = useTextClamp([lang])
+
   const handleCardClick = (e) => {
     if (e.target.closest('button, a')) return
     navigate(`/reports/${report.id}`)
@@ -118,7 +122,7 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
   const descText = report.description || ''
   const isShortNoPhoto = !hasPhoto && descText.length <= 100
   const textSizeClass  = isShortNoPhoto ? 'text-[22px] leading-snug' : 'text-[15px] leading-relaxed'
-  const needsClamp = descText.length > 0 && !isShortNoPhoto
+  const showSeeMore = !isShortNoPhoto && isClamped && !expanded
 
   const upvoteCount   = report.upvotes ?? 0
   const commentCount  = report.comment_count ?? 0
@@ -179,15 +183,16 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
         {descText && (
           <div className="mb-3 mt-2">
             <p
+              ref={textRef}
               className={[
                 textSizeClass,
                 'text-sadak-text whitespace-pre-line',
-                needsClamp && !expanded ? 'line-clamp-5' : '',
+                !isShortNoPhoto && !expanded ? 'line-clamp-5' : '',
               ].join(' ')}
             >
               {descText}
             </p>
-            {needsClamp && !expanded && (
+            {showSeeMore && (
               <button
                 onClick={(e) => { e.stopPropagation(); setExpanded(true) }}
                 className="mt-0.5 text-[15px] text-sadak-brand font-medium hover:underline min-h-[44px] flex items-center"
@@ -223,7 +228,9 @@ export default function ExploreCard({ report, lang = 'en', onUpvote }) {
           </span>
           {commentCount > 0 && (
             <span className="text-xs text-sadak-muted">
-              {t('commentCount', lang).replace('{n}', commentCount)}
+              {commentCount === 1
+                ? t('commentCountOne', lang).replace('{n}', commentCount)
+                : t('commentCount', lang).replace('{n}', commentCount)}
             </span>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTextClamp } from './useTextClamp'
 import { useNavigate, Link } from 'react-router-dom'
 import {
   MoreVertical,
@@ -96,6 +97,10 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
   const [flagOpen, setFlagOpen]   = useState(false)
   const [expanded, setExpanded]   = useState(false)
 
+  // Measure whether the paragraph is actually cut by line-clamp-5.
+  // Re-checks on resize and when lang changes (Nepali text may render taller).
+  const [textRef, isClamped] = useTextClamp([lang])
+
   const showMenu = isLoggedIn && !post.is_mine
 
   const handleCardClick = (e) => {
@@ -145,11 +150,9 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
   const isShortNoPhoto = !photos.length && (post.text || '').length <= 100
   const textSizeClass  = isShortNoPhoto ? 'text-[22px] leading-snug' : 'text-[15px] leading-relaxed'
 
-  // "See more" clamp — only when text is more than 5 lines (approx 450 chars heuristic is not
-  // reliable; we use line-clamp-5 and a ResizeObserver-free approach: show the button always
-  // when text is long, but hide it when expanded. The spec says show "See more / थप हेर्नुहोस्"
-  // only when the text is really cut — we show it when text > 5 lines (line-clamp-5 applies).
-  const needsClamp = (post.text || '').length > 0 && !isShortNoPhoto
+  // Short-no-photo text is never clamped. For everything else the hook
+  // measures the actual rendered paragraph height.
+  const showSeeMore = !isShortNoPhoto && isClamped && !expanded
 
   const suggCount = post.suggestion_count ?? 0
 
@@ -294,16 +297,17 @@ export default function PostCard({ post, lang: langProp, onChanged }) {
           {post.text && (
             <div className="mb-3">
               <p
+                ref={textRef}
                 className={[
                   textSizeClass,
                   'text-sadak-text whitespace-pre-line',
-                  needsClamp && !expanded ? 'line-clamp-5' : '',
+                  !isShortNoPhoto && !expanded ? 'line-clamp-5' : '',
                 ].join(' ')}
               >
                 {post.text}
               </p>
-              {/* "See more" only when clamped; hidden once expanded */}
-              {needsClamp && !expanded && (
+              {/* "See more" only when the clamp is actually cutting text */}
+              {showSeeMore && (
                 <button
                   onClick={(e) => { e.stopPropagation(); setExpanded(true) }}
                   className="mt-0.5 text-[15px] text-sadak-brand font-medium hover:underline min-h-[44px] flex items-center"

@@ -167,6 +167,7 @@ export const STRINGS = {
   whatDidYouNotice:      { en: 'What did you notice today?',                  ne: 'आज तपाईंले के देख्नुभयो?' },
   upvoteCount:           { en: '{n} upvotes',                                  ne: '{n} अपभोट' },
   commentCount:          { en: '{n} comments',                                 ne: '{n} टिप्पणी' },
+  commentCountOne:       { en: '1 comment',                                    ne: '{n} टिप्पणी' },
 
   // ── Profile page ──────────────────────────────────────────────────────────
   profileTitle:       { en: 'Profile',                  ne: 'प्रोफाइल' },
