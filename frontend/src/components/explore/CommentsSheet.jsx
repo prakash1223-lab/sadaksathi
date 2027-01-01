@@ -116,21 +116,22 @@ export default function CommentsSheet({ open, reportId, onClose, onCountChange }
   // The sheet is open when location.state?.commentsSheet === reportId
   const isOpen = location.state?.commentsSheet === reportId
 
-  // When `open` prop transitions to true, push a history entry
+  // When `open` prop transitions to true, push a history entry,
+  // then immediately reset the parent flag so re-opening works after Back.
   useEffect(() => {
     if (open && reportId) {
       navigate(
         location.pathname + location.search + '#comments-' + reportId,
         { state: { commentsSheet: reportId }, replace: false },
       )
+      onClose?.()
     }
   }, [open, reportId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Close via navigate(-1) and notify parent to reset open prop
+  // Close via navigate(-1); parent flag is already reset by the open effect.
   const closeSheet = useCallback(() => {
-    onClose?.()
     navigate(-1)
-  }, [navigate, onClose])
+  }, [navigate])
 
   // ── Sheet state ────────────────────────────────────────────────────────────
   const [comments, setComments]   = useState([])

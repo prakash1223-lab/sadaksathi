@@ -146,11 +146,13 @@ export function FlagModal({ open, targetType, targetId, onClose, lang, t }) {
         ].join(' ')}
         role="dialog"
         aria-modal="true"
-        aria-label={t('flag_title')}
+        aria-label={targetType === 'post' ? t('flag_title') : t('flag_menu_item')}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-sadak-border">
-          <h2 className="text-base font-bold text-sadak-ink">{t('flag_title')}</h2>
+          <h2 className="text-base font-bold text-sadak-ink">
+            {targetType === 'post' ? t('flag_title') : t('flag_menu_item')}
+          </h2>
           <button
             onClick={onClose}
             aria-label={t('flag_cancel')}

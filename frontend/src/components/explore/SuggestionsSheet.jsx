@@ -291,21 +291,22 @@ export default function SuggestionsSheet({
   // The sheet is open when location.state?.suggestionsSheet === postId
   const isOpen = location.state?.suggestionsSheet === postId
 
-  // When the `open` prop transitions to true, push a history entry
+  // When the `open` prop transitions to true, push a history entry,
+  // then immediately reset the parent flag so re-opening works after Back.
   useEffect(() => {
     if (open && postId) {
       navigate(
         location.pathname + location.search + '#suggestions-' + postId,
         { state: { suggestionsSheet: postId }, replace: false },
       )
+      onClose?.()
     }
   }, [open, postId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Close via navigate(-1) and notify parent to reset open prop
+  // Close via navigate(-1); parent flag is already reset by the open effect.
   const closeSheet = useCallback(() => {
-    onClose?.()
     navigate(-1)
-  }, [navigate, onClose])
+  }, [navigate])
 
   // ── Sheet state ────────────────────────────────────────────────────────────
   const [suggestions, setSuggestions]   = useState([])
