@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { MapPin, AlertTriangle, X, Loader2, ChevronDown } from 'lucide-react'
 import { useReportWizard } from '../../contexts/ReportWizardContext'
@@ -69,18 +69,19 @@ export default function Step3Location() {
   const [showMoreNearby, setShowMoreNearby] = useState(false)
   const [showDiscard, setShowDiscard] = useState(false)
 
-  // Ward GeoJSON and derived municipality/ward state
+  // Ward GeoJSON
   const [geojsonData, setGeojsonData] = useState(null)
   const [geojsonFailed, setGeojsonFailed] = useState(false)
   const [municipality, setMunicipality] = useState(savedMunicipality || null)
   const [ward, setWard] = useState(savedWard || null)
-  // 'found' | 'notfound' | null — tracks last findWard result for the current pin
-  const [wardHint, setWardHint] = useState(null)
-  // true while the user has manually edited the selects after the pin last moved
-  const userChoseMunOrWard = useRef(false)
-  // Last pin position that triggered an auto-fill, so returning from Review
-  // (which fires moveend again from the same coords) doesn't re-overwrite a manual choice
-  const lastAutoFillPin = useRef(null)
+
+  // The ref remembers the last pin position for which the selects were filled,
+  // so the fill effect is idempotent and won't overwrite a manual choice when
+  // the same pin fires again (e.g. on return from Review).
+  // Initialise with the saved position so returning from Review does nothing.
+  const lastFilledPin = useRef(
+    (savedLat && savedLng) ? `${savedLat},${savedLng}` : null
+  )
 
   const debounceRef = useRef(null)
 
@@ -92,47 +93,48 @@ export default function Step3Location() {
       .catch(() => setGeojsonFailed(true))
   }, [])
 
-  // Helper: try to auto-fill municipality+ward from a [lat, lng] pin.
-  // Only runs when the user has NOT manually touched the selects since the
-  // pin last moved, and only when the pin differs from the last auto-fill.
-  const autoFillWard = useCallback((la, ln, geojson) => {
-    if (userChoseMunOrWard.current) return
-    // Skip the Kathmandu default — only fill from real user-set locations
-    if (la === KATHMANDU[0] && ln === KATHMANDU[1]) return
-    const pinKey = `${la},${ln}`
-    if (lastAutoFillPin.current === pinKey) return
-    lastAutoFillPin.current = pinKey
-    if (!geojson) {
-      setWardHint('notfound')
-      return
+  // Derived: which ward does the current pin sit in?
+  // null while there is no location or the file has not loaded yet.
+  const pinResult = useMemo(() => {
+    if (!locationSet || !geojsonData) return null
+    return findWard(center[0], center[1], geojsonData)
+  }, [center, locationSet, geojsonData])
+
+  // Derived: hint text key — null until the location is set and the file has resolved.
+  const wardHint = (!locationSet || (!geojsonData && !geojsonFailed))
+    ? null
+    : (pinResult ? 'found' : 'notfound')
+
+  // Fill the selects whenever the pin moves to a new position.
+  // Only runs once geojsonData is available (so GPS-before-file is handled too).
+  // Skips positions that were already filled (idempotent; protects saved values on
+  // return from Review and manual edits the user made before pressing Next).
+  useEffect(() => {
+    if (!locationSet || !geojsonData) return
+    const pinKey = `${center[0]},${center[1]}`
+    // Movement threshold: ignore sub-0.00005° jitter (same map re-render, etc.)
+    if (lastFilledPin.current !== null) {
+      const [prevLat, prevLng] = lastFilledPin.current.split(',').map(Number)
+      if (
+        Math.abs(center[0] - prevLat) <= 0.00005 &&
+        Math.abs(center[1] - prevLng) <= 0.00005
+      ) return
     }
-    const result = findWard(la, ln, geojson)
-    if (result) {
-      setMunicipality(result.municipality)
-      setWard(result.ward)
-      setWardHint('found')
+    lastFilledPin.current = pinKey
+    if (pinResult) {
+      setMunicipality(pinResult.municipality)
+      setWard(pinResult.ward)
     } else {
       setMunicipality(null)
       setWard(null)
-      setWardHint('notfound')
     }
-  }, [])
-
-  // If GeoJSON loads after the location is already set, fill then.
-  useEffect(() => {
-    if (geojsonData && locationSet) {
-      autoFillWard(center[0], center[1], geojsonData)
-    }
-  }, [geojsonData]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [center, locationSet, geojsonData]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // On mount: request GPS
   useEffect(() => {
     if (savedLat && savedLng) {
       setCenter([savedLat, savedLng])
       setLocationSet(true)
-      // Saved values already in context — mark pin so returning from Review
-      // won't overwrite the saved municipality/ward via auto-fill
-      lastAutoFillPin.current = `${savedLat},${savedLng}`
       return
     }
     if (!navigator.geolocation) {
@@ -145,8 +147,6 @@ export default function Step3Location() {
         setCenter([latitude, longitude])
         setAccuracyState(acc)
         setLocationSet(true)
-        userChoseMunOrWard.current = false
-        autoFillWard(latitude, longitude, geojsonData)
       },
       () => {
         setGpsError(true)
@@ -168,8 +168,6 @@ export default function Step3Location() {
         setGpsError(false)
         setGpsErrorDismissed(false)
         setGpsRetrying(false)
-        userChoseMunOrWard.current = false
-        autoFillWard(latitude, longitude, geojsonData)
       },
       () => {
         setGpsError(true)
@@ -178,7 +176,7 @@ export default function Step3Location() {
       },
       { enableHighAccuracy: true, timeout: 10000 }
     )
-  }, [geojsonData, autoFillWard])
+  }, [])
 
   // Called by MapPanel's moveend (programmatic + drag) — only updates center & reverse-geocodes.
   // Does NOT set locationSet so an automatic pan (e.g. after GPS fly-in) doesn't unlock Next.
@@ -214,10 +212,8 @@ export default function Step3Location() {
   // Called by MapPanel's dragend (user-initiated drag only) — sets locationSet=true.
   const handleUserDrag = useCallback((newCenter) => {
     setLocationSet(true)
-    userChoseMunOrWard.current = false
     handleMoveEnd(newCenter)
-    autoFillWard(newCenter[0], newCenter[1], geojsonData)
-  }, [handleMoveEnd, geojsonData, autoFillWard])
+  }, [handleMoveEnd])
 
   const handleNext = () => {
     const [la, ln] = center
@@ -248,9 +244,8 @@ export default function Step3Location() {
   const extraReports = nearbyReports.slice(1)
 
   // Next is disabled when location not set, or when findWard found a ward but
-  // the user hasn't confirmed both selects yet.
-  const wardRequired = wardHint === 'found'
-  const nextDisabled = !locationSet || (wardRequired && !(municipality && ward !== null))
+  // the user hasn't filled both selects yet.
+  const nextDisabled = !locationSet || (!!pinResult && !(municipality && ward !== null))
 
   return (
     <WizardLayout
@@ -363,7 +358,6 @@ export default function Step3Location() {
                 onChange={e => {
                   setMunicipality(e.target.value || null)
                   setWard(null)
-                  userChoseMunOrWard.current = true
                 }}
                 className="w-full h-12 px-3 pr-8 bg-sadak-card border border-sadak-border rounded-xl text-sadak-text text-base focus:outline-none focus:ring-2 focus:ring-sadak-brand appearance-none"
               >
@@ -382,7 +376,6 @@ export default function Step3Location() {
                 value={ward !== null ? String(ward) : ''}
                 onChange={e => {
                   setWard(e.target.value ? Number(e.target.value) : null)
-                  userChoseMunOrWard.current = true
                 }}
                 disabled={!municipality}
                 className="w-full h-12 px-3 pr-8 bg-sadak-card border border-sadak-border rounded-xl text-sadak-text text-base focus:outline-none focus:ring-2 focus:ring-sadak-brand appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
