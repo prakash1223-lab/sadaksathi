@@ -10,6 +10,7 @@ import { useLang, tr } from './i18n'
 import { CATEGORIES, getSubtype } from '../../constants/categories'
 import WizardTile from '../../components/wizard/WizardTile'
 import WizardPrimaryButton from '../../components/wizard/WizardPrimaryButton'
+import { wardLabel } from '../../utils/wards'
 
 const SEVERITY_PILL = {
   minor:     { backgroundColor: '#F4ECE6', color: '#C2410C' },
@@ -36,6 +37,8 @@ export default function Step4Review() {
     area_name,
     area_name_ne,
     landmark,
+    municipality,
+    ward,
     resetWizard,
   } = useReportWizard()
 
@@ -99,6 +102,11 @@ export default function Step4Review() {
       if (area_name) fd.append('area_name', area_name)
       if (area_name_ne) fd.append('area_name_ne', area_name_ne)
       if (landmark) fd.append('landmark', landmark)
+      // Send both or neither
+      if (municipality && ward !== null && ward !== undefined) {
+        fd.append('municipality', municipality)
+        fd.append('ward', String(ward))
+      }
       fd.append('is_anonymous', isAnonymous ? 'true' : 'false')
       if (aiResult?.category) fd.append('ai_category', aiResult.category)
       if (aiResult?.subcategory) fd.append('ai_subcategory', aiResult.subcategory)
@@ -226,6 +234,11 @@ export default function Step4Review() {
               </span>
             )}
             <p className="text-sadak-muted text-xs mt-1">{area_name || '—'}</p>
+            {municipality && ward && (
+              <p className="text-sadak-muted text-xs mt-0.5">
+                {wardLabel(municipality, ward, lang)}
+              </p>
+            )}
             {description && (
               <p className="text-sadak-muted text-xs mt-1 italic">
                 "{description.length > 100 ? description.slice(0, 100) + '…' : description}"

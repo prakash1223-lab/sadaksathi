@@ -108,6 +108,13 @@ export const STRINGS = {
   rateLimitMsg:        { en: "You've submitted too many reports. Please wait a few minutes and try again.", np: 'तपाईंले धेरै रिपोर्टहरू पठाउनुभयो। केही मिनेट प्रतीक्षा गरेर पुनः प्रयास गर्नुहोस्।' },
   submitError:         { en: 'Could not submit report. Please try again.', np: 'रिपोर्ट पठाउन सकिएन। पुनः प्रयास गर्नुहोस्।' },
   accuracyWarning:     { en: 'Location may be approximate. Check the pin is in the right place.', np: 'स्थान अनुमानित हुन सक्छ। पिन सही ठाउँमा छ कि जाँच्नुहोस्।' },
+  // Municipality / ward selects in Step 3
+  municipalityLabel:   { en: 'Municipality', np: 'नगरपालिका' },
+  wardLabel:           { en: 'Ward', np: 'वडा' },
+  municipalityPlaceholder: { en: 'Select municipality', np: 'नगरपालिका छान्नुहोस्' },
+  wardPlaceholder:     { en: 'Select ward', np: 'वडा छान्नुहोस्' },
+  wardFillHint:        { en: 'Filled from the map. Change it if it is wrong.', np: 'नक्साबाट भरिएको। गलत भए बदल्नुहोस्।' },
+  wardNotFoundHint:    { en: 'We could not find your ward. You can choose it, or leave it empty.', np: 'हामीले तपाईंको वडा फेला पार्न सकेनौं। छान्न सक्नुहुन्छ, वा खाली छाड्न सक्नुहुन्छ।' },
 }
 
 /** Current language ('en' | 'ne'), kept in sync with localStorage + settings. */

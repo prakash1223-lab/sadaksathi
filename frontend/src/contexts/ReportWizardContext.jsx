@@ -38,6 +38,8 @@ export function ReportWizardProvider({ children }) {
   const [area_name, setAreaNameState] = useState(null)
   const [area_name_ne, setAreaNameNeState] = useState(null)
   const [landmark, setLandmarkState] = useState('')
+  const [municipality, setMunicipalityState] = useState(null)
+  const [ward, setWardState] = useState(null)
 
   /** Append photo File objects (already compressed by the caller), capped at MAX_PHOTOS. */
   const addPhotos = useCallback((files) => {
@@ -81,6 +83,14 @@ export function ReportWizardProvider({ children }) {
     setAreaNameNeState(ane ?? null)
   }, [])
 
+  const setMunicipality = useCallback((m) => {
+    setMunicipalityState(m)
+  }, [])
+
+  const setWard = useCallback((w) => {
+    setWardState(w)
+  }, [])
+
   const setLandmark = useCallback((str) => {
     setLandmarkState(str)
   }, [])
@@ -102,6 +112,8 @@ export function ReportWizardProvider({ children }) {
     setAreaNameState(null)
     setAreaNameNeState(null)
     setLandmarkState('')
+    setMunicipalityState(null)
+    setWardState(null)
   }, [])
 
   return (
@@ -135,8 +147,12 @@ export function ReportWizardProvider({ children }) {
         area_name,
         area_name_ne,
         landmark,
+        municipality,
+        ward,
         setLocation,
         setLandmark,
+        setMunicipality,
+        setWard,
         // Shared
         resetWizard,
       }}
