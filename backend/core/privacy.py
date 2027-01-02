@@ -216,6 +216,8 @@ def serialize_report(report, viewer, upvoted_ids=None, comment_counts=None) -> d
         "extra_photo_urls": report.extra_photo_urls,
         "has_upvoted": has_upvoted,
         "comment_count": comment_count,
+        "municipality": report.municipality,
+        "ward": report.ward,
     }
 
 

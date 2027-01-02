@@ -14,6 +14,7 @@ from core.storage import upload_photo, delete_photo
 from core.limiter import ip_limiter, user_limiter
 from core.photo import process_photo
 from core.categories import LEGACY_TYPE_MAP, CATEGORIES
+from core.wards import MUNICIPALITY_WARDS, is_valid_ward
 from core.privacy import (
     is_privileged,
     coords_for,
@@ -83,6 +84,8 @@ class ReportOut(BaseModel):
     has_upvoted: bool = False
     comment_count: int = 0
     is_hidden: bool = False
+    municipality: Optional[str] = None
+    ward: Optional[int] = None
     class Config:
         from_attributes = True
 
@@ -96,6 +99,8 @@ class ReportV2Out(BaseModel):
     photo_url: Optional[str]
     is_anonymous: bool
     created_at: datetime
+    municipality: Optional[str] = None
+    ward: Optional[int] = None
     class Config:
         from_attributes = True
 class ReportUpdate(BaseModel):
@@ -206,9 +211,20 @@ def list_reports(
     public_only: Optional[bool] = Query(None),   # exclude anonymous for everyone
     lat: Optional[float] = Query(None),          # for nearby sort
     lng: Optional[float] = Query(None),          # for nearby sort
+    municipality: Optional[str] = Query(None),   # filter by municipality
+    ward: Optional[int] = Query(None),           # filter by ward
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_user),
 ):
+    # ── Municipality / ward validation ────────────────────────────────────────
+    if ward is not None and municipality is None:
+        raise HTTPException(status_code=400, detail="Invalid ward.")
+    if municipality is not None:
+        municipality = municipality.strip()
+        if municipality not in MUNICIPALITY_WARDS:
+            raise HTTPException(status_code=400, detail="Invalid ward.")
+        if ward is not None and not (1 <= ward <= MUNICIPALITY_WARDS[municipality]):
+            raise HTTPException(status_code=400, detail="Invalid ward.")
     # Map v2 severity names to their legacy equivalents so a single filter
     # value catches both old (high/medium/low) and new (dangerous/serious/minor) rows.
     _SEV_ALIASES: dict[str, list[str]] = {
@@ -263,6 +279,12 @@ def list_reports(
                 Report.category.ilike(pattern),
             )
         )
+
+    # ── Municipality / ward filter ────────────────────────────────────────────
+    if municipality is not None:
+        dbq = dbq.filter(Report.municipality == municipality)
+        if ward is not None:
+            dbq = dbq.filter(Report.ward == ward)
 
     # Bbox filter: apply when any bbox param is provided.
     #
@@ -772,6 +794,8 @@ async def create_report_v2(
     is_anonymous: Optional[str] = Form("false"),
     ai_category: Optional[str] = Form(None),
     ai_subcategory: Optional[str] = Form(None),
+    municipality: Optional[str] = Form(None),
+    ward: Optional[int] = Form(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -810,6 +834,14 @@ async def create_report_v2(
         raise HTTPException(status_code=400, detail="description must be 500 characters or fewer.")
     if landmark and len(landmark) > 120:
         raise HTTPException(status_code=400, detail="landmark must be 120 characters or fewer.")
+
+    # ── Validate municipality / ward ──────────────────────────────────────
+    if (municipality is None) != (ward is None):
+        raise HTTPException(status_code=400, detail="Invalid ward.")
+    if municipality is not None and ward is not None:
+        if not is_valid_ward(municipality, ward):
+            raise HTTPException(status_code=400, detail="Invalid ward.")
+        municipality = municipality.strip()
 
     # ── Collect photos ────────────────────────────────────────────────────
     ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -908,6 +940,8 @@ async def create_report_v2(
         extra_photo_urls=extra_photo_urls_val,
         ai_category=ai_category,
         ai_subcategory=ai_subcategory,
+        municipality=municipality,
+        ward=ward,
     )
     db.add(report)
     db.commit()
@@ -931,6 +965,8 @@ async def create_report_v2(
         "photo_url": report.photo_url,
         "is_anonymous": report.is_anonymous,
         "created_at": report.created_at,
+        "municipality": report.municipality,
+        "ward": report.ward,
     }
 
 

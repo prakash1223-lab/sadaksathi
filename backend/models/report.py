@@ -45,6 +45,8 @@ class Report(Base):
     extra_photo_urls = Column(Text, nullable=True)   # JSON array of strings, e.g. '["url2","url3"]'
     ai_category = Column(String(50), nullable=True)
     ai_subcategory = Column(String(50), nullable=True)
+    municipality = Column(String(50), nullable=True)
+    ward = Column(Integer, nullable=True)
     reporter_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
